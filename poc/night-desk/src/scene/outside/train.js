@@ -15,12 +15,12 @@ const PX = 1 / TPU;
 
 // ---- The route. Heading in plan (degrees: 0 runs towards the viewer, 90 runs
 // right) and grade, both eased along the length s from the tunnel mouth (s 0).
-const HEAD = profile([[-8, 30], [0, 30], [5, 80], [10, 92], [20, 92], [28, 72], [36, 55], [44, 50]]);
+const HEAD = profile([[-8, 30], [0, 30], [5, 80], [10, 92], [22, 92], [32, 84], [56, 82]]);
 const GRADE = profile([[-8, 0], [1, 0], [8, -0.08], [16, -0.14], [24, -0.17], [32, -0.18], [44, -0.18]]);
-const S0 = -8, S1 = 36;                  // modelled length, from inside the tunnel to out of sight
+const S0 = -8, S1 = 56;                  // modelled length, from inside the tunnel to out of sight
 const VA = 0.12, VB = 0.32;              // view: screen x gains VA and y loses VB per unit towards the viewer
 const HW = 0.75;                         // half the deck's width
-const PORTAL = [-41.5, 16.3];            // the tunnel mouth, where the track centre meets it
+const PORTAL = [-41.5, 12.8];            // the tunnel mouth, where the track centre meets it
 
 export function buildTrain(kit, parent, { nearAt }) {
   const { THREE, rand, rr } = kit;
@@ -77,8 +77,8 @@ export function buildTrain(kit, parent, { nearAt }) {
     cope: hex(0xb0a8cc), copeShade: hex(0x6a6488), vous: hex(0x8a84aa), vousShade: hex(0x55507a), ballast: hex(0x2a2430),
     rail: hex(0x6e6890), haze: hex(0x2e3a58), mist: hex(0x56588a),
   };
-  const B = canvasLayer({ x0: -46, x1: -3, yBase: -6, yTop: 22 });
-  const F = canvasLayer({ x0: -46, x1: -3, yBase: -6, yTop: 22 });
+  const B = canvasLayer({ x0: -46, x1: -1, yBase: -6, yTop: 22 });   // runs on behind the window post
+  const F = canvasLayer({ x0: -46, x1: -1, yBase: -6, yTop: 22 });
   const moon = [0.62, 0.5];
   const SPAN = 3.0, PIER = 0.8, R = (SPAN - PIER) / 2, FIRST = 1.6;   // arches, in s
   const SPAND = 0.55;                                                   // deck to arch crown
@@ -202,17 +202,16 @@ export function buildTrain(kit, parent, { nearAt }) {
       { body: hex(0x0f2228), lit: hex(0x24424a), dark: hex(0x0a1820), tip: hex(0x2a4a52) },
       { body: hex(0x12262c), lit: hex(0x2a4a50), dark: hex(0x0c1a22), tip: hex(0x2a4a52) },
     ];
-    const end = pointAt(sigTotal - 6);
+    // A few low pines round the pier feet; the line itself carries on across the
+    // valley and out of view behind the window post.
     const trees = [];
-    for (let i = 0; i < 46; i++) {
-      // Rooted on the hillside (so no piers show beneath them) and tall enough to
-      // close over the line where it leaves the viaduct.
-      const wx = end.x + rr(-5, 4.5), base = Math.min(ground(wx), end.y - 2) + rr(-0.6, 0.4);
-      const top = end.y + rr(1.2, 3.5) - Math.abs(wx - end.x) * 0.25;
-      trees.push({ x: F.px(wx), base: F.py(base), h: Math.max(3, top - base) * TPU });
+    for (let i = 0; i < 30; i++) {
+      const p = pointAt(sigPortal + rr(0.15, 0.95) * (sigTotal - sigPortal));
+      const wx = p.x + rr(-1, 1), base = ground(wx) + rr(-0.8, 0.2);
+      trees.push({ x: F.px(wx), base: F.py(base), h: rr(2.5, 5.5) * TPU });
     }
     trees.sort((a, b) => a.base - b.base);
-    for (const t of trees) pine(F, t.x, t.base, t.h, pal[rand() < 0.5 ? 0 : 1], 0.55, 5);
+    for (const t of trees) pine(F, t.x, t.base, t.h, pal[rand() < 0.5 ? 0 : 1], 0.8);
   }
   layerMesh(THREE, parent, B, Z - 0.08);
   layerMesh(THREE, parent, F, Z + 0.08);
