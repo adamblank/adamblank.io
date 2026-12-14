@@ -7,6 +7,7 @@ export const WIN = { x0: -2.4, x1: 30, y0: 0.32, y1: 13, z: -1, mullionX: 1.6 };
 
 // The desk top's height.
 export const DESK_Y = 0;
+export const FLOOR_Y = DESK_Y - 4.15;
 
 // The outside landscape is modelled at full scale (tens of units deep) in its
 // own group, then shrunk and placed behind the window. See camera.js for how

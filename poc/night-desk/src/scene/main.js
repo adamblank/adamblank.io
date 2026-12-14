@@ -14,12 +14,12 @@
 //   room/     the cabin interior
 //     room.js       walls, window frame, beam, floor, room light
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
-//     desk-items.js, chair.js
+//     desk-items.js, chair.js, end-table.js, snake-plant.js
 //   camera.js       framing (the camera holds still)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
 import { kitFor } from './kit.js';
-import { OUTSIDE } from './layout.js';
+import { OUTSIDE, DESK_Y, FLOOR_Y } from './layout.js';
 import { createCamera } from './camera.js';
 import { buildSky } from './outside/sky.js';
 import { buildMountains } from './outside/mountains.js';
@@ -33,6 +33,8 @@ import { buildPlants } from './room/plants.js';
 import { buildComputer } from './room/computer.js';
 import { buildLamp } from './room/lamp.js';
 import { buildDeskItems } from './room/desk-items.js';
+import { buildEndTable } from './room/end-table.js';
+import { buildSnakePlant } from './room/snake-plant.js';
 import { buildChair } from './room/chair.js';
 
 export function start({ params, capture, reducedMotion }) {
@@ -70,7 +72,7 @@ export function start({ params, capture, reducedMotion }) {
   const lake = buildLake(kitFor('lake'), outside);
   const mist = buildMist(kitFor('mist'), outside);
   const train = buildTrain(kitFor('train'), outside, mountains);
-  // Each room component builds into its own named group (all at the origin), so
+  // Each room component builds into its own named group, so
   // debugging tools can tell which component a mesh belongs to.
   const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
   const room = buildRoom(kitFor('room'), part('room'));
@@ -81,6 +83,12 @@ export function start({ params, capture, reducedMotion }) {
   const lamp = buildLamp(kitFor('lamp'), part('lamp'));
   const deskItems = buildDeskItems(kitFor('deskitems'), part('deskitems'));
   const chair = buildChair(kitFor('chair'), part('chair'));
+  const table = part('end-table');
+  table.position.set(5.92, DESK_Y - 0.72, 0.32);
+  buildEndTable(kitFor('end-table'), table, table.position.y - FLOOR_Y);
+  const snakePlant = part('snake-plant');
+  snakePlant.position.copy(table.position);
+  buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
   const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
 
   // Pixel size: the scene renders small and is scaled up without smoothing.

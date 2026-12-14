@@ -82,5 +82,5 @@ export function buildLamp(kit, parent) {
     halo.material.opacity = 0.9 + 0.1 * Math.sin(t * 1.3);
     poolMat.opacity = 0.9 + 0.1 * Math.sin(t * 1.3 + 1);
   }
-  return { update };
+  return { update, light };
 }

@@ -1,20 +1,20 @@
 // Things on the desk besides the computer and lamp: a steaming Java mug
-// on a coaster, two stacked hardcover books, a leather notebook with a fountain
-// pen, and a floppy disk. Static parts are merged into as few meshes as possible.
+// on a coaster, two stacked hardcover books, and a leather notebook with a fountain
+// pen. Static parts are merged into as few meshes as possible.
 import { DESK_Y } from '../layout.js';
 import { batch } from './batch.js';
 
 export function buildDeskItems(kit, parent) {
   const { THREE, toon, canvasTex } = kit;
-  const BX = -2.65, BZ = 0.33;          // books to the left of the CRT
+  const BX = -2.84, BZ = 0.33;          // books to the left of the CRT
   const NX = 1.24, NZ = 0.64, PX = 1.95, PZ = 0.88;
   const vc = toon(0xffffff, { vertexColors: true });
   const Y = DESK_Y;
 
   // ---- Java mug on a cork coaster. Wrap the print across the cylinder's
-  // UV seam and turn it three texels toward the camera.
+  // UV seam and turn it four texels toward the camera.
   const MX = 0.37, MZ = 0.63, MH = 0.42;
-  const print = canvasTex(84, 28, (g, w, h) => {
+  const print = canvasTex(100, 34, (g, w, h) => {
     g.fillStyle = '#fff3da'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d9cdb6'; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 2, w, 2);
     const java = [
@@ -45,7 +45,7 @@ export function buildDeskItems(kit, parent) {
       for (let x = 0; x < line.length; x++) {
         if (line[x] === ' ') continue;
         g.fillStyle = line[x] === 'r' ? '#e33215' : '#1167ac';
-        g.fillRect((w + x - 13) % w, y + 3, 1, 1);
+        g.fillRect((w + x - 14) % w, y + 6, 1, 1);
       }
     });
   });
@@ -60,15 +60,8 @@ export function buildDeskItems(kit, parent) {
   items.cyl(0.175, 0.175, 0.01, 12, 0x3a1e10, MX, Y + 0.04 + MH - 0.03, MZ);            // coffee
   items.cyl(0.2, 0.2, 0.025, 14, 0xf6efe2, MX, Y + 0.04 + MH - 0.012, MZ, 0, 0, 0, true); // rim
   items.geo(new THREE.TorusGeometry(0.1, 0.03, 5, 10, Math.PI * 1.3), 0xefe5d3, MX + 0.2, Y + 0.25, MZ, 0, 0, -Math.PI * 0.65 + 0.0);
-  // Floppy disk beside the keyboard.
-  items.setParent(new THREE.Matrix4().makeRotationY(0.5).setPosition(-0.32, Y, 0.8));
-  items.box(0.2, 0.012, 0.2, 0x2a3f6a, 0, 0.006, 0);
-  items.box(0.1, 0.014, 0.07, 0xb9bec6, 0, 0.007, -0.05);
-  items.box(0.12, 0.014, 0.08, 0xefe6d0, 0, 0.007, 0.05);
-  items.box(0.08, 0.016, 0.012, 0x8a3a2a, 0, 0.008, 0.04);
-  items.setParent(null);
 
-  // ---- Books: green below, red above, bound in cloth with gold spine bands.
+  // ---- Books: green below, yellow above, bound in cloth with raised spine bands.
   function book(w, h, d, cover, edge, band, x, y, z, ry) {
     items.setParent(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z));
     items.box(w, 0.022, d, cover, 0, 0.011, 0);                                          // bottom board
@@ -85,7 +78,7 @@ export function buildDeskItems(kit, parent) {
     items.setParent(null);
   }
   book(0.88, 0.19, 0.62, 0x2f5a4a, 0x1f3f33, 0xe2b45c, BX, Y, BZ, 0.1);
-  book(0.78, 0.16, 0.56, 0x8a2f2a, 0x5e1f1c, 0xe2b45c, BX - 0.02, Y + 0.19, BZ, -0.14);
+  book(0.78, 0.16, 0.56, 0xffe24b, 0x73391c, 0xfff0a4, BX + 0.04, Y + 0.19, BZ, -0.68);
 
   // ---- Moleskine-style notebook: matte black hardcover with rounded corners, cream page edge,
   // a vertical elastic band, a red ribbon bookmark; lying closed at a slight angle.

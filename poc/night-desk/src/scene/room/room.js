@@ -1,7 +1,7 @@
 // The cabin itself: log walls, the window and its frame, the roof beams, the
 // wainscot under the window, the floor and the room's lighting. Also makes the
 // wood textures the other interior parts share.
-import { WIN, DESK_Y } from '../layout.js';
+import { WIN, FLOOR_Y } from '../layout.js';
 
 export function buildRoom(kit, parent) {
   const { THREE, rand, rr, canvasTex, planks, texMat, toon, flat, box, rod } = kit;
@@ -84,7 +84,7 @@ export function buildRoom(kit, parent) {
   box(parent, 8.6, 0.06, 0.72, flat(0xa87040), -6.7, 5.86, 0.1);                 // lit lower edge
 
   // Floor.
-  box(parent, 40, 0.2, 12, texMat(wood.desk, 14, 4, 0x7a5236), 4, DESK_Y - 4.25, 4.5);
+  box(parent, 40, 0.2, 12, texMat(wood.desk, 14, 4, 0x7a5236), 4, FLOOR_Y - 0.1, 4.5);
 
   // Room light: warm sky-fill from the lamp-lit ceiling, a cool moon rim from the window.
   parent.add(new THREE.HemisphereLight(0xb2a1d0, 0x502438, 1.38));
