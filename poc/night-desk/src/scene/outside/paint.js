@@ -90,15 +90,16 @@ export function layerMesh(THREE, parent, L, z, extra = {}) {
 
 // One pixel-art pine: a spire, tiers that step outwards, a moonlit right edge
 // and a darker left edge. (x, base) is the bottom centre in texels.
-export function pine(L, x, base, h, pal, wf = 1) {
+// Trees shorter than tierMin are plain stepped triangles (cleaner when small).
+export function pine(L, x, base, h, pal, wf = 1, tierMin = 7) {
   x = Math.round(x); base = Math.round(base); h = Math.max(2, Math.round(h));
   const top = base - h;
-  const tier = h < 7 ? 99 : Math.max(2, Math.round(h / 4));
+  const tier = h < tierMin ? 99 : Math.max(2, Math.round(h / 4));
   const trunk = h >= 9 ? 1 : 0;
   for (let r = 0; r < h - trunk; r++) {
     const local = r % tier;
     let half = Math.floor(r * 0.34 * wf + (local === tier - 1 ? 1 : 0) - (r > 0 && local === 0 && r > tier ? 1 : 0));
-    if (h < 7) half = Math.floor(r * 0.45 * wf);
+    if (tier === 99) half = Math.floor(r * 0.45 * wf);
     const y = top + r;
     for (let dx = -half; dx <= half; dx++) {
       let c = pal.body;
@@ -142,7 +143,7 @@ export function forestRidge(kit, L, o) {
     trees.push({ x, base: r + h * rr(0.35, 0.7), h });
   }
   trees.sort((a, b) => a.base - b.base);
-  for (const t of trees) pine(L, t.x, t.base, t.h, o.pickPal(t), o.wf || 1);
+  for (const t of trees) pine(L, t.x, t.base, t.h, o.pickPal(t), o.wf || 1, o.tierMin || 7);
   // Haze towards the bottom of the layer (mist sitting in the valley behind the next ridge).
   if (o.haze) {
     for (let x = 0; x < L.W; x++) {

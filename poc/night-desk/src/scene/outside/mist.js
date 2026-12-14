@@ -43,8 +43,8 @@ export function buildMist(kit, parent) {
 
   // Banks: centre x, base y, width, height, depth, drift speed, strength, colour.
   const banks = [
-    { x: -31, y: 11, w: 56, h: 9, z: -106, amount: 0.95, color: 0xb08ac0 },
-    { x: -32, y: 9, w: 52, h: 8, z: -95, amount: 0.95, color: 0x9c82bc },
+    { x: -31, y: 9.5, w: 56, h: 9, z: -106, amount: 0.9, color: 0xa086bc },
+    { x: -33, y: 9, w: 50, h: 8, z: -95, amount: 0.95, color: 0x9c82bc },
     { x: -33, y: 5, w: 52, h: 8, z: -84, amount: 0.95, color: 0x8a78b2 },
     { x: 34, y: -5.2, w: 76, h: 3, z: -76, amount: 0.5, color: 0x8a78b0 },
     { x: -18, y: -3, w: 50, h: 9, z: -46, amount: 0.9, color: 0x7c70a6 },

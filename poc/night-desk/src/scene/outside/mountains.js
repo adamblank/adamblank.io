@@ -17,8 +17,10 @@ export function buildMountains(kit, parent) {
     const L = canvasLayer({ x0: -62, x1: 74, yBase: -2, yTop: 33 });
     const P = {
       lit: hex(0xb4729a), shade: hex(0x3e3576), rim: hex(0xffd6dc), snowLit: hex(0xf6d2de), snowShade: hex(0x9a88c8),
-      snowWarm: hex(0xffc2a8), haze: hex(0x6a4682),
+      snowWarm: hex(0xffc2a8), snowDim: hex(0xc4a2c8), snowDeep: hex(0x7c6cac), rock: hex(0x342c62), rockLit: hex(0x7a4c84),
+      forest: hex(0x4e4584), forestAlt: hex(0x463e7c), forestLit: hex(0x7064aa), forestDark: hex(0x3a3470),
     };
+    const litMask = new Uint8Array(L.W * L.H);
     const ridgeNoise = roughness(rand, L.W, 4, 0.62);
     const shoulder = roughness(rand, L.W, 9);
     const snowNoise = roughness(rand, L.W, 6, 0.6);
@@ -64,27 +66,81 @@ export function buildMountains(kit, parent) {
             const dy = y - q.y;
             if (dy > 0 && dy < q.len && Math.abs(x - (q.x + dy * q.k)) < 0.7) c = mix(c, lit ? P.shade : P.snowShade, snow ? 0.5 : 0.35);
           }
-          // Haze towards the base, in dithered steps.
-          const t = Math.min(1, Math.max(0, (y - ay - 8) / (L.H - ay)));
-          L.set(x, y, mix(c, P.haze, dstep(t, 4, x, y) * 0.8));
+          L.set(x, y, c);
+          litMask[y * L.W + x] = lit ? 1 : 0;
           if (y < colTop[x]) colTop[x] = y;
         }
       }
     }
+    // The treeline: rock and snow give way to forest at a fairly steady height,
+    // with snow tongues running down the gullies into the trees.
+    const tlN = roughness(rand, L.W, 2.6, 0.62);
+    const tl = new Float32Array(L.W);
+    const dip = new Float32Array(L.W);
+    for (let i = 0; i < 22; i++) {
+      const cx = rr(0, L.W), hw = rr(2.5, 6), d = rr(8, 22);
+      for (let x = Math.max(0, Math.floor(cx - hw)); x < Math.min(L.W, Math.ceil(cx + hw)); x++) dip[x] = Math.max(dip[x], d * (1 - Math.abs(x - cx) / hw));
+    }
+    for (let x = 0; x < L.W; x++) tl[x] = L.py(17.5 - L.wx(x) * 0.03) + tlN[x] * TPU;
+    // Just above the treeline: broken rock patched with old snow, so the
+    // forest edge reads against something lighter on both faces.
+    const patchN = roughness(rand, L.W * 2, 1, 0.7);
+    for (let x = 0; x < L.W; x++) {
+      for (let y = Math.max(colTop[x] + 2, Math.floor(tl[x] - 14)); y < Math.min(L.H, tl[x]); y++) {
+        const lit = litMask[y * L.W + x];
+        const n = patchN[Math.min(patchN.length - 1, Math.floor(x + L.W * 0.5 + (y - tl[x]) * 1.2))] + (tl[x] - y) * 0.03;
+        if (n > 0.15) continue;
+        L.set(x, y, n < -0.25 ? (lit ? P.rockLit : P.rock) : (lit ? P.snowDim : P.snowDeep));
+      }
+    }
+    // Snow gullies: the treeline dips in Vs where snow fills the gullies.
+    for (let x = 0; x < L.W; x++) {
+      if (dip[x] < 1 || tl[x] - colTop[x] < 12) continue;
+      for (let y = Math.floor(tl[x]); y < Math.min(L.H, tl[x] + dip[x]); y++) {
+        const lit = litMask[Math.max(0, Math.floor(tl[x]) - 1) * L.W + x];
+        const edge = y >= tl[x] + dip[x] - 1;
+        L.set(x, y, edge ? (lit ? P.rockLit : P.rock) : lit ? P.snowDim : P.snowDeep);
+      }
+      tl[x] += dip[x];
+    }
+    // Forest floor below the treeline.
+    for (let x = 0; x < L.W; x++) {
+      for (let y = Math.max(colTop[x], Math.ceil(tl[x])); y < L.H; y++) L.set(x, y, P.forest);
+    }
+    // Pines: a ragged fringe along the treeline and the skyline of the forested
+    // foothills, then the slopes below, back to front.
+    const trees = [];
+    for (let x = rand() * 2; x < L.W; x += rr(2, 4)) {
+      const g = Math.max(colTop[x | 0], tl[x | 0]);
+      if (g >= L.H - 1) continue;
+      const h = rr(5, 9);
+      trees.push({ x, base: g + h * rr(0.3, 0.75), h });
+    }
+    for (let i = 0; i < 1400; i++) {
+      const x = rand() * L.W, g = Math.max(colTop[x | 0], tl[x | 0]);
+      if (g >= L.H - 1) continue;
+      const h = rr(4, 7);
+      trees.push({ x, base: g + h * 0.8 + rand() * (L.H - g), h });
+    }
+    trees.sort((a, b) => a.base - b.base);
+    const fpal = [{ body: P.forest, lit: P.forestLit, dark: P.forestDark, tip: P.forest }, { body: P.forestAlt, lit: P.forestLit, dark: P.forestDark, tip: P.forestAlt }];
+    for (const t of trees) pine(L, t.x, t.base, t.h, fpal[rand() < 0.55 ? 0 : 1], 1.35, 99);
     painted.push([L, -112]);
   }
 
   // ---- Forested ridges. Each is darker, greener and more saturated than the one behind.
+  // Each ridge descends to the right in its own shoulders, so the right-hand
+  // flank reads as overlapping forested ridges with pine-tip skylines.
   const ridges = [
-    { z: -100, x0: -62, x1: 72, yTop: 25, yBase: -2,
-      pts: [[-62, 16], [-50, 19], [-40, 17], [-30, 18.5], [-20, 16.5], [-10, 17], [-2, 11], [5, 4], [12, 0], [18, -5], [30, -7.5], [72, -8]],
-      top: 0x433b7e, low: 0x3c3476, body: 0x3f3a7c, lit: 0x6a5eaa, dark: 0x312c66, haze: 0x8a6aa8, trees: 1500, h: [4, 8], hazeStart: 16, hazeLen: 30, hazeAmt: 0.7 },
-    { z: -90, x0: -62, x1: 72, yTop: 22, yBase: -4,
-      pts: [[-62, 14], [-52, 16.5], [-42, 14], [-33, 16.5], [-22, 13.5], [-12, 13], [-4, 8], [4, 3], [12, -0.5], [20, -5], [32, -7.5], [72, -8]],
-      top: 0x2c2e66, low: 0x2a2a5e, body: 0x2c2f66, lit: 0x52568e, dark: 0x202256, haze: 0x7c64a4, trees: 1300, h: [6, 11], hazeStart: 18, hazeLen: 34, hazeAmt: 0.65 },
+    { z: -100, x0: -62, x1: 72, yTop: 23, yBase: -9,
+      pts: [[-62, 16], [-50, 19], [-40, 17], [-30, 18.5], [-20, 16.5], [-12, 17.5], [-5, 13.5], [-1, 12.5], [4, 7], [8, 5], [13, 0.5], [18, -4], [28, -7], [72, -8]],
+      body: 0x3a3672, lit: 0x5e5a9c, dark: 0x2c2a62, trees: 1500, h: [4, 7] },
+    { z: -90, x0: -62, x1: 72, yTop: 20.5, yBase: -9,
+      pts: [[-62, 14], [-52, 16.5], [-42, 14], [-33, 16.5], [-22, 13.5], [-14, 13], [-8, 10.5], [-3, 6], [2, 4.5], [7, 2.5], [12, -1], [20, -5], [32, -7.5], [72, -8]],
+      body: 0x282c60, lit: 0x48548c, dark: 0x1e2052, trees: 1300, h: [5, 9] },
     { z: -78, x0: -62, x1: 72, yTop: 18, yBase: -7,
-      pts: [[-62, 11], [-50, 12.5], [-40, 10], [-30, 12], [-18, 9.5], [-10, 8], [-2, 5], [4, 2], [12, -1], [22, -2.4], [34, -2.8], [46, -3.2], [58, -2.6], [72, -3.2]],
-      top: 0x1c2a4e, low: 0x1a2448, body: 0x1e2c52, lit: 0x3c5a80, dark: 0x141c3a, haze: 0x6a5c98, trees: 1100, h: [8, 14], hazeStart: 24, hazeLen: 40, hazeAmt: 0.45 },
+      pts: [[-62, 11], [-50, 12.5], [-40, 10], [-30, 12], [-18, 9.5], [-10, 7.5], [-5, 5.5], [0, 3.5], [5, 2.2], [10, -0.5], [16, -1.8], [24, -2.6], [34, -2.8], [46, -3.2], [58, -2.6], [72, -3.2]],
+      body: 0x1c2a4c, lit: 0x36527a, dark: 0x141c38, trees: 1100, h: [6, 11] },
   ];
   for (const R of ridges) {
     const L = canvasLayer(R);
@@ -92,11 +148,12 @@ export function buildMountains(kit, parent) {
     const wob = roughness(rand, 256, 0.8);
     const f = x => ridge(x) + wob[Math.max(0, Math.min(256, Math.floor((x - R.x0) / (R.x1 - R.x0) * 256)))];
     const body = hex(R.body), lit = hex(R.lit), dark = hex(R.dark);
-    const alt = mix(body, dark, 0.45), alt2 = mix(body, lit, 0.18);
+    const alt = mix(body, dark, 0.3), edge = mix(body, lit, 0.6);
     forestRidge(kit, L, {
-      ridge: f, top: hex(R.top), low: hex(R.low), lowDepth: 40, trees: R.trees, hMin: R.h[0], hMax: R.h[1], spread: 1.4,
-      pickPal: () => { const r = rand(); return { body: r < 0.4 ? body : r < 0.75 ? alt : alt2, lit, dark, tip: lit }; },
-      haze: hex(R.haze), hazeStart: R.hazeStart, hazeLen: R.hazeLen, hazeAmt: R.hazeAmt,
+      ridge: f, top: body, low: body, lowDepth: 40, trees: R.trees, hMin: R.h[0], hMax: R.h[1], spread: 1.4, wf: 1.3, tierMin: 10,
+      pickPal: () => { const b = rand() < 0.6 ? body : alt; return { body: b, lit: edge, dark, tip: b }; },
+      // Valley mist only near the lake, well below every skyline.
+      haze: hex(0x5a5290), hazeFrom: () => -3, hazeLen: 24, hazeAmt: 0.35,
     });
     painted.push([L, R.z]);
   }
