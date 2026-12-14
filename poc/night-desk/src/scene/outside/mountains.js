@@ -1,191 +1,144 @@
-// The mountains: two painted ranges (far, with snow, and middle, with firs)
-// and the near hills, which stay as geometry so the train can run along them.
-//
-// The far and middle ranges are painted pixel by pixel into textures. Each peak
-// is a pyramid seen from the front: a wandering spine splits a shaded face (left)
-// from a moonlit face (right). Peaks are painted back to front, so nearer, lower
-// peaks overlap taller ones behind them. Snow, a rim of moonlight on the ridges,
-// gullies on the lit faces and banded haze towards the base add detail.
+// The mountains, back to front, all painted texel by texel into small textures:
+//   far range (z -112)   snowy peaks catching a pink alpenglow
+//   ridges (z -100..-78) three forested ridges, hazier and bluer with distance,
+//                        with mist settling in the valleys between them
+//   near hill (z -40)    the dark forested hill the train tunnels into
+//   close pines (z -20)  big dark silhouettes in front of the lake
+// nearAt(x) gives the near hill's height, which the train's trestle stands on.
+import { TPU, hex, mix, dstep, roughness, profile, canvasLayer, atlasMeshes, forestRidge, pine } from './paint.js';
+
 export function buildMountains(kit, parent) {
-  const { THREE, rand, rr, col } = kit;
+  const { THREE, rand, rr } = kit;
+  const painted = [];   // [layer, z], uploaded together at the end
 
-  // A 1D ridge roughness profile (midpoint displacement), in texels.
-  function roughness(n, amp) {
-    const size = 1 << Math.ceil(Math.log2(Math.max(2, n)));
-    const a = new Float32Array(size + 1);
-    for (let step = size, s = amp; step > 1; step >>= 1, s *= 0.55) {
-      for (let i = 0; i < size; i += step) a[i + step / 2] = (a[i] + a[i + step]) / 2 + (rand() * 2 - 1) * s;
-    }
-    return a;
-  }
-
-  // Paint one range into a texture and place it at depth z (full-scale units).
-  function paintRange({ x0, x1, yBase, yTop, z, tpu, peaks, pal, snowLine = Infinity, rough = 2, firs = 0 }) {
-    const W = Math.round((x1 - x0) * tpu), H = Math.round((yTop - yBase) * tpu);
-    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-    const g = canvas.getContext('2d');
-    const img = g.createImageData(W, H), data = img.data;
-    const C = k => { const c = col(pal[k]); c.convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255]; };
-    const P = Object.fromEntries(Object.keys(pal).map(k => [k, C(k)]));
-    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-    const colTop = new Float32Array(W).fill(H);      // highest painted row per column
-    const ridgeNoise = roughness(W, rough);
-    const shoulder = roughness(W, rough * 7);
-    const snowNoise = roughness(W, rough * 2.5);
-    const snowY = (yTop - snowLine) * tpu;
-    const set = (x, y, c) => { const i = (y * W + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255; };
-
-    // Far peaks first.
-    for (const p of [...peaks].sort((a, b) => b.d - a.d)) {
-      const ax = (p.x - x0) * tpu, ay = (yTop - p.h) * tpu;
-      // The spine wanders a little as it runs down from the apex.
-      // The spine runs down and slightly sideways, with a few kinks.
-      const spine = new Float32Array(H); let off = 0, drift = p.lean;
-      for (let y = 0; y < H; y++) {
-        if (y > ay) { if (rand() < 0.06) drift = p.lean + rr(-0.5, 0.5); off += drift + (rand() - 0.5) * 0.8; }
+  // ---- Far range: peaks seen from the front. A wandering spine splits the
+  // glowing west face (left) from the shaded east face (right).
+  {
+    const L = canvasLayer({ x0: -62, x1: 74, yBase: -2, yTop: 33 });
+    const P = {
+      lit: hex(0xb4729a), shade: hex(0x3e3576), rim: hex(0xffd6dc), snowLit: hex(0xf6d2de), snowShade: hex(0x9a88c8),
+      snowWarm: hex(0xffc2a8), haze: hex(0x6a4682),
+    };
+    const ridgeNoise = roughness(rand, L.W, 4, 0.62);
+    const shoulder = roughness(rand, L.W, 9);
+    const snowNoise = roughness(rand, L.W, 6, 0.6);
+    const colTop = new Float32Array(L.W).fill(L.H);
+    // Fine streaks: rock showing through the snow, snow lingering in gullies.
+    const streakN = roughness(rand, L.W * 2, 1, 0.85);
+    const streak = u => streakN[Math.max(0, Math.min(streakN.length - 1, Math.floor(u)))];
+    const peaks = [];
+    const peak = (x, h, s, d) => peaks.push({ x, h, s, d, lean: rr(-0.35, 0.35), snow: rr(-1, 2) });
+    // Main massif on the left pane, lower peaks to the right (behind the text).
+    // Tallest on the left, stepping down to the right so the text panel sits on open sky.
+    peak(-29, 30, 0.72, 1); peak(-36, 25.5, 0.8, 1.5); peak(-21, 26, 0.75, 1.2); peak(-13, 22.5, 0.7, 1.4);
+    peak(-46, 21, 0.65, 2); peak(-55, 17, 0.6, 2.2); peak(-5, 17, 0.7, 1.6); peak(2, 10, 0.65, 1.7);
+    for (let x = -60; x < 6; x += rr(4, 8)) peak(x, Math.min(rr(5, 11) + 6, 22 - (x + 10) * 0.9), rr(0.5, 0.8), rr(2.5, 4));
+    peaks.sort((a, b) => b.d - a.d);
+    for (const p of peaks) {
+      const ax = L.px(p.x), ay = L.py(p.h);
+      const spine = new Float32Array(L.H); let off = 0, drift = p.lean;
+      for (let y = 0; y < L.H; y++) {
+        if (y > ay) { if (rand() < 0.07) drift = p.lean + rr(-0.6, 0.6); off += drift + (rand() - 0.5) * 0.9; }
         spine[y] = ax + off;
       }
-      // A few gullies on the lit face, running down and towards the spine.
-      const gullies = Array.from({ length: Math.floor(rr(1, 4)) }, () => ({ x: ax + rr(4, 30) * tpu / 6, y: ay + rr(3, 14), len: rr(8, 26), k: rr(0.35, 0.7) }));
-      const span = (H - ay) / p.s;
-      for (let x = Math.max(0, Math.floor(ax - span)); x < Math.min(W, Math.ceil(ax + span)); x++) {
+      const gullies = Array.from({ length: 4 + Math.floor(rand() * 7) }, () => { const side = rand() < 0.6 ? -1 : 1; return { x: ax + side * rr(2, 30), y: ay + rr(3, 22), len: rr(6, 26), k: side * rr(0.3, 0.9) }; });
+      const span = (L.H - ay) / p.s;
+      const snowY = ay + 10 + p.snow * 3 + p.h * 0.9;
+      for (let x = Math.max(0, Math.floor(ax - span)); x < Math.min(L.W, Math.ceil(ax + span)); x++) {
         const dx = Math.abs(x - ax);
-        const top = Math.max(0, Math.ceil(ay + dx * p.s + ridgeNoise[x] * Math.min(1, dx / 6) + shoulder[x] * Math.min(1, dx / 20)));
-        for (let y = top; y < H; y++) {
-          const lit = x >= spine[y];
-          let c;
-          if (y < snowY + snowNoise[x] * 1.5 + p.snow) c = lit ? P.snowLit : P.snowShade;
-          else c = lit ? P.lit : P.shade;
+        // Never above a line falling to the right, so the range steps down towards the text.
+        const top = Math.max(0, Math.ceil(ay + dx * p.s + ridgeNoise[x] * Math.min(1, dx / 4) + shoulder[x] * Math.min(1, dx / 24)),
+          Math.ceil(L.py(26 - (L.wx(x) + 15) * 1.2 + ridgeNoise[x] * 0.6)));
+        for (let y = top; y < L.H; y++) {
+          const lit = x < spine[y];
+          const sy = snowY + snowNoise[x] * 1.2 + ((x * 7 + y * 3) % 11 < 3 ? 3 : 0);
+          const n = streak(x + L.W * 0.5 + (y - ay) * (x < ax ? 0.7 : -0.7));
+          const snow = y < sy ? !(n > 0.3 && y - top > 2) : (n < -0.35 && y < sy + 16);
+          let c = snow ? (lit ? P.snowLit : P.snowShade) : (lit ? P.lit : P.shade);
+          // Warm alpenglow on the upper lit faces, cooling downwards.
+          if (lit && snow) c = mix(P.snowWarm, P.snowLit, dstep(Math.min(1, (y - top) / 14), 3, x, y));
           if (lit && y - top < 1) c = P.rim;
-          else if (lit && x - spine[y] < 3 + (y - ay) * 0.08) c = mix(c, P.shade, 0.3);   // a darker band beside the spine gives the face some volume
-          else if (!lit && x >= spine[y] - 1 && y > ay + 2) c = mix(c, P.lit, 0.25);   // soft edge along the spine
-          if (lit) for (const q of gullies) {
+          else if (!lit && y - top < 1 && snow) c = mix(P.snowShade, P.rim, 0.35);
+          else if (lit && spine[y] - x < 2.5 + (y - ay) * 0.06) c = mix(c, P.shade, 0.35);
+          for (const q of gullies) {
             const dy = y - q.y;
-            if (dy > 0 && dy < q.len && Math.abs(x - (q.x - dy * q.k)) < 0.6) c = mix(c, P.shade, 0.45);
+            if (dy > 0 && dy < q.len && Math.abs(x - (q.x + dy * q.k)) < 0.7) c = mix(c, lit ? P.shade : P.snowShade, snow ? 0.5 : 0.35);
           }
-          // Haze: lower rows blend towards the sky, in a few flat steps.
-          const t = Math.min(1, Math.max(0, (y - ay) / (H - ay)));
-          const step = Math.min(3, Math.floor(t * 3.4));
-          set(x, y, mix(c, P.haze, (step / 3) * pal.hazeAmt));
+          // Haze towards the base, in dithered steps.
+          const t = Math.min(1, Math.max(0, (y - ay - 8) / (L.H - ay)));
+          L.set(x, y, mix(c, P.haze, dstep(t, 4, x, y) * 0.8));
           if (y < colTop[x]) colTop[x] = y;
         }
       }
     }
-
-    // Small firs on the lower slopes: a dark triangle with a moonlit right edge.
-    for (let i = 0; i < firs; i++) {
-      const x = Math.floor(rand() * W);
-      if (colTop[x] >= H - 4) continue;
-      const base = Math.floor(colTop[x] + rr(4, H - colTop[x]));
-      const h = Math.floor(rr(3, 7));
-      for (let k = 0; k < h; k++) {
-        const half = Math.floor(k * 0.45), y = base - h + k;
-        for (let dx = -half; dx <= half; dx++) {
-          const xx = x + dx;
-          if (xx < 0 || xx >= W || y < colTop[xx]) continue;
-          set(xx, y, dx === half && k > 0 ? P.firLit : P.fir);
-        }
-      }
-    }
-
-    g.putImageData(img, 0, 0);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.magFilter = tex.minFilter = THREE.NearestFilter;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, yTop - yBase),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5 }));
-    mesh.position.set((x0 + x1) / 2, (yTop + yBase) / 2, z);
-    parent.add(mesh);
+    painted.push([L, -112]);
   }
 
-  // Peaks at random spacing; d is depth order (higher is further back).
-  const peaksAlong = (x0, x1, gap, hMin, hMax, sMin, sMax) => {
-    const out = [];
-    for (let x = x0; x < x1; x += rr(gap * 0.6, gap * 1.4)) out.push({ x, h: rr(hMin, hMax), s: rr(sMin, sMax), d: rand(), lean: rr(-0.45, 0.45), snow: rr(-2, 3) });
-    return out;
-  };
-  const peak = (x, h, s, d) => ({ x, h, s, d, lean: rr(-0.4, 0.4), snow: rr(-1, 2) });
-
-  // Far range: tall, snowy, pink where the moon catches it.
-  paintRange({
-    x0: -170, x1: 180, yBase: -12, yTop: 32, z: -112, tpu: 4, rough: 1.6, snowLine: 17,
-    peaks: [...peaksAlong(-170, 180, 22, 3, 14, 0.55, 1.3),
-      peak(-34, 28, 1.05, 2), peak(-16, 21, 1.2, 1.5), peak(8, 15, 1.1, 1.4), peak(52, 17, 1.0, 1.6),
-      ...peaksAlong(-170, 180, 30, 0, 5, 0.5, 0.8).map(p => ({ ...p, d: -1 + p.d * 0.5 }))],
-    pal: { lit: 0xc98cb0, shade: 0x45397c, rim: 0xf6c8dc, snowLit: 0xf2dcea, snowShade: 0x8f80c0, haze: 0x5c4688, hazeAmt: 0.75, fir: 0, firLit: 0 },
-  });
-
-  // Middle range: lower, darker, with firs.
-  paintRange({
-    x0: -150, x1: 160, yBase: -12, yTop: 12, z: -78, tpu: 4, rough: 1, firs: 900,
-    peaks: [...peaksAlong(-150, 160, 16, -1, 6, 0.35, 0.8), peak(-60, 9, 0.55, 2), peak(70, 7, 0.5, 2)],
-    pal: { lit: 0x5e58a0, shade: 0x2c2c62, rim: 0x8a80c4, snowLit: 0, snowShade: 0, haze: 0x3a3272, hazeAmt: 0.55, fir: 0x1e2850, firLit: 0x34407a },
-  });
-
-  // Near hills: geometry, because the train and its trestle sit on them.
-  function range({ x0, x1, z, base, n, peaks, rough, lit, shade, low, band }) {
-    const ys = [];
-    const noise = Array.from({ length: n + 1 }, () => rr(-rough, rough));
-    for (let i = 0; i <= n; i++) {
-      const x = x0 + (x1 - x0) * i / n;
-      let y = base;
-      for (const p of peaks) y = Math.max(y, p.h - Math.abs(x - p.x) * p.s);
-      ys.push(y + (y > base + 0.5 ? noise[i] : 0));
-    }
-    const pos = [], colors = [];
-    const cLit = col(lit), cShade = col(shade), cLow = col(low);
-    const push = (x, y, c) => { pos.push(x, y, z); colors.push(c.r, c.g, c.b); };
-    for (let i = 0; i < n; i++) {
-      const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n;
-      const ya = ys[i], yb = ys[i + 1];
-      const top = yb < ya - 0.05 ? cLit : cShade;
-      const mid = top.clone().lerp(cLow, 0.55);
-      const ma = Math.max(base, ya - band), mb = Math.max(base, yb - band);
-      push(xa, ya, top); push(xa, ma, mid); push(xb, yb, top);
-      push(xb, yb, top); push(xa, ma, mid); push(xb, mb, mid);
-      push(xa, ma, mid); push(xa, base - 30, cLow); push(xb, mb, mid);
-      push(xb, mb, mid); push(xa, base - 30, cLow); push(xb, base - 30, cLow);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    parent.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })));
-    return x => { const t = (x - x0) / (x1 - x0) * n; const i = Math.max(0, Math.min(n - 1, Math.floor(t))); return ys[i] + (ys[i + 1] - ys[i]) * (t - i); };
-  }
-  const nearAt = range({ x0: -120, x1: 200, z: -40, base: -5, n: 90, rough: 0.06, band: 1.5,
-    peaks: [{ x: -40, h: 6, s: 0.32 }, { x: -70, h: 4, s: 0.3 }, { x: -17, h: 0.8, s: 0.3 }, { x: 8, h: 0.2, s: 0.3 },
-      ...peaksAlong(-120, 200, 20, -4.5, -1.5, 0.3, 0.5)],
-    lit: 0x3e5d6c, shade: 0x203648, low: 0x122030 });
-
-  // Instanced firs on the near hills, and a few close ones outside the right pane.
-  function forest(list, colors) {
-    const g = new THREE.ConeGeometry(0.5, 1, 4, 1);
-    g.translate(0, 0.5, 0);
-    const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), list.length);
-    const o = new THREE.Object3D(), c = new THREE.Color();
-    list.forEach((t, i) => {
-      o.position.set(t.x, t.y, t.z);
-      o.rotation.y = Math.PI / 4;
-      o.scale.set(t.w, t.h, t.w);
-      o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
-      c.set(colors[Math.floor(rand() * colors.length)]); mesh.setColorAt(i, c);
+  // ---- Forested ridges. Each is darker, greener and more saturated than the one behind.
+  const ridges = [
+    { z: -100, x0: -62, x1: 72, yTop: 25, yBase: -2,
+      pts: [[-62, 16], [-50, 19], [-40, 17], [-30, 18.5], [-20, 16.5], [-10, 17], [-2, 11], [5, 4], [12, 0], [18, -5], [30, -7.5], [72, -8]],
+      top: 0x433b7e, low: 0x3c3476, body: 0x3f3a7c, lit: 0x6a5eaa, dark: 0x312c66, haze: 0x8a6aa8, trees: 1500, h: [4, 8], hazeStart: 16, hazeLen: 30, hazeAmt: 0.7 },
+    { z: -90, x0: -62, x1: 72, yTop: 22, yBase: -4,
+      pts: [[-62, 14], [-52, 16.5], [-42, 14], [-33, 16.5], [-22, 13.5], [-12, 13], [-4, 8], [4, 3], [12, -0.5], [20, -5], [32, -7.5], [72, -8]],
+      top: 0x2c2e66, low: 0x2a2a5e, body: 0x2c2f66, lit: 0x52568e, dark: 0x202256, haze: 0x7c64a4, trees: 1300, h: [6, 11], hazeStart: 18, hazeLen: 34, hazeAmt: 0.65 },
+    { z: -78, x0: -62, x1: 72, yTop: 18, yBase: -7,
+      pts: [[-62, 11], [-50, 12.5], [-40, 10], [-30, 12], [-18, 9.5], [-10, 8], [-2, 5], [4, 2], [12, -1], [22, -2.4], [34, -2.8], [46, -3.2], [58, -2.6], [72, -3.2]],
+      top: 0x1c2a4e, low: 0x1a2448, body: 0x1e2c52, lit: 0x3c5a80, dark: 0x141c3a, haze: 0x6a5c98, trees: 1100, h: [8, 14], hazeStart: 24, hazeLen: 40, hazeAmt: 0.45 },
+  ];
+  for (const R of ridges) {
+    const L = canvasLayer(R);
+    const ridge = profile(R.pts);
+    const wob = roughness(rand, 256, 0.8);
+    const f = x => ridge(x) + wob[Math.max(0, Math.min(256, Math.floor((x - R.x0) / (R.x1 - R.x0) * 256)))];
+    const body = hex(R.body), lit = hex(R.lit), dark = hex(R.dark);
+    const alt = mix(body, dark, 0.45), alt2 = mix(body, lit, 0.18);
+    forestRidge(kit, L, {
+      ridge: f, top: hex(R.top), low: hex(R.low), lowDepth: 40, trees: R.trees, hMin: R.h[0], hMax: R.h[1], spread: 1.4,
+      pickPal: () => { const r = rand(); return { body: r < 0.4 ? body : r < 0.75 ? alt : alt2, lit, dark, tip: lit }; },
+      haze: hex(R.haze), hazeStart: R.hazeStart, hazeLen: R.hazeLen, hazeAmt: R.hazeAmt,
     });
-    parent.add(mesh);
-  }
-  {
-    const trees = [];
-    for (let i = 0; i < 520; i++) {
-      const x = rr(-120, 200), top = nearAt(x);
-      const y = rr(-5.5, top - 0.2);
-      trees.push({ x, y: y - 0.2, z: -39 + rr(0, 1.5), w: rr(0.55, 0.85), h: rr(1.4, 2.4) });
-    }
-    forest(trees, [0x1b3340, 0x203b46, 0x173039, 0x24434a]);
-  }
-  {
-    const trees = [];
-    for (let i = 0; i < 70; i++) trees.push({ x: rr(4, 40), y: rr(-9, -6.5), z: rr(-26, -16), w: rr(1.2, 2), h: rr(4.5, 8) });
-    forest(trees, [0x16262c, 0x1b2e33, 0x12212a]);
+    painted.push([L, R.z]);
   }
 
+  // ---- Near hill (z -40): high on the left, where the tunnel is, dropping
+  // to the lake on the right.
+  const nearRidge = profile([[-62, 24], [-52, 24.5], [-45, 22.5], [-39, 19], [-33, 13], [-27, 7.5], [-21, 3.5], [-14, 1], [-7, -2], [0, -6], [8, -9], [72, -9]]);
+  const nearWob = roughness(rand, 128, 0.5);
+  const nearAt = x => nearRidge(x) + (x < -2 ? nearWob[Math.max(0, Math.min(128, Math.floor((x + 62) / 64 * 128)))] : 0);
+  {
+    const L = canvasLayer({ x0: -62, x1: 2, yTop: 30, yBase: -10 });
+    const body = hex(0x18343e), lit = hex(0x2e5660), dark = hex(0x10242e), alt = hex(0x1c3c44), alt2 = hex(0x14303a);
+    forestRidge(kit, L, {
+      ridge: nearAt, top: hex(0x18303a), low: hex(0x0e1e28), lowDepth: 60, trees: 900, hMin: 10, hMax: 19, spread: 1.2, wf: 1.05,
+      pickPal: () => { const r = rand(); return { body: r < 0.35 ? body : r < 0.7 ? alt : alt2, lit, dark, tip: lit }; },
+      haze: hex(0x5a5890), hazeStart: 40, hazeLen: 60, hazeAmt: 0.35,
+    });
+    painted.push([L, -40]);
+  }
+
+  // ---- Close pines (z -20): a cluster at the bottom of the left pane, where the
+  // trestle runs into the forest, and tall ones at the bottom right, in front of the lake.
+  {
+    const L = canvasLayer({ x0: -40, x1: 70, yTop: 14, yBase: -14 });
+    const pal = [
+      { body: hex(0x0f2228), lit: hex(0x24424a), dark: hex(0x0a1820), tip: hex(0x2a4a52) },
+      { body: hex(0x12262c), lit: hex(0x2a4a50), dark: hex(0x0c1a22), tip: hex(0x2a4a52) },
+      { body: hex(0x0d1e26), lit: hex(0x1e3a44), dark: hex(0x08141a), tip: hex(0x24424a) },
+    ];
+    const ground = profile([[-40, -1], [-30, 2], [-20, 1.5], [-10, 0], [-4, -5], [2, -6.6], [20, -6.8], [34, -6.4], [50, -6], [70, -5.5]]);
+    const groundCol = hex(0x0a171e);
+    for (let x = 0; x < L.W; x++) for (let y = Math.ceil(L.py(ground(L.wx(x)))); y < L.H; y++) L.set(x, y, groundCol);
+    const trees = [];
+    const add = (x, base, h) => trees.push({ x: L.px(x), base: L.py(base), h: h * TPU });
+    for (let i = 0; i < 70; i++) { const x = rr(-40, -6); add(x, ground(x) - rr(0, 3), rr(2.2, 5.5)); }
+    for (let i = 0; i < 60; i++) { const x = rr(-6, 72); add(x, ground(x) + rr(0.3, 3), rr(1.2, 3)); }
+    for (let i = 0; i < 60; i++) { const x = rr(28, 70); add(x, ground(x) + rr(0, 2), rr(3, 6) + (x - 28) * 0.1); }
+    trees.sort((a, b) => a.base - b.base);
+    for (const t of trees) pine(L, t.x, t.base, t.h, pal[Math.floor(rand() * pal.length)], 0.9);
+    painted.push([L, -20]);
+  }
+
+  atlasMeshes(THREE, parent, painted);
   return { nearAt };
 }

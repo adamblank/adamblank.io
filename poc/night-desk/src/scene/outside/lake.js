@@ -1,44 +1,188 @@
-// The lake, the small town on its far shore, and the reflections on the water.
-export function buildLake(kit, parent) {
-  const { THREE, rand, rr, flat, box } = kit;
+// The lake, the small town on its far shore, and the life on and around it:
+// windows that are lit (and now and then go dark), chimney smoke, a rowing
+// boat with a lantern, and reflections that shimmer in broken streaks.
+import { SKEW, TPU, hex, mix, canvasLayer, layerMesh } from './paint.js';
+import { glow } from './sky.js';
 
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(400, 60), flat(0x2c3270));
+const LAKE_Y = -5.2, SHORE_Z = -72;
+
+export function buildLake(kit, parent) {
+  const { THREE, rand, rr } = kit;
+
+  // ---- Town: houses painted on one layer along the far shore.
+  const townZ = -70;
+  const L = canvasLayer({ x0: -2, x1: 46, yBase: -6, yTop: 2 });
+  const lights = [];   // windows: [x, y, z, phase]
+  {
+    const wall = [hex(0x3a3058), hex(0x44345e), hex(0x343460)], wallLit = hex(0x5e4a74), roof = [hex(0x1e1a3a), hex(0x2a1c38), hex(0x301e34)];
+    const roofRim = hex(0x6a5a8a), win = hex(0x6a4a3a);
+    const base = L.py(LAKE_Y + 0.35);
+    // Houses: [x (outside units), width px, wall height px]. Clustered, a few up the slope.
+    const houses = [];
+    const cluster = (cx, n, spread, lift) => { for (let i = 0; i < n; i++) houses.push({ x: cx + rr(-spread, spread), w: Math.round(rr(7, 13)), h: Math.round(rr(5, 9)), lift: Math.round(rr(0, lift)) }); };
+    cluster(5, 4, 3.5, 3); cluster(15, 7, 4.5, 8); cluster(27, 6, 4, 5); cluster(38, 4, 3, 3);
+    houses.push({ x: 21, w: 5, h: 16, lift: 4, tower: true });
+    houses.sort((a, b) => b.lift - a.lift);
+    for (const hs of houses) {
+      const x0 = Math.round(L.px(hs.x) - hs.w / 2), yb = base - hs.lift, yw = yb - hs.h;
+      const wc = wall[Math.floor(rand() * wall.length)], rc = roof[Math.floor(rand() * roof.length)];
+      for (let x = 0; x < hs.w; x++) for (let y = yw; y < yb; y++) L.set(x0 + x, y, x === hs.w - 1 ? wallLit : wc);
+      // Pitched roof (a steep spire on the tower).
+      const rh = hs.tower ? 9 : Math.ceil(hs.w / 2) - 1;
+      for (let r = 0; r <= rh; r++) {
+        const half = Math.round((r / rh) * (hs.w / 2 + (hs.tower ? 0 : 1)));
+        for (let dx = -half; dx <= half; dx++) L.set(x0 + hs.w / 2 + dx - 0.5, yw - rh + r - 1, Math.abs(dx) === half && dx > 0 ? roofRim : r === 0 ? roofRim : rc);
+      }
+      if (!hs.tower && rand() < 0.45) { const cx = x0 + Math.floor(hs.w * 0.7); L.set(cx, yw - rh, rc); L.set(cx, yw - rh - 1, rc); hs.chimney = [cx, yw - rh - 2]; }
+      // Windows: dim panes in the texture, bright points drawn over them.
+      for (let wx = x0 + 1 + Math.floor(rand() * 2); wx < x0 + hs.w - 1; wx += 3) {
+        for (let wy = yw + 1; wy < yb - 1; wy += 3) {
+          if (rand() < 0.3) continue;
+          L.set(wx, wy, win);
+          if (rand() < 0.85) lights.push([L.wx(wx), L.wy(wy), townZ + 0.2, rand() * 100]);
+        }
+      }
+      // A door now and then.
+      if (rand() < 0.4) { L.set(x0 + 1, yb - 1, win); L.set(x0 + 1, yb - 2, win); }
+      hs.px0 = x0;
+    }
+    // A little jetty and a lamp post at its end.
+    const jy = base + 1;
+    for (let x = L.px(19); x < L.px(23); x++) L.set(x, jy, hex(0x3a2c3a));
+    for (let y = jy - 4; y < jy; y++) L.set(L.px(23), y, hex(0x2a2030));
+    lights.push([L.wx(L.px(23)), L.wy(jy - 5), townZ + 0.2, -1]);
+    houses.chimneys = houses.filter(h => h.chimney).map(h => [L.wx(h.chimney[0]), L.wy(h.chimney[1])]);
+    layerMesh(THREE, parent, L, townZ);
+    buildLake.chimneys = houses.chimneys;
+  }
+  const chimneys = buildLake.chimneys;
+
+  // Window lights: bright pixels; each is lit most of the time, some flicker
+  // warmly like firelight, and now and then one goes dark for a while.
+  const shared = { time: { value: 0 } };
+  {
+    const p = [], ph = [];
+    for (const [x, y, z, k] of lights) { p.push(x, y, z); ph.push(k); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('phase', new THREE.Float32BufferAttribute(ph, 1));
+    parent.add(new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: shared, fog: false,
+      vertexShader: `attribute float phase; uniform float time; varying vec3 vC;
+        float h(float n){ return fract(sin(n) * 43758.5453); }
+        void main(){
+          float slot = floor((time + phase * 7.0) / 23.0);
+          float off = phase < 0.0 ? 0.0 : step(0.86, h(slot + phase * 13.0));
+          float fl = h(floor(time * 9.0) + phase) * step(0.7, fract(phase * 3.3));
+          vC = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.68, 0.36), fl);
+          if (phase < 0.0) vC = vec3(1.0, 0.92, 0.7);
+          gl_PointSize = off > 0.5 ? 0.0 : 1.0;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }`,
+    })));
+    // A warm haze over the town.
+    const town = glow(THREE, 0xc07050, 0.22, 3);
+    town.scale.set(52, 9, 1); town.position.set(20, -3.5, townZ + 0.5);
+    parent.add(town);
+  }
+
+  // ---- Chimney smoke: slow pale wisps, rising and fading (all on the GPU).
+  {
+    const p = [], ph = [];
+    for (const [x, y] of chimneys) for (let i = 0; i < 6; i++) { p.push(x, y, townZ + 0.3); ph.push(i / 6 + rand() * 0.05); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('phase', new THREE.Float32BufferAttribute(ph, 1));
+    parent.add(new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: shared, transparent: true, depthWrite: false, fog: false,
+      vertexShader: `attribute float phase; uniform float time; varying float vA;
+        void main(){ float age = fract(time / 9.0 + phase);
+          vec3 p = position + vec3(age * 2.2 + sin(age * 6.0 + phase * 20.0) * 0.25, age * 3.2, 0.0);
+          vA = (1.0 - age) * 0.45; gl_PointSize = floor(1.0 + age * 2.5);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.75, 0.68, 0.85, vA); }`,
+    })));
+  }
+
+  // ---- The boat: a tiny rowing boat with a lantern, drifting along the lake.
+  const boat = (() => {
+    const B = canvasLayer({ x0: 0, x1: 9 / TPU, yBase: 0, yTop: 5 / TPU });
+    const hull = hex(0x3a2630), rim = hex(0x6a4a50), man = hex(0x1a1428);
+    for (let x = 1; x < 8; x++) B.set(x, 4, hull);
+    for (let x = 0; x < 9; x++) B.set(x, 3, x === 0 || x === 8 ? rim : hull);
+    B.set(3, 2, man); B.set(3, 1, man); B.set(4, 2, man);
+    B.set(6, 2, hex(0x2a2030)); B.set(6, 1, hex(0xffd88a));
+    const m = layerMesh(THREE, parent, B, -55);
+    const g = glow(THREE, 0xffa860, 0.5, 2); g.scale.set(2.4, 2.4, 1);
+    parent.add(g);
+    return { m, g, x: 30 };
+  })();
+
+  // ---- The water: a shader paints the gradient, ripples and broken reflection
+  // streaks under every light, each row of pixels changing a few times a second.
+  const MAXL = 48;
+  const refl = [new THREE.Vector4(51.6 + SKEW * -118, 0.55, 0.35, 1000), new THREE.Vector4()];   // the moon's path, the boat
+  for (const [x, y, z, k] of lights) refl.push(new THREE.Vector4(x + SKEW * z, k < 0 ? 1.4 : 0.6 + rand() * 0.4, 0.1 + rand() * 0.06, k));
+  while (refl.length < MAXL) refl.push(new THREE.Vector4(0, 0, 0, 0));
+  refl.length = MAXL;
+  const boatRefl = refl[1];
+  const lakeU = { time: shared.time, lights: { value: refl } };
+  const lakeMat = new THREE.ShaderMaterial({
+    uniforms: lakeU, fog: false,
+    vertexShader: `varying vec3 vW; void main(){ vW = position.xyz; vW = vec3(position.x, 0.0, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float time; uniform vec4 lights[${MAXL}]; varying vec3 vW;
+      float bay(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = y * 4 + x;
+        float b[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (b[i] + 0.5) / 16.0; }
+      float h(float n){ return fract(sin(n) * 43758.5453); }
+      void main(){
+        float z = vW.z - 64.0;        // outside z
+        float d = clamp((z - ${SHORE_Z.toFixed(1)}) , 0.0, 80.0);   // distance in front of the far shore
+        float row = floor(gl_FragCoord.y);
+        float xs = vW.x + ${SKEW.toFixed(2)} * z;   // lines up with screen columns
+        float b = bay(gl_FragCoord.xy);
+        // Gradient: the glowing sky reflected near the shore, darker towards us.
+        float g = floor(clamp(d / 50.0, 0.0, 1.0) * 4.0 + b) / 4.0;
+        vec3 c = mix(vec3(0.33, 0.27, 0.52), vec3(0.11, 0.12, 0.27), g);
+        // The dark reflection of the ridges right under the shore.
+        if (d < 4.0 + 2.0 * sin(xs * 0.3) ) c = mix(c, vec3(0.10, 0.12, 0.24), 0.7);
+        // Ripples: short lighter dashes on some rows, sliding slowly.
+        float rh = h(row * 1.7);
+        if (rh > 0.72) {
+          float u = fract(xs * (0.04 + rh * 0.05) + rh * 9.0 + time * 0.03 * (rh - 0.86));
+          if (u < 0.18) c = mix(c, vec3(0.42, 0.40, 0.70), 0.55);
+        }
+        // Reflections.
+        if (z < ${SHORE_Z.toFixed(1)}) { gl_FragColor = vec4(c, 1.0); return; }
+        float slot = floor(time * 3.0);
+        for (int i = 0; i < ${MAXL}; i++) {
+          vec4 L = lights[i];
+          if (L.y <= 0.0) continue;
+          float len = L.y * 24.0;
+          float t = d / len;
+          if (t > 1.0) continue;
+          float r = h(row * 3.1 + L.w * 17.0 + slot + float(i));
+          float w = L.z * (0.3 + 1.0 * r) * (1.0 + t * 0.6);
+          if (abs(xs - L.x) < w && r > 0.25 + t * 0.4) {
+            vec3 lc = L.w > 999.0 ? vec3(0.78, 0.72, 0.95) : vec3(1.0, 0.72, 0.4);
+            c = mix(c, lc, (1.0 - t) * 0.85);
+          }
+        }
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(140, 100), lakeMat);
   lake.rotation.x = -Math.PI / 2;
-  lake.position.set(0, -5.2, -80);
+  lake.position.set(6, LAKE_Y, -64);   // spans z -114..-14; the shader measures z from the centre
   parent.add(lake);
 
-  const shimmer = [];   // reflections that wobble
-  const windows = [];   // town windows that sometimes switch off
-  const houseMat = flat(0x1d1a3a);
-  const reflMat = flat(0xffc070, { transparent: true, opacity: 0.55 });
-  for (let i = 0; i < 18; i++) {
-    const x = rr(-2, 42), z = rr(-64, -58), w = rr(0.9, 1.6), h = rr(0.8, 1.3);
-    box(parent, w, h, 0.8, houseMat, x, -5 + h / 2, z);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.8, 0.7, 4), houseMat);
-    roof.position.set(x, -5 + h + 0.3, z); roof.rotation.y = Math.PI / 4; parent.add(roof);
-    const n = 1 + Math.floor(rand() * 2);
-    for (let k = 0; k < n; k++) {
-      const win = box(parent, 0.28, 0.28, 0.05, flat(0xffcf7a), x - w / 4 + k * w / 2.2, -5 + h * 0.55, z + 0.42);
-      windows.push({ mesh: win, next: rr(4, 30) });
-      const refl = new THREE.Mesh(new THREE.PlaneGeometry(0.3, rr(1.5, 3)), reflMat);
-      refl.rotation.x = -Math.PI / 2;
-      refl.position.set(win.position.x, -5.15, z + 2.2);
-      parent.add(refl);
-      shimmer.push({ mesh: refl, phase: rr(0, 6) });
-    }
-  }
-  // Moon path on the water.
-  const moonRefl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 26), flat(0xb9a6d8, { transparent: true, opacity: 0.35 }));
-  moonRefl.rotation.x = -Math.PI / 2; moonRefl.position.set(36, -5.18, -95);
-  parent.add(moonRefl);
-  shimmer.push({ mesh: moonRefl, phase: 1 });
-
-  function update(t, dt) {
-    for (const s of shimmer) s.mesh.scale.x = 0.7 + 0.3 * Math.sin(t * 2.2 + s.phase);
-    for (const w of windows) {
-      w.next -= dt;
-      if (w.next < 0) { w.mesh.visible = !w.mesh.visible; w.next = w.mesh.visible ? rr(15, 50) : rr(3, 10); }
-    }
+  function update(t) {
+    shared.time.value = t;
+    // The boat drifts slowly back and forth, bobbing.
+    const x = 24 + Math.sin(t * 0.012) * 14;
+    const bob = Math.round(Math.sin(t * 1.3) * 0.6) * 0.18;
+    boat.m.position.set(x, LAKE_Y + 0.35 + bob, -55);
+    boat.g.position.set(x + 0.2, LAKE_Y + 0.75 + bob, -54.8);
+    boatRefl.set(x + 0.2 + SKEW * -55, 0.35, 0.2, 7);
   }
   return { update };
 }
