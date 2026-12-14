@@ -1,31 +1,86 @@
-// The brass desk lamp, leaning over the keyboard, and its warm light.
+// The brass desk lamp: weighted base, a two-bar articulated arm with joints, a
+// domed shade with a glowing bulb, and a warm pool of light on the desk.
 import { DESK_Y } from '../layout.js';
+import { batch } from './batch.js';
 
 export function buildLamp(kit, parent) {
-  const { THREE, toon, flat, rod } = kit;
-  const brass = toon(0xc8913c), brassDark = toon(0x9a6424);
+  const { THREE, toon, flat, canvasTex } = kit;
+  const BRASS = 0xc8913c, LIGHTB = 0xe6b862, DARKB = 0x8e5e22, DEEPB = 0x6a4216;
+  const b = batch();
 
-  const LX = -1.0, LZ = -0.3;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.1, 10), brass);
-  base.position.set(LX, DESK_Y + 0.05, LZ); parent.add(base);
-  const elbow = [LX + 0.25, DESK_Y + 1.2, LZ - 0.05], head = [LX - 0.55, DESK_Y + 1.75, LZ + 0.05];
-  rod(parent, [LX, DESK_Y + 0.08, LZ], elbow, 0.04, brassDark);
-  rod(parent, elbow, head, 0.04, brassDark);
-  const joint = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), brass);
-  joint.position.set(...elbow); parent.add(joint);
+  const LX = -1.0, LZ = -0.3, Y = DESK_Y;
+  // Weighted base: stacked discs with a collar.
+  b.cyl(0.38, 0.4, 0.06, 14, DARKB, LX, Y + 0.03, LZ);
+  b.cyl(0.33, 0.37, 0.06, 14, BRASS, LX, Y + 0.09, LZ);
+  b.cyl(0.26, 0.31, 0.05, 14, LIGHTB, LX, Y + 0.145, LZ);
+  b.cyl(0.1, 0.12, 0.12, 8, BRASS, LX, Y + 0.23, LZ);
+  const hub = [LX, Y + 0.3, LZ];
 
-  // The shade hangs from the head and opens down and to the left.
-  const shade = new THREE.Group();
-  shade.position.set(...head);
-  shade.rotation.z = 0.75;
-  parent.add(shade);
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.4, 0.5, 10, 1, true), toon(0xd39a3e, { side: THREE.DoubleSide }));
-  cone.position.y = -0.3; shade.add(cone);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), flat(0xfff4cf));
-  bulb.position.y = -0.48; shade.add(bulb);
+  // Lower arm: two parallel bars (articulated), joined by knobs at each end.
+  const elbow = [LX - 0.3, Y + 1.15, LZ - 0.0];
+  for (const dz of [-0.045, 0.045]) b.rod([hub[0], hub[1], hub[2] + dz], [elbow[0], elbow[1], elbow[2] + dz], 0.026, BRASS, 6);
+  const knob = (p, r) => b.cyl(r, r, 0.16, 8, DARKB, p[0], p[1], p[2], Math.PI / 2, 0, 0);
+  knob(hub, 0.07); knob(elbow, 0.075);
+  b.cyl(0.035, 0.035, 0.2, 6, LIGHTB, hub[0], hub[1], hub[2], Math.PI / 2, 0, 0);
+  // Upper arm to the head.
+  const head = [LX + 0.45, Y + 1.72, LZ + 0.05];
+  for (const dz of [-0.04, 0.04]) b.rod([elbow[0], elbow[1], elbow[2] + dz], [head[0], head[1], head[2] + dz], 0.024, BRASS, 6);
+  knob(head, 0.065);
+  b.sphere(0.05, 6, 4, LIGHTB, elbow[0], elbow[1], elbow[2] + 0.09);
+
+  // The shade hangs from the head, opening down and to the right, tilted toward the viewer.
+  const dir = new THREE.Vector3(0.55, -0.68, 0.48).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+  const shadeXf = new THREE.Matrix4().compose(new THREE.Vector3(head[0] + dir.x * 0.1, head[1] + dir.y * 0.1, head[2] + dir.z * 0.1), q, new THREE.Vector3(1, 1, 1));
+  // Dome profile: from the crown (radius 0) out to the lip.
+  const dome = [];
+  for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; dome.push(new THREE.Vector2(0.001 + 0.44 * Math.sin(a), 0.22 * Math.cos(a) - 0.22)); }
+  const lathe = flip => new THREE.LatheGeometry((flip ? dome.slice().reverse() : dome).map(p => p.clone()), 14);
+  b.setParent(shadeXf);
+  b.geo(lathe(true), BRASS, 0, 0.1, 0);
+  b.cyl(0.46, 0.46, 0.035, 14, LIGHTB, 0, -0.14, 0, 0, 0, 0, true);                // rolled rim
+  b.cyl(0.04, 0.05, 0.1, 6, DARKB, 0, 0.15, 0);                                     // neck cap
+  b.setParent(null);
+  const lampMesh = b.mesh(toon(0xffffff, { vertexColors: true }));
+  parent.add(lampMesh);
+
+  // The shade's inside, lit warm (a flat colour, seen through the opening).
+  const inner = new THREE.Mesh(lathe(false), flat(0xffc878));
+  inner.matrixAutoUpdate = false;
+  inner.matrix.copy(shadeXf).multiply(new THREE.Matrix4().makeTranslation(0, 0.1, 0)).multiply(new THREE.Matrix4().makeScale(0.97, 0.97, 0.97));
+  parent.add(inner);
+
+  // Bulb and halo.
+  const bulbPos = new THREE.Vector3(0, -0.07, 0).applyMatrix4(shadeXf);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), flat(0xfff4cf));
+  bulb.position.copy(bulbPos); parent.add(bulb);
+  const haloTex = canvasTex(32, 32, (g, w, h) => {
+    [[16, 'rgba(255,150,50,0.07)'], [12, 'rgba(255,170,70,0.11)'], [8, 'rgba(255,200,110,0.2)']].forEach(([r, c]) => {
+      g.fillStyle = c; g.beginPath(); g.arc(16, 16, r, 0, 7); g.fill();
+    });
+  });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  halo.scale.set(0.8, 0.8, 1); halo.position.copy(bulbPos).add(new THREE.Vector3(0, 0, 0.2)); parent.add(halo);
+
+  // Warm pool on the desk (banded, additive).
+  const poolTex = canvasTex(64, 48, g => {
+    [[30, 0.07], [26, 0.07], [21, 0.08], [16, 0.09], [10, 0.1]].forEach(([r, a]) => {
+      g.fillStyle = `rgba(255,150,60,${a})`; g.beginPath(); g.ellipse(32, 24, r, r * 0.76, 0, 0, 7); g.fill();
+    });
+  });
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.4), poolMat);
+  pool.rotation.x = -Math.PI / 2; pool.position.set(LX + 1.0, DESK_Y + 0.004, LZ + 0.45); parent.add(pool);
 
   const light = new THREE.PointLight(0xffb15a, 4.5, 8, 1.5);
-  light.position.set(head[0] - 0.4, head[1] - 0.6, head[2] + 0.5);
+  light.position.set(bulbPos.x + 0.35, bulbPos.y - 0.5, bulbPos.z + 0.5);
   parent.add(light);
-  return {};
+
+  function update(t) {
+    const k = 1 + 0.03 * Math.sin(t * 1.3) + 0.015 * Math.sin(t * 9.1);
+    light.intensity = 4.5 * k;
+    halo.material.opacity = 0.9 + 0.1 * Math.sin(t * 1.3);
+    poolMat.opacity = 0.9 + 0.1 * Math.sin(t * 1.3 + 1);
+  }
+  return { update };
 }
