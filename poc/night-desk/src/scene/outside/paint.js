@@ -28,6 +28,24 @@ export function roughness(rand, n, amp, decay = 0.55) {
   return a;
 }
 
+// Smooth 1D value noise made of a few octaves, [[wavelength, amplitude], ...]
+// in outside units: wide swells, knolls and saddles, small bumps.
+export function wander(rand, octaves) {
+  const tabs = octaves.map(([wl, a]) => ({ wl, a, o: rand() * 64, v: Array.from({ length: 256 }, () => rand() * 2 - 1) }));
+  return x => {
+    let s = 0;
+    for (const t of tabs) {
+      const u = x / t.wl + t.o, i = Math.floor(u), f = u - i, k = (1 - Math.cos(f * Math.PI)) / 2;
+      const a = t.v[i & 255], b = t.v[(i + 1) & 255];
+      s += t.a * (a + (b - a) * k);
+    }
+    return s;
+  };
+}
+
+// 0 below a, 1 above b, smooth in between.
+export const ramp = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 // Smooth curve through control points [[x, y], ...] (cosine easing between them).
 export function profile(points) {
   return x => {
@@ -122,7 +140,10 @@ export function forestRidge(kit, L, o) {
   for (let x = 0; x < L.W; x++) {
     for (let y = Math.max(0, Math.ceil(ry[x])); y < L.H; y++) {
       const d = Math.min(1, (y - ry[x]) / (o.lowDepth || 30));
-      L.set(x, y, mix(o.top, o.low, dstep(d, 4, x, y)));
+      let c = mix(o.top, o.low, dstep(d, 4, x, y));
+      // Clearings: a paler meadow where the forest thins.
+      if (o.meadow) { const m = o.meadow(L.wx(x), y - ry[x]); if (m > 0) c = mix(c, o.meadowCol, dstep(m, 3, x, y) * 0.55); }
+      L.set(x, y, c);
     }
   }
   // Trees, back to front.
@@ -130,16 +151,18 @@ export function forestRidge(kit, L, o) {
   for (let i = 0; i < o.trees; i++) {
     const x = rand() * L.W, r = ry[Math.min(L.W - 1, x | 0)];
     if (r >= L.H - 1) continue;
-    const h = rr(o.hMin, o.hMax) * (o.scaleWithDepth ? 1 : 1);
+    if (o.density && rand() > o.density(L.wx(x))) continue;
+    const h = rr(o.hMin, o.hMax) * (o.sizeAt ? o.sizeAt(L.wx(x)) : 1);
     // Bases sit just below the ridge line or further down the slope.
     const base = r + h * rr(0.55, 0.95) + Math.pow(rand(), o.spread || 1.6) * (L.H - r);
     if (base - h > L.H) continue;
     trees.push({ x, base, h: h * (1 + (base - r) / L.H * (o.grow || 0)) });
   }
   // A row along the skyline, so the ridge reads as a serrated line of pines.
-  for (let x = rand() * 3; x < L.W; x += rr(1.5, o.hMin * 0.6 + 1.5)) {
-    const h = rr(o.hMin, o.hMax) * rr(0.8, 1.15), r = ry[Math.min(L.W - 1, x | 0)];
+  for (let x = rand() * 3; x < L.W; x += rr(1.5, o.hMin * 0.6 + 1.5) * (o.density && rand() < 0.2 ? 2.5 : 1)) {
+    const h = rr(o.hMin, o.hMax) * rr(0.8, 1.15) * (o.density && rand() < 0.08 ? 1.4 : 1) * (o.sizeAt ? o.sizeAt(L.wx(x)) : 1), r = ry[Math.min(L.W - 1, x | 0)];
     if (r >= L.H - 1) continue;
+    if (o.density && rand() > Math.min(1, o.density(L.wx(x)) * 1.6)) continue;
     trees.push({ x, base: r + h * rr(0.35, 0.7), h });
   }
   trees.sort((a, b) => a.base - b.base);
@@ -150,7 +173,8 @@ export function forestRidge(kit, L, o) {
       for (let y = 0; y < L.H; y++) {
         const by = o.hazeFrom != null ? L.py(o.hazeFrom(L.wx(x))) : ry[x] + o.hazeStart;
         const t = Math.max(0, Math.min(1, (y - by) / o.hazeLen));
-        if (t > 0) L.tint(x, y, o.haze, dstep(t, 5, x, y) * o.hazeAmt);
+        const amt = typeof o.hazeAmt === 'function' ? o.hazeAmt(L.wx(x)) : o.hazeAmt;
+        if (t > 0 && amt > 0) L.tint(x, y, o.haze, dstep(t, 5, x, y) * amt);
       }
     }
   }

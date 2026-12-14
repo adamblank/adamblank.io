@@ -1,7 +1,7 @@
 // The lake, the small town on its far shore, and the life on and around it:
 // windows that are lit (and now and then go dark), chimney smoke, a rowing
 // boat with a lantern, and reflections that shimmer in broken streaks.
-import { SKEW, TPU, hex, mix, canvasLayer, layerMesh } from './paint.js';
+import { SKEW, TPU, hex, mix, profile, wander, canvasLayer, layerMesh } from './paint.js';
 import { glow } from './sky.js';
 
 const LAKE_Y = -5.2, SHORE_Z = -72;
@@ -16,17 +16,34 @@ export function buildLake(kit, parent) {
   {
     const wall = [hex(0x3a3058), hex(0x44345e), hex(0x343460)], wallLit = hex(0x5e4a74), roof = [hex(0x1e1a3a), hex(0x2a1c38), hex(0x301e34)];
     const roofRim = hex(0x6a5a8a), win = hex(0x6a4a3a);
-    const base = L.py(LAKE_Y + 0.35);
-    // Houses: [x (outside units), width px, wall height px]. Clustered, a few up the slope.
+    // The shore: a low bank rising gently in a cove, with dips where the water
+    // runs back to the far shore. Houses stand on it, a few up the slope.
+    const shore = profile([[-2, -4.2], [4, -4.8], [8, -5.4], [10, -4.9], [13, -4.55], [16, -4.45], [18.5, -4.8], [21, -5.4], [23, -5.1],
+      [26, -4.7], [29, -4.5], [32, -4.8], [34, -5.5], [36.5, -4.8], [39, -4.6], [42, -5], [46, -4.9]]);
+    const shoreN = wander(rand, [[1.6, 0.18], [0.6, 0.07]]);
+    const groundAt = x => shore(x) + shoreN(x);
+    const land = hex(0x16203c), landLit = hex(0x26305a), reed = hex(0x2a3050);
+    for (let x = 0; x < L.W; x++) {
+      const g = L.py(groundAt(L.wx(x)));
+      for (let y = Math.ceil(g); y < L.H; y++) L.set(x, y, y - g < 1 ? landLit : land);
+      // Reeds in the shallows here and there.
+      if (rand() < 0.12 && groundAt(L.wx(x)) < -4.6) for (let y = 0; y < 2 + (rand() * 3 | 0); y++) L.set(x, L.py(LAKE_Y) - y, reed);
+    }
+    // Houses: [x (outside units), width px, wall height px]. Clustered in two hamlets
+    // and a few strays up the slope.
     const houses = [];
-    const cluster = (cx, n, spread, lift) => { for (let i = 0; i < n; i++) houses.push({ x: cx + rr(-spread, spread), w: Math.round(rr(7, 13)), h: Math.round(rr(5, 9)), lift: Math.round(rr(0, lift)) }); };
-    cluster(5, 4, 3.5, 3); cluster(15, 7, 4.5, 8); cluster(27, 6, 4, 5); cluster(38, 4, 3, 3);
-    houses.push({ x: 21, w: 5, h: 16, lift: 4, tower: true });
-    houses.sort((a, b) => b.lift - a.lift);
+    const cluster = (cx, n, spread, lift) => { for (let i = 0; i < n; i++) houses.push({ x: cx + (rand() + rand() - 1) * spread, w: Math.round(rr(7, 13)), h: Math.round(rr(5, 9)), lift: Math.round(rr(0, lift)) }); };
+    cluster(5, 3, 3, 3); cluster(14.5, 7, 3.5, 4); cluster(27.5, 6, 3, 4); cluster(38.5, 3, 2, 3);
+    houses.push({ x: 31.5, w: 8, h: 6, lift: 7 }, { x: 11, w: 7, h: 5, lift: 5 });
+    houses.push({ x: 20, w: 5, h: 12, lift: 2, tower: true });
+    for (const hs of houses) hs.yb = Math.round(L.py(groundAt(hs.x)) + 1 - hs.lift);
+    houses.sort((a, b) => a.yb - b.yb);
     for (const hs of houses) {
-      const x0 = Math.round(L.px(hs.x) - hs.w / 2), yb = base - hs.lift, yw = yb - hs.h;
+      const x0 = Math.round(L.px(hs.x) - hs.w / 2), yb = hs.yb, yw = yb - hs.h;
       const wc = wall[Math.floor(rand() * wall.length)], rc = roof[Math.floor(rand() * roof.length)];
       for (let x = 0; x < hs.w; x++) for (let y = yw; y < yb; y++) L.set(x0 + x, y, x === hs.w - 1 ? wallLit : wc);
+      // Ground under houses up the slope.
+      for (let x = -2; x < hs.w + 2; x++) for (let y = yb; y < L.py(groundAt(L.wx(x0 + x))); y++) if (!L.alpha(x0 + x, y)) L.set(x0 + x, y, land);
       // Pitched roof (a steep spire on the tower).
       const rh = hs.tower ? 9 : Math.ceil(hs.w / 2) - 1;
       for (let r = 0; r <= rh; r++) {
@@ -47,10 +64,10 @@ export function buildLake(kit, parent) {
       hs.px0 = x0;
     }
     // A little jetty and a lamp post at its end.
-    const jy = base + 1;
-    for (let x = L.px(19); x < L.px(23); x++) L.set(x, jy, hex(0x3a2c3a));
-    for (let y = jy - 4; y < jy; y++) L.set(L.px(23), y, hex(0x2a2030));
-    lights.push([L.wx(L.px(23)), L.wy(jy - 5), townZ + 0.2, -1]);
+    const jy = Math.round(L.py(LAKE_Y + 0.2));
+    for (let x = L.px(20.5); x < L.px(24.5); x++) L.set(x, jy, hex(0x3a2c3a));
+    for (let y = jy - 4; y < jy; y++) L.set(L.px(24.5), y, hex(0x2a2030));
+    lights.push([L.wx(L.px(24.5)), L.wy(jy - 5), townZ + 0.2, -1]);
     houses.chimneys = houses.filter(h => h.chimney).map(h => [L.wx(h.chimney[0]), L.wy(h.chimney[1])]);
     layerMesh(THREE, parent, L, townZ);
     buildLake.chimneys = houses.chimneys;
@@ -135,7 +152,7 @@ export function buildLake(kit, parent) {
         float b[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (b[i] + 0.5) / 16.0; }
       float h(float n){ return fract(sin(n) * 43758.5453); }
       void main(){
-        float z = vW.z - 64.0;        // outside z
+        float z = vW.z - 46.5;        // outside z
         float d = clamp((z - ${SHORE_Z.toFixed(1)}) , 0.0, 80.0);   // distance in front of the far shore
         float row = floor(gl_FragCoord.y);
         float xs = vW.x + ${SKEW.toFixed(2)} * z;   // lines up with screen columns
@@ -144,7 +161,8 @@ export function buildLake(kit, parent) {
         float g = floor(clamp(d / 50.0, 0.0, 1.0) * 4.0 + b) / 4.0;
         vec3 c = mix(vec3(0.33, 0.27, 0.52), vec3(0.11, 0.12, 0.27), g);
         // The dark reflection of the ridges right under the shore.
-        if (d < 4.0 + 2.0 * sin(xs * 0.3) ) c = mix(c, vec3(0.10, 0.12, 0.24), 0.7);
+        float rb = 3.2 + 1.4 * sin(xs * 0.23 + 0.7) + 0.9 * sin(xs * 0.67 + 2.1) + 0.5 * sin(xs * 1.9);
+        if (d < rb) c = mix(c, vec3(0.10, 0.12, 0.24), d < rb - 1.5 ? 0.7 : 0.45);
         // Ripples: short lighter dashes on some rows, sliding slowly.
         float rh = h(row * 1.7);
         if (rh > 0.72) {
@@ -170,9 +188,9 @@ export function buildLake(kit, parent) {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(140, 100), lakeMat);
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(140, 65), lakeMat);
   lake.rotation.x = -Math.PI / 2;
-  lake.position.set(6, LAKE_Y, -64);   // spans z -114..-14; the shader measures z from the centre
+  lake.position.set(6, LAKE_Y, -46.5);   // spans z -79..-14 (just behind the far shore); the shader measures z from the centre
   parent.add(lake);
 
   function update(t) {

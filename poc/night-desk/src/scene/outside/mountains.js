@@ -5,7 +5,7 @@
 //   near hill (z -40)    the dark forested hill the train tunnels into
 //   close pines (z -20)  big dark silhouettes in front of the lake
 // nearAt(x) gives the near hill's height, which the train's trestle stands on.
-import { TPU, hex, mix, dstep, roughness, profile, canvasLayer, atlasMeshes, forestRidge, pine } from './paint.js';
+import { TPU, hex, mix, dstep, roughness, profile, wander, ramp, canvasLayer, atlasMeshes, forestRidge, pine } from './paint.js';
 
 export function buildMountains(kit, parent) {
   const { THREE, rand, rr } = kit;
@@ -129,31 +129,57 @@ export function buildMountains(kit, parent) {
   }
 
   // ---- Forested ridges. Each is darker, greener and more saturated than the one behind.
-  // Each ridge descends to the right in its own shoulders, so the right-hand
-  // flank reads as overlapping forested ridges with pine-tip skylines.
+  // On the left they climb the massif; right of the window post they step down
+  // through shoulders and foothills into a low, rolling far shore under the text.
+  // Right of x ~9 the profiles were set so the skylines sit just below the
+  // "Latest writing" link at 1440x900 (the view looks across at a slight angle,
+  // so a level line rises towards the right on screen).
   const ridges = [
     { z: -100, x0: -62, x1: 72, yTop: 23, yBase: -9,
-      pts: [[-62, 16], [-50, 19], [-40, 17], [-30, 18.5], [-20, 16.5], [-12, 17.5], [-5, 13.5], [-1, 12.5], [4, 7], [8, 5], [13, 0.5], [18, -4], [28, -7], [72, -8]],
-      body: 0x3a3672, lit: 0x5e5a9c, dark: 0x2c2a62, trees: 1500, h: [4, 7] },
+      pts: [[-62, 16], [-50, 19], [-40, 17], [-30, 18.5], [-20, 16.5], [-12, 17.5], [-5, 13.5], [-1, 12.5], [4, 7], [8, 4.6],
+        [11.5, 0.9], [13.2, 0], [14.8, -0.9], [16.3, -1.2], [18, -2.1], [20, -3], [21.7, -2.8], [24.3, -4], [27.6, -4.7], [31.4, -5],
+        [35.1, -4.5], [38.9, -3.9], [42.2, -3.7], [45.5, -4.3], [48.8, -5.3], [52.1, -6], [55.9, -5.6], [58.7, -5.5], [64.4, -6.4], [72, -6.6]],
+      body: 0x3a3672, lit: 0x5e5a9c, dark: 0x2c2a62, trees: 1500, h: [4, 7], far: 0.55 },
     { z: -90, x0: -62, x1: 72, yTop: 20.5, yBase: -9,
-      pts: [[-62, 14], [-52, 16.5], [-42, 14], [-33, 16.5], [-22, 13.5], [-14, 13], [-8, 10.5], [-3, 6], [2, 4.5], [7, 2.5], [12, -1], [20, -5], [32, -7.5], [72, -8]],
-      body: 0x282c60, lit: 0x48548c, dark: 0x1e2052, trees: 1300, h: [5, 9] },
+      pts: [[-62, 14], [-52, 16.5], [-42, 14], [-33, 16.5], [-22, 13.5], [-14, 13], [-8, 10.5], [-3, 6], [2, 4.5], [7, 2.6],
+        [11.5, 0.6], [13.6, -0.5], [15.7, -1.4], [18.1, -2.2], [20.4, -2.1], [23.3, -3.3], [26.6, -3.9], [30.4, -4.5], [34.1, -4.3],
+        [37.9, -4.1], [41.7, -4.6], [45.4, -5.3], [49.2, -5.1], [53.9, -6], [57.7, -5.8], [63.4, -6.4], [72, -6.6]],
+      body: 0x282c60, lit: 0x48548c, dark: 0x1e2052, trees: 1300, h: [5, 9], far: 0.6 },
     { z: -78, x0: -62, x1: 72, yTop: 18, yBase: -7,
-      pts: [[-62, 11], [-50, 12.5], [-40, 10], [-30, 12], [-18, 9.5], [-10, 7.5], [-5, 5.5], [0, 3.5], [5, 2.2], [10, -0.5], [16, -1.8], [24, -2.6], [34, -2.8], [46, -3.2], [58, -2.6], [72, -3.2]],
-      body: 0x1c2a4c, lit: 0x36527a, dark: 0x141c38, trees: 1100, h: [6, 11] },
+      pts: [[-62, 11], [-50, 12.5], [-40, 10], [-30, 12], [-18, 9.5], [-10, 7.5], [-5, 5.5], [0, 3.5], [5, 2.2],
+        [10.3, 0.2], [12.6, -0.9], [15.5, -1.8], [18.3, -2.5], [21.6, -3.1], [25.4, -3.3], [29.2, -3.7], [33.9, -3.8], [38.6, -4.4],
+        [43.3, -4.5], [48, -4.8], [52.7, -4.7], [56.5, -4.8], [62.2, -4.8], [72, -4.8]],
+      body: 0x1c2a4c, lit: 0x36527a, dark: 0x141c38, trees: 1100, h: [6, 11], far: 0.6,
+      // Clearings on the slope behind the town.
+      meadow: [[13.5, 2.2], [27.5, 2.6], [39, 1.6]] },
   ];
   for (const R of ridges) {
     const L = canvasLayer(R);
     const ridge = profile(R.pts);
     const wob = roughness(rand, 256, 0.8);
-    const f = x => ridge(x) + wob[Math.max(0, Math.min(256, Math.floor((x - R.x0) / (R.x1 - R.x0) * 256)))];
+    // Right of the post, layered noise: long swells, knolls and saddles, small bumps.
+    const swell = wander(rand, [[9, 0.8], [3.4, 0.4], [1.3, 0.14]]);
+    const f = x => {
+      const k = ramp(x, 8, 13);
+      return ridge(x) + (1 - k) * wob[Math.max(0, Math.min(256, Math.floor((x - R.x0) / (R.x1 - R.x0) * 256)))] + k * Math.min(0.35, swell(x));
+    };
     const body = hex(R.body), lit = hex(R.lit), dark = hex(R.dark);
     const alt = mix(body, dark, 0.3), edge = mix(body, lit, 0.6);
+    // Forest density: patchy on the far shore, thinning into clearings.
+    const dens = wander(rand, [[6, 0.5], [2.2, 0.25]]);
+    const meadows = R.meadow || [];
+    const clear = x => meadows.reduce((m, [c, w]) => Math.max(m, 1 - Math.abs(x - c) / w), 0);
+    const hazeN = wander(rand, [[7, 1.1], [2.5, 0.5]]);
     forestRidge(kit, L, {
       ridge: f, top: body, low: body, lowDepth: 40, trees: R.trees, hMin: R.h[0], hMax: R.h[1], spread: 1.4, wf: 1.3, tierMin: 10,
       pickPal: () => { const b = rand() < 0.6 ? body : alt; return { body: b, lit: edge, dark, tip: b }; },
-      // Valley mist only near the lake, well below every skyline.
-      haze: hex(0x5a5290), hazeFrom: () => -3, hazeLen: 24, hazeAmt: 0.35,
+      // Smaller trees further right, so the far shore reads as distant.
+      sizeAt: x => 1 - ramp(x, 9, 30) * (1 - R.far),
+      density: x => x < 9 ? 1 : Math.max(0.05, Math.min(1, 0.75 + dens(x) - clear(x) * 1.2)),
+      meadow: meadows.length ? (x, d) => clear(x) * 1.6 - 0.4 - d * 0.02 : null, meadowCol: mix(lit, hex(0x6a6a8a), 0.4),
+      // Valley mist only near the lake, well below every skyline: in uneven wisps.
+      haze: hex(0x5a5290), hazeFrom: x => -3 + hazeN(x) * ramp(x, 6, 12) - ramp(x, 10, 30) * 1.2, hazeLen: 24,
+      hazeAmt: x => 0.35 * (x < 8 ? 1 : Math.max(0.1, Math.min(1.3, 0.8 + hazeN(x * 1.7 + 30)))),
     });
     painted.push([L, R.z]);
   }
@@ -175,24 +201,51 @@ export function buildMountains(kit, parent) {
   }
 
   // ---- Close pines (z -20): a cluster at the bottom of the left pane, where the
-  // trestle runs into the forest, and tall ones at the bottom right, in front of the lake.
+  // trestle runs into the forest, and on the right a wooded bank in front of the
+  // lake: clumps of pines with gaps, a few tall ones at the right edge, thinning
+  // and lowering towards the middle, under the text.
   {
-    const L = canvasLayer({ x0: -40, x1: 70, yTop: 14, yBase: -14 });
+    const L = canvasLayer({ x0: -40, x1: 70, yTop: 18, yBase: -14 });
     const pal = [
       { body: hex(0x0f2228), lit: hex(0x24424a), dark: hex(0x0a1820), tip: hex(0x2a4a52) },
       { body: hex(0x12262c), lit: hex(0x2a4a50), dark: hex(0x0c1a22), tip: hex(0x2a4a52) },
       { body: hex(0x0d1e26), lit: hex(0x1e3a44), dark: hex(0x08141a), tip: hex(0x24424a) },
     ];
-    const ground = profile([[-40, -1], [-30, 2], [-20, 1.5], [-10, 0], [-4, -5], [2, -6.6], [20, -6.8], [34, -6.4], [50, -6], [70, -5.5]]);
-    const groundCol = hex(0x0a171e);
+    // The bank: dips under the water in places, rises in low knolls elsewhere.
+    const bank = profile([[-40, -1], [-30, 2], [-20, 1.5], [-10, 0], [-4, -5], [2, -6], [6, -4.9], [9, -4.4], [12, -5.7], [16, -4.6], [19, -5.9],
+      [22, -4.9], [25, -4.3], [28.5, -4.6], [32, -5.7], [35.5, -4.6], [39, -4.2], [42, -4.4], [46, -3.6], [52, -3], [60, -2.6], [70, -2.4]]);
+    const bankN = wander(rand, [[3, 0.35], [1, 0.12]]);
+    const ground = x => bank(x) + bankN(x) * ramp(x, -4, 4);
+    const groundCol = hex(0x0a171e), rockCol = hex(0x1a2a34), rockLit = hex(0x2c4250);
     for (let x = 0; x < L.W; x++) for (let y = Math.ceil(L.py(ground(L.wx(x)))); y < L.H; y++) L.set(x, y, groundCol);
+    // A few rocks at the waterline.
+    for (const rx of [6.5, 15, 23.5, 31, 37]) {
+      const cx = L.px(rx + rr(-1, 1)), w = rr(2, 5), cy = L.py(-5.2) + 1;
+      for (let dx = -w; dx <= w; dx++) {
+        const hgt = Math.round((1 - (dx / w) ** 2) * w * 0.6);
+        for (let y = 0; y <= hgt; y++) L.set(cx + dx, cy - y, y === hgt && dx > 0 ? rockLit : rockCol);
+      }
+    }
     const trees = [];
-    const add = (x, base, h) => trees.push({ x: L.px(x), base: L.py(base), h: h * TPU });
+    const add = (x, base, h, wf = 0.9) => trees.push({ x: L.px(x), base: L.py(base), h: h * TPU, wf });
     for (let i = 0; i < 70; i++) { const x = rr(-40, -6); add(x, ground(x) - rr(0, 3), rr(2.2, 5.5)); }
-    for (let i = 0; i < 60; i++) { const x = rr(-6, 72); add(x, ground(x) + rr(0.3, 3), rr(1.2, 3)); }
-    for (let i = 0; i < 60; i++) { const x = rr(28, 70); add(x, ground(x) + rr(0, 2), rr(3, 6) + (x - 28) * 0.1); }
+    // Clumps: [centre, half-width, count, min height, max height].
+    const clumps = [[8.5, 1.5, 3, 1.2, 2.6], [16, 1.2, 3, 1.4, 2.8], [24, 2, 5, 1.4, 3.8], [28.6, 0.8, 2, 2.6, 4.4], [35.4, 1.6, 6, 1.8, 5.2],
+      [40.8, 1.4, 5, 2.4, 5.8], [44.8, 1.8, 7, 3, 6.6], [50, 3, 12, 4, 8], [56, 5, 14, 4, 8]];
+    for (const [c, w, n, h0, h1] of clumps) {
+      for (let i = 0; i < n; i++) {
+        const x = c + (rand() + rand() - 1) * w;
+        // Taller in the middle of a clump, smaller ones in front at the edges.
+        const mid = 1 - Math.abs(x - c) / (w + 0.5);
+        add(x, ground(x) + rr(0, 1.1) * (1 - mid * 0.5), rr(h0, h1) * (0.65 + mid * 0.45), rr(0.75, 1.05));
+      }
+    }
+    // Feature trees at the right edge, beside the text.
+    add(47.6, ground(47.6) + 0.3, 10.5, 0.85); add(50.2, ground(50.2) + 0.6, 12, 0.8); add(53, ground(53) + 0.2, 9.5, 0.9);
+    // Saplings and shrubs along the waterline.
+    for (let i = 0; i < 40; i++) { const x = rr(4, 60); if (ground(x) > -5) add(x, ground(x) + rr(0.3, 1.2), rr(0.6, 1.6), 1.1); }
     trees.sort((a, b) => a.base - b.base);
-    for (const t of trees) pine(L, t.x, t.base, t.h, pal[Math.floor(rand() * pal.length)], 0.9);
+    for (const t of trees) pine(L, t.x, t.base, t.h, pal[Math.floor(rand() * pal.length)], t.wf);
     painted.push([L, -20]);
   }
 
