@@ -33,7 +33,7 @@ export function createTerminal(canvas) {
     input: '',
     cursorOn: true,
     dirty: true,
-    now: 0, lastActive: 0, saver: false, lastFrame: -1,
+    now: 0, lastActive: -Infinity, saver: true, lastFrame: -1,   // start on the screensaver; the first key wakes the terminal
   };
   const IDLE = 20;                       // seconds of quiet before the screensaver
 
