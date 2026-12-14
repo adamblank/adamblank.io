@@ -5,10 +5,6 @@
 // Texels per outside unit. At 1440x900 one render pixel is about 0.18 units.
 export const TPU = 5.5;
 
-// The camera looks across the outside group at a slight angle, so a line that
-// is vertical on screen drifts in x with depth: screen x follows x + SKEW * z.
-export const SKEW = 0.1;
-
 export const hex = n => [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 

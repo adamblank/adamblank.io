@@ -1,7 +1,7 @@
 // The lake, the small town on its far shore, and the life on and around it:
 // windows that are lit (and now and then go dark), chimney smoke, a rowing
 // boat with a lantern, and reflections that shimmer in broken streaks.
-import { SKEW, TPU, hex, mix, profile, wander, canvasLayer, layerMesh } from './paint.js';
+import { TPU, hex, mix, profile, wander, canvasLayer, layerMesh } from './paint.js';
 import { glow } from './sky.js';
 
 const LAKE_Y = -5.2, SHORE_Z = -72;
@@ -76,6 +76,12 @@ export function buildLake(kit, parent) {
 
   // Window lights: bright pixels; each is lit most of the time, some flicker
   // warmly like firelight, and now and then one goes dark for a while.
+  const lightState = `
+    float h(float n){ return fract(sin(n) * 43758.5453); }
+    bool isOff(float phase){
+      float slot = floor((time + phase * 7.0) / 23.0);
+      return phase >= 0.0 && h(slot + phase * 13.0) >= 0.86;
+    }`;
   const shared = { time: { value: 0 } };
   {
     const p = [], ph = [];
@@ -86,15 +92,13 @@ export function buildLake(kit, parent) {
     parent.add(new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: shared, fog: false,
       vertexShader: `attribute float phase; uniform float time; varying vec3 vC;
-        float h(float n){ return fract(sin(n) * 43758.5453); }
+        ${lightState}
         void main(){
-          float slot = floor((time + phase * 7.0) / 23.0);
-          float off = phase < 0.0 ? 0.0 : step(0.86, h(slot + phase * 13.0));
           float fl = h(floor(time * 9.0) + phase) * step(0.7, fract(phase * 3.3));
           vC = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.68, 0.36), fl);
           if (phase < 0.0) vC = vec3(1.0, 0.92, 0.7);
           gl_PointSize = 7.0;
-          gl_Position = off > 0.5 ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          gl_Position = isOff(phase) ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       fragmentShader: `varying vec3 vC; void main(){
         float d = length(gl_PointCoord - 0.5) * 7.0;
@@ -142,25 +146,33 @@ export function buildLake(kit, parent) {
 
   // ---- The water: a shader paints the gradient, ripples and broken reflection
   // streaks under every light, each row of pixels changing a few times a second.
-  const MAXL = 48;
-  const refl = [new THREE.Vector4(51.6 + SKEW * -118, 0.55, 0.35, 1000), new THREE.Vector4()];   // the moon's path, the boat
-  for (const [x, y, z, k] of lights) refl.push(new THREE.Vector4(x + SKEW * z, k < 0 ? 1.4 : 0.6 + rand() * 0.4, 0.14 + rand() * 0.09, k));
-  while (refl.length < MAXL) refl.push(new THREE.Vector4(0, 0, 0, 0));
-  refl.length = MAXL;
-  const boatRefl = refl[1];
-  const lakeU = { time: shared.time, lights: { value: refl } };
+  // Store each source in landscape coordinates (x, z, streak length, phase).
+  // The lantern travels with the boat. The crescent is over the mountains.
+  const boatRefl = new THREE.Vector4(0, -55, 12.6, -2);
+  const refl = [boatRefl];
+  for (const [x, , z, phase] of lights) {
+    refl.push(new THREE.Vector4(x, z, phase < 0 ? 50 : rr(22, 36), phase));
+  }
   const lakeMat = new THREE.ShaderMaterial({
-    uniforms: lakeU, fog: false,
-    vertexShader: `varying vec3 vW; void main(){ vW = position.xyz; vW = vec3(position.x, 0.0, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float time; uniform vec4 lights[${MAXL}]; varying vec3 vW;
+    uniforms: { time: shared.time, lights: { value: refl } }, fog: false,
+    vertexShader: `varying vec2 water; varying float skew;
+      void main(){
+        water = position.xz;
+        // Horizontal screen displacement per unit of depth, including the
+        // camera yaw and the landscape group's compressed depth scale.
+        skew = modelViewMatrix[2].x / modelViewMatrix[0].x;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `uniform float time; uniform vec4 lights[${refl.length}];
+      varying vec2 water; varying float skew;
+      ${lightState}
       float bay(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = y * 4 + x;
         float b[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (b[i] + 0.5) / 16.0; }
-      float h(float n){ return fract(sin(n) * 43758.5453); }
       void main(){
-        float z = vW.z - 46.5;        // outside z
+        float z = water.y;
         float d = clamp((z - ${SHORE_Z.toFixed(1)}) , 0.0, 80.0);   // distance in front of the far shore
         float row = floor(gl_FragCoord.y);
-        float xs = vW.x + ${SKEW.toFixed(2)} * z;   // lines up with screen columns
+        float xs = water.x + skew * z;   // lines up with screen columns
         float b = bay(gl_FragCoord.xy);
         // Gradient: the glowing sky reflected near the shore, darker towards us.
         float g = floor(clamp(d / 50.0, 0.0, 1.0) * 4.0 + b) / 4.0;
@@ -177,26 +189,24 @@ export function buildLake(kit, parent) {
         // Reflections.
         if (z < ${SHORE_Z.toFixed(1)}) { gl_FragColor = vec4(c, 1.0); return; }
         float slot = floor(time * 3.0);
-        for (int i = 0; i < ${MAXL}; i++) {
+        for (int i = 0; i < ${refl.length}; i++) {
           vec4 L = lights[i];
-          if (L.y <= 0.0) continue;
-          float len = L.y * 36.0;
-          float t = d / len;
-          if (t > 1.0) continue;
+          float dx = abs(xs - (L.x + skew * L.y));
+          float t = (z - L.y) / L.z;
+          if (dx > 0.5 || t < 0.0 || t > 1.0 || isOff(L.w)) continue;
           float r = h(row * 3.1 + L.w * 17.0 + slot + float(i));
-          float w = L.z * (0.3 + 1.0 * r) * (1.0 + t * 0.6);
-          if (abs(xs - L.x) < w && r > 0.25 + t * 0.4) {
-            vec3 lc = L.w > 999.0 ? vec3(0.78, 0.72, 0.95) : vec3(1.0, 0.61, 0.32);
-            c = mix(c, lc, (1.0 - t) * 0.85);
+          float w = 0.18 * (0.3 + r) * (1.0 + t * 0.6);
+          if (dx < w && r > 0.25 + t * 0.4) {
+            c = mix(c, vec3(1.0, 0.61, 0.32), (1.0 - t) * 0.85);
           }
         }
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(140, 65), lakeMat);
-  lake.rotation.x = -Math.PI / 2;
-  lake.position.set(6, LAKE_Y, -46.5);   // spans z -79..-14 (just behind the far shore); the shader measures z from the centre
-  parent.add(lake);
+  // Bake the placement into the vertices so the shader sees the same x/z
+  // coordinates as the lights, including the lake's horizontal offset.
+  const surface = new THREE.PlaneGeometry(140, 65).rotateX(-Math.PI / 2).translate(6, LAKE_Y, -46.5);
+  parent.add(new THREE.Mesh(surface, lakeMat));
 
   function update(t) {
     shared.time.value = t;
@@ -204,8 +214,8 @@ export function buildLake(kit, parent) {
     const x = 24 + Math.sin(t * 0.012) * 14;
     const bob = Math.round(Math.sin(t * 1.3) * 0.6) * 0.18;
     boat.m.position.set(x, LAKE_Y + 0.35 + bob, -55);
-    boat.g.position.set(x + 0.2, LAKE_Y + 0.75 + bob, -54.8);
-    boatRefl.set(x + 0.2 + SKEW * -55, 0.35, 0.2, 7);
+    boatRefl.x = x + 2 / TPU;   // lantern at column 6 of the nine-pixel hull
+    boat.g.position.set(boatRefl.x, LAKE_Y + 0.75 + bob, -54.8);
   }
   return { update };
 }
