@@ -8,22 +8,22 @@ export function buildLamp(kit, parent) {
   const BRASS = 0xc8913c, LIGHTB = 0xe6b862, DARKB = 0x8e5e22, DEEPB = 0x6a4216;
   const b = batch();
 
-  const LX = -1.0, LZ = -0.3, Y = DESK_Y;
+  const LX = -0.05, LZ = -0.65, Y = DESK_Y;
   // Weighted base: stacked discs with a collar.
-  b.cyl(0.38, 0.4, 0.06, 14, DARKB, LX, Y + 0.03, LZ);
-  b.cyl(0.33, 0.37, 0.06, 14, BRASS, LX, Y + 0.09, LZ);
-  b.cyl(0.26, 0.31, 0.05, 14, LIGHTB, LX, Y + 0.145, LZ);
+  b.cyl(0.3, 0.32, 0.06, 14, DARKB, LX, Y + 0.03, LZ);
+  b.cyl(0.26, 0.29, 0.06, 14, BRASS, LX, Y + 0.09, LZ);
+  b.cyl(0.2, 0.24, 0.05, 14, LIGHTB, LX, Y + 0.145, LZ);
   b.cyl(0.1, 0.12, 0.12, 8, BRASS, LX, Y + 0.23, LZ);
   const hub = [LX, Y + 0.3, LZ];
 
   // Lower arm: two parallel bars (articulated), joined by knobs at each end.
-  const elbow = [LX - 0.3, Y + 1.15, LZ - 0.0];
+  const elbow = [LX + 0.05, Y + 1.2, LZ - 0.0];
   for (const dz of [-0.045, 0.045]) b.rod([hub[0], hub[1], hub[2] + dz], [elbow[0], elbow[1], elbow[2] + dz], 0.026, BRASS, 6);
   const knob = (p, r) => b.cyl(r, r, 0.16, 8, DARKB, p[0], p[1], p[2], Math.PI / 2, 0, 0);
   knob(hub, 0.07); knob(elbow, 0.075);
   b.cyl(0.035, 0.035, 0.2, 6, LIGHTB, hub[0], hub[1], hub[2], Math.PI / 2, 0, 0);
   // Upper arm to the head.
-  const head = [LX + 0.45, Y + 1.72, LZ + 0.05];
+  const head = [LX + 0.65, Y + 1.7, LZ + 0.05];
   for (const dz of [-0.04, 0.04]) b.rod([elbow[0], elbow[1], elbow[2] + dz], [head[0], head[1], head[2] + dz], 0.024, BRASS, 6);
   knob(head, 0.065);
   b.sphere(0.05, 6, 4, LIGHTB, elbow[0], elbow[1], elbow[2] + 0.09);

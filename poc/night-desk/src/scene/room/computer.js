@@ -11,19 +11,19 @@ export function buildComputer(kit, parent, { stage, typingInput, requestFrame, n
   const vc = toon(0xffffff, { vertexColors: true });
   const BEIGE = 0xd9cdb2, LIGHT = 0xe8dec6, DARK = 0xb8aa8c, DEEP = 0x8e7f62;
 
-  const MX = -2.6;                    // monitor centre x
+  const MX = -1.3;                    // monitor centre x
   const BASE_H = 0.3, Y0 = DESK_Y + BASE_H;
   const b = batch();
 
   // Base unit: z -0.46 .. 0.34.
-  b.box(1.9, BASE_H, 0.8, BEIGE, MX, DESK_Y + BASE_H / 2, -0.06);
-  b.box(1.9, 0.03, 0.8, LIGHT, MX, DESK_Y + BASE_H - 0.015, -0.06);                 // lit top edge
-  b.box(1.9, 0.04, 0.8, DARK, MX, DESK_Y + 0.02, -0.06);                            // plinth
+  b.box(1.6, BASE_H, 0.8, BEIGE, MX, DESK_Y + BASE_H / 2, -0.06);
+  b.box(1.6, 0.03, 0.8, LIGHT, MX, DESK_Y + BASE_H - 0.015, -0.06);                 // lit top edge
+  b.box(1.6, 0.04, 0.8, DARK, MX, DESK_Y + 0.02, -0.06);                            // plinth
   const FZ = 0.34;                                                                  // base front face
-  b.box(0.62, 0.1, 0.02, DARK, MX - 0.5, DESK_Y + 0.17, FZ + 0.005);                // floppy bezel
-  b.box(0.5, 0.035, 0.02, 0x2a2218, MX - 0.5, DESK_Y + 0.18, FZ + 0.015);           // slot
-  b.box(0.07, 0.03, 0.02, DEEP, MX - 0.14, DESK_Y + 0.14, FZ + 0.015);              // eject button
-  for (let i = 0; i < 4; i++) b.box(0.3, 0.012, 0.01, DEEP, MX + 0.5, DESK_Y + 0.1 + i * 0.045, FZ + 0.005); // vents
+  b.box(0.62, 0.1, 0.02, DARK, MX - 0.4, DESK_Y + 0.17, FZ + 0.005);                // floppy bezel
+  b.box(0.5, 0.035, 0.02, 0x2a2218, MX - 0.4, DESK_Y + 0.18, FZ + 0.015);           // slot
+  b.box(0.07, 0.03, 0.02, DEEP, MX - 0.08, DESK_Y + 0.14, FZ + 0.015);              // eject button
+  for (let i = 0; i < 4; i++) b.box(0.26, 0.012, 0.01, DEEP, MX + 0.42, DESK_Y + 0.1 + i * 0.045, FZ + 0.005); // vents
 
   // CRT: bezel z 0.16..0.30, body -0.14..0.16, rear -0.46..-0.14. Screen opening 1.3 x 0.98.
   const CY = Y0 + 0.7;                                                              // = 1.0, as the screen centre
@@ -44,13 +44,13 @@ export function buildComputer(kit, parent, { stage, typingInput, requestFrame, n
   // Badge and a tiny power button on the lower bezel.
   b.box(0.2, 0.05, 0.015, 0xb8923c, MX - 0.4, CY - 0.595, bz + 0.075);
   b.box(0.08, 0.04, 0.02, DEEP, MX + 0.55, CY - 0.595, bz + 0.075);
-  // Body and rear.
-  b.box(1.5, 1.22, 0.3, BEIGE, MX, CY, 0.01);
-  b.box(1.5, 0.04, 0.3, LIGHT, MX, CY + 0.59, 0.01);
-  b.box(1.12, 0.9, 0.32, DARK, MX, CY - 0.02, -0.30);
-  b.box(1.12, 0.03, 0.32, BEIGE, MX, CY + 0.435, -0.30);
-  // Side vent grille on the left face of the body.
-  for (let i = 0; i < 7; i++) b.box(0.012, 0.03, 0.22, DEEP, MX - 0.752, CY - 0.1 + i * 0.07, 0.02);
+  // Deep tapered housing: 1.5 x 1.22 behind the bezel, narrowing to 0.92 x 0.76 at the back (z -0.9).
+  b.box(1.64, 1.32, 0.03, LIGHT, MX, CY, 0.3 + 0.0);                                // chamfered front step
+  b.frustum(1.6, 1.3, 1.3, 1.08, 0.16, -0.3, MX - 0.04, CY + 0.0, BEIGE, LIGHT, 0xc9bc9d, 0.04, 0.02);
+  b.frustum(1.3, 1.08, 1.12, 0.92, -0.3, -0.9, MX - 0.04, CY + 0.02, 0xcdc0a2, 0xe9dfc6, 0xa99b7c, -0.22, 0.08);
+  // Vent slots on the slanted left face.
+  for (let i = 0; i < 9; i++) b.box(0.012, 0.028, 0.26, 0x6e6048, MX - 0.785, CY - 0.4 + i * 0.075, -0.03, 0, -0.33, 0);
+  for (let i = 0; i < 6; i++) b.box(0.012, 0.024, 0.2, 0x6e6048, MX - 0.76, CY - 0.25 + i * 0.07, -0.6, 0, -0.2, 0);
   // Sticky note on the right border, with scribbles.
   b.box(0.17, 0.17, 0.01, 0xf2d36b, MX + 0.76, CY + 0.05, bz + 0.077, 0, 0, 0.1);
   b.box(0.1, 0.014, 0.012, 0x8a6a2a, MX + 0.76, CY + 0.09, bz + 0.084, 0, 0, 0.1);
@@ -69,15 +69,15 @@ export function buildComputer(kit, parent, { stage, typingInput, requestFrame, n
   // LEDs: power (steady green) and disk activity (amber, blinks while typing).
   const ledMat = flat(0x6fd05f), diskMat = flat(0x3a2410);
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.02), ledMat);
-  led.position.set(MX + 0.72, DESK_Y + 0.22, FZ + 0.015);
+  led.position.set(MX + 0.68, DESK_Y + 0.22, FZ + 0.015);
   const disk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.02), diskMat);
-  disk.position.set(MX + 0.72, DESK_Y + 0.15, FZ + 0.015);
+  disk.position.set(MX + 0.68, DESK_Y + 0.15, FZ + 0.015);
   parent.add(led, disk);
   const DISK_ON = new THREE.Color(0xffb040), DISK_OFF = new THREE.Color(0x3a2410);
 
   // Keyboard: a slightly tilted wedge, with all keys in one instanced mesh.
   const kb = new THREE.Group();
-  kb.position.set(-2.55, DESK_Y + 0.04, 0.62);
+  kb.position.set(-1.4, DESK_Y + 0.04, 0.62);
   kb.rotation.x = 0.1;
   parent.add(kb);
   const kbb = batch();
