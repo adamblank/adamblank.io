@@ -15,7 +15,7 @@
 //     room.js       walls, window frame, beam, floor, room light
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, chair.js
-//   camera.js       framing and parallax
+//   camera.js       framing (the camera holds still)
 import * as THREE from './three.js';
 import { kitFor } from './kit.js';
 import { OUTSIDE } from './layout.js';
@@ -53,8 +53,7 @@ export function start({ params, capture, reducedMotion }) {
   const cam = createCamera(params);
 
   // The view outside: modelled at full scale, then shrunk and set behind the window.
-  // It keeps some real depth, so with parallax the far ridges move less than the
-  // window frame and the near hills.
+  // It keeps some real depth, so the layers sit at believable distances.
   const outside = new THREE.Group();
   const os = cam.num('os', OUTSIDE.scale);
   outside.scale.set(os, os, os * cam.num('od', OUTSIDE.depth));
@@ -95,7 +94,6 @@ export function start({ params, capture, reducedMotion }) {
   }
 
   function update(t, dt) {
-    if (cam.update(t, dt)) computer.place(cam.camera, W, H, pixel);
     for (const p of parts) p.update?.(t, dt);
   }
   function draw() {
