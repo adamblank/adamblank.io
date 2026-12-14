@@ -124,6 +124,9 @@
     nav a { font-size: 1.1rem; gap: .45em; padding: .35em 0; }
     .panel::before { inset: 0; background: linear-gradient(rgba(18, 12, 10, .55), rgba(18, 12, 10, 0)); }
   }
+  @media (max-aspect-ratio: 4/5) and (max-width: 29rem) {
+    nav ul { display: grid; grid-template-columns: repeat(2, max-content); }
+  }
 </style>
 </head>
 <body>

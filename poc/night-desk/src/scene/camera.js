@@ -18,7 +18,9 @@ export function createCamera(params) {
     view.pitch = num('pitch', 0.28);
     if (portrait) {
       view.viewH = num('vh', 9.5) * Math.min(1.25, Math.max(1, 0.46 / aspect));
-      view.target.set(num('tx', -1.2), num('ty', 2.9), num('tz', 0));
+      // Keep the mug and books in frame as the bookshelf crops away.
+      const shift = THREE.MathUtils.clamp((0.55 - aspect) * 4, 0, 0.44);
+      view.target.set(num('tx', -1.2 + shift), num('ty', 2.9), num('tz', 0));
     } else {
       view.viewH = num('vh', 6.85) * Math.max(1, 1.6 / aspect);
       view.target.set(num('tx', 0.9), num('ty', 2.34), num('tz', 0));

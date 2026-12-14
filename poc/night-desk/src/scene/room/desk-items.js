@@ -6,13 +6,13 @@ import { batch } from './batch.js';
 
 export function buildDeskItems(kit, parent) {
   const { THREE, toon, canvasTex } = kit;
-  const BX = 1.17, BZ = -0.31;          // books behind the notebook
+  const BX = 0.88, BZ = -0.18;          // books behind the notebook
   const NX = 1.24, NZ = 0.64, PX = 1.95, PZ = 0.88;
   const vc = toon(0xffffff, { vertexColors: true });
   const Y = DESK_Y;
 
   // ---- Mug with a pine-tree print, on a cork coaster.
-  const MX = 0.38, MZ = 0.66, MH = 0.42;
+  const MX = 0.19, MZ = 0.63, MH = 0.42;
   const print = canvasTex(64, 32, (g, w, h) => {
     g.fillStyle = '#efe5d3'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d9cdb6'; g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, w, 2);         // glaze bands
