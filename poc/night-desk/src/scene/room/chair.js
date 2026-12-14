@@ -38,45 +38,57 @@ export function buildChair(kit, parent) {
   chair.rotation.y = 0.5;
   parent.add(chair);
 
-  // Chair frame, local x across, z toward the viewer.
+  // Chair frame, local x across, z toward the viewer. Back posts at z 0, seat reaches forward.
   const W = toon(0xffffff, { vertexColors: true });
   const f = collector();
-  const wood = 0xa8683a, hi = 0xc88650, dk = 0x7a4626, SEAT = -1.5;
-  for (const dx of [-0.72, 0.72]) {
-    f.box(0.16, 2.9, 0.16, wood, dx, SEAT + 1.2, 0);                      // back posts
-    f.box(0.2, 0.12, 0.2, hi, dx, 1.0, 0);                                 // finials
-    f.box(0.14, 1.2, 0.14, dk, dx, SEAT - 0.45, 0.9);                      // front legs
+  const wood = 0xa8683a, hi = 0xc88650, dk = 0x7a4626, SEAT = -1.5, PX = 0.72;
+  for (const dx of [-PX, PX]) {
+    f.box(0.16, 3.3, 0.16, wood, dx, SEAT + 1.3, 0);                       // back posts
+    f.cyl(0.1, 0.1, 0.1, 8, hi, dx, 1.2, 0);                               // turned collar
+    f.sphere(0.11, 8, 6, hi, dx, 1.34, 0);                                 // rounded finial
+    f.box(0.15, 1.1, 0.15, dk, dx, SEAT - 0.55, 0);                        // back legs
+    f.box(0.15, 1.1, 0.15, dk, dx, SEAT - 0.55, 0.95);                     // front legs
+    f.box(0.1, 0.1, 0.95, dk, dx, SEAT - 0.85, 0.47);                      // side stretchers
   }
-  f.box(1.6, 0.2, 0.14, hi, 0, 0.78, 0);                                   // top rail
-  f.box(1.6, 0.14, 0.12, wood, 0, 0.2, 0);                                 // mid rail
-  for (const dx of [-0.42, -0.14, 0.14, 0.42]) f.box(0.08, 0.7, 0.07, dk, dx, 0.5, 0);   // slats
-  f.box(1.7, 0.18, 1.1, wood, 0, SEAT, 0.45);                              // seat
+  f.box(2 * PX, 0.1, 0.1, dk, 0, SEAT - 0.85, 0.95);                       // front stretcher
+  f.box(2 * PX, 0.2, 0.14, hi, 0, 0.78, 0);                                // top rail
+  f.box(2 * PX, 0.12, 0.12, wood, 0, -0.5, 0);                             // lower back rail
+  for (const dx of [-0.5, -0.25, 0, 0.25, 0.5]) f.box(0.08, 1.2, 0.07, dk, dx, 0.14, 0);   // spindles
+  f.box(1.7, 0.2, 1.15, wood, 0, SEAT, 0.5);                               // seat
+  f.box(1.74, 0.05, 1.19, hi, 0, SEAT + 0.1, 0.5);                         // seat top lip
   f.build(W, chair);
 
-  // The blanket: a grid that follows a cross-section over the top rail, longer on the viewer's side.
-  const prof = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.15, -0.22), new THREE.Vector3(0, 0.45, -0.17), new THREE.Vector3(0, 0.88, -0.08),
-    new THREE.Vector3(0, 0.95, 0.04), new THREE.Vector3(0, 0.85, 0.15), new THREE.Vector3(0, 0.3, 0.2), new THREE.Vector3(0, -0.5, 0.26),
-    new THREE.Vector3(0, -0.95, 0.3)]).getSpacedPoints(16);
-  const COLS = 14, ROWS = prof.length - 1, BW = 1.85;
+  // The blanket: a two-layer shell over the top rail (back short, front long), clear of the wood.
+  const P = (y, z) => new THREE.Vector3(0, y, z);
+  const prof = new THREE.CatmullRomCurve3([P(0.05, -0.21), P(0.45, -0.2), P(0.93, -0.17), P(1.06, -0.08),
+    P(1.08, 0.04), P(1.0, 0.15), P(0.8, 0.2), P(0.35, 0.22), P(-0.1, 0.24), P(-0.3, 0.25)]).getSpacedPoints(20);
+  const COLS = 14, ROWS = prof.length - 1, BW = 0.85, CX = -0.02, TH = 0.045;
   const pos = [], uv = [], ind = [];
-  for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) {
-    const u = c / COLS, p = prof[r], fold = Math.sin(u * 9 + r * 0.4) * 0.025 * (r / ROWS);
-    // The front hangs shorter than the back: the texture runs along the whole profile.
-    pos.push((u - 0.5) * BW + Math.sin(r * 0.5) * 0.03, p.y, p.z + fold);
-    uv.push(u * 1.0, 1 - (r / ROWS) * 0.99);
+  const layer = (off) => {
+    const base = pos.length / 3;
+    for (let r = 0; r <= ROWS; r++) {
+      const a = prof[Math.max(r - 1, 0)], b = prof[Math.min(r + 1, ROWS)];
+      let tz = b.z - a.z, ty = b.y - a.y; const l = Math.hypot(tz, ty) || 1; tz /= l; ty /= l;
+      for (let c = 0; c <= COLS; c++) {
+        const u = c / COLS, p = prof[r], w = Math.sin(u * 7 + r * 0.45) * 0.018 * Math.min(1, r / 4);
+        pos.push(CX + (u - 0.5) * BW + Math.sin(r * 0.5) * 0.02, p.y + tz * off * TH, p.z - ty * off * TH + w);
+        uv.push(u, 1 - (r / ROWS) * 0.99);
+      }
+    }
+    return base;
+  };
+  const o = layer(1), i = layer(-1);
+  const q = (a, b, c, d) => ind.push(a, c, b, b, c, d);
+  for (const base of [o, i]) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const a = base + r * (COLS + 1) + c; q(a, a + 1, a + COLS + 1, a + COLS + 2);
   }
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const a = r * (COLS + 1) + c, b = a + 1, d = a + COLS + 1, e = d + 1;
-    ind.push(a, d, b, b, d, e);
+  for (let r = 0; r < ROWS; r++) for (const c of [0, COLS]) {      // side edges
+    const a = r * (COLS + 1) + c, d = a + COLS + 1; q(o + a, i + a, o + d, i + d);
   }
   const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   bg.setIndex(ind); bg.computeVertexNormals();
-  const blanket = new THREE.Mesh(bg, knitMat);
-  blanket.position.set(0.05, 0.0, 0);
-  blanket.rotation.z = 0.04;
-  chair.add(blanket);
+  chair.add(new THREE.Mesh(bg, knitMat));
   return {};
 }
