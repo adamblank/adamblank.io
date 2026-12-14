@@ -1,0 +1,67 @@
+# Cabin OS
+
+The operating system on the desk's CRT. It is a plain model: it knows nothing
+about three.js, the DOM or the page. The scene feeds it keys and time, reads
+back a text frame to draw on the screen, and hands it a `host` object through
+which commands can reach out and change the scene (the lamp, the town, the sky).
+
+```
+keys, time ──▶  os  ──▶ frame (text grid)  ──▶ renderer (scene/room/terminal.js) ──▶ CRT
+                 │
+                 └──▶ host.lamp(), host.firework() …  ──▶ scene/controls.js ──▶ the scene
+```
+
+## The OS (`src/os/index.js`)
+
+```js
+import { createOS } from '../os/index.js';
+const os = createOS(host);
+```
+
+| member | |
+|---|---|
+| `os.key(ev)` | One key press. `ev = { key, ctrl, alt, shift, meta }`; `key` uses `KeyboardEvent.key` values: printable characters (any case), `'Enter'`, `'Backspace'`, `'Tab'`, `'Escape'`, `'ArrowUp'`/`Down`/`Left`/`Right`, `'PageUp'`, `'PageDown'`, `'Home'`, `'End'`, `' '`. Returns `true` if the OS used the key. |
+| `os.resize(cols, rows)` | The text grid's size; changes when the visitor sits down or stands up. Minimum 16 × 8. Everything must stay usable at the minimum (wrapping, scrolling), and full-screen programs may say "sit down to play" below their own minimum. |
+| `os.tick(t)` | Called every frame with the scene clock in seconds. Drives the cursor blink, the screensaver, games and boot text. |
+| `os.frame()` | The current screen, see below. Cheap to call; the same object may be returned while nothing changed. |
+| `os.dirty` | `true` when the frame changed since the last `frame()` call. |
+| `os.animating` | `true` while something on screen moves by itself (screensaver, game, boot, typing-out text), so a paused scene knows to keep redrawing. |
+| `os.notify(event, data)` | News from the scene, e.g. `('train', { dir: 'down' })` when a train leaves the tunnel; the OS may log it (`/var/log/train.log`). |
+| `os.wake()` | Leave the screensaver (the visitor started typing). |
+
+### The frame
+
+```js
+{
+  mode: 'text' | 'saver',   // 'saver': the renderer draws its own screensaver art and ignores the rest
+  cols, rows,
+  lines:  string[rows],     // each exactly `cols` characters (pad with spaces)
+  attrs:  string[rows],     // same shape; one attribute character per cell (below)
+  cursor: { x, y, on },     // `on` already accounts for blinking
+}
+```
+
+Attributes (amber phosphor): `'0'` blank/background, `'1'` dim, `'2'` normal,
+`'3'` bright, `'4'` inverse (amber block, dark glyph). Characters: printable
+ASCII in both cases, plus `'█'` (full cell), `'▀'`, `'▄'`, `'·'`, `'•'`, `'─'`,
+`'│'`, `'┌'`, `'┐'`, `'└'`, `'┘'`. The renderer draws anything else as `'?'`.
+
+## The host (`src/scene/controls.js` implements it)
+
+Every member is optional: a command whose capability is missing says so
+politely instead of failing. Scene calls return quickly; effects play out over
+the following seconds.
+
+| member | returns | |
+|---|---|---|
+| `lamp(on)` | `boolean` | `on` true/false, or `undefined` to toggle. Returns the new state. |
+| `townLights(on)` | `boolean` | The lakeside town's windows (and their reflections), same convention. |
+| `firework(n = 1)` | `number` | Launches `n` fireworks (capped) over the lake. Returns how many launched. |
+| `train()` | `'sent' \| 'busy'` | Sends the next train now (or says one is on the line). |
+| `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |
+| `shootingStar()` | `boolean` | A shooting star, now. |
+| `glance(seconds)` | — | Lean back from the screen so the window is in view for a while (used after scene commands while seated). |
+| `stand()` | — | Leave the desk (`exit`). |
+| `open(url)` | — | Open a link in a new tab. |
+| `now()` | `Date` | The visitor's clock. |
+| `storage` | `{ get(k), set(k, v) }` | Persists small strings (localStorage); may be missing. |
