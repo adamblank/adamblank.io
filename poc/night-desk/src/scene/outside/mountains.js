@@ -240,6 +240,10 @@ export function buildMountains(kit, parent) {
         add(x, ground(x) + rr(0, 1.1) * (1 - mid * 0.5), rr(h0, h1) * (0.65 + mid * 0.45), rr(0.75, 1.05));
       }
     }
+    // A low, uneven line of firs between the sill and the reflections.
+    for (let x = -5; x < 58; x += rr(0.35, 0.95)) {
+      add(x, ground(x) - rr(0.5, 2), rr(1.6, 4.2), rr(0.7, 1));
+    }
     // Feature trees at the right edge, beside the text.
     add(47.6, ground(47.6) + 0.3, 10.5, 0.85); add(50.2, ground(50.2) + 0.6, 12, 0.8); add(53, ground(53) + 0.2, 9.5, 0.9);
     // Saplings and shrubs along the waterline.

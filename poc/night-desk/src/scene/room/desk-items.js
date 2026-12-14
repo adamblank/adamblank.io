@@ -6,13 +6,13 @@ import { batch } from './batch.js';
 
 export function buildDeskItems(kit, parent) {
   const { THREE, toon, canvasTex } = kit;
-  const BX = -2.78, BZ = 0.2;             // books: own spot at the left end of the desk
+  const BX = 1.17, BZ = -0.31;          // books behind the notebook
   const NX = 1.24, NZ = 0.64, PX = 1.95, PZ = 0.88;
   const vc = toon(0xffffff, { vertexColors: true });
   const Y = DESK_Y;
 
   // ---- Mug with a pine-tree print, on a cork coaster.
-  const MX = 0.3, MZ = 0.66, MH = 0.42;
+  const MX = 0.38, MZ = 0.66, MH = 0.42;
   const print = canvasTex(64, 32, (g, w, h) => {
     g.fillStyle = '#efe5d3'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d9cdb6'; g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, w, 2);         // glaze bands
@@ -100,7 +100,7 @@ export function buildDeskItems(kit, parent) {
   parent.add(items.mesh(vc));
 
   // ---- Steam: two thin strands that curl as they rise, drawn as one ribbon mesh.
-  const ROWS = 18, STRANDS = 2, STEAM_Y0 = Y + 0.5, STEAM_H = 1.1;
+  const ROWS = 18, STRANDS = 2, STEAM_Y0 = Y + 0.5, STEAM_H = 0.96;
   const pos = new Float32Array(STRANDS * ROWS * 2 * 3), col = new Float32Array(STRANDS * ROWS * 2 * 4), idx = [];
   for (let s = 0; s < STRANDS; s++) for (let r = 0; r < ROWS - 1; r++) {
     const a = (s * ROWS + r) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -119,12 +119,12 @@ export function buildDeskItems(kit, parent) {
       for (let r = 0; r < ROWS; r++) {
         const k = r / (ROWS - 1), i = (s * ROWS + r) * 2;
         const sway = Math.sin(k * 8 - t * 1.6 + ph) * (0.015 + 0.11 * k) + Math.sin(t * 0.4 + ph) * 0.04 * k;
-        const w = 0.012 + 0.022 * Math.sin(Math.min(1, k * 1.2) * Math.PI) ;
+        const w = 0.016 + 0.032 * Math.sin(Math.min(1, k * 1.2) * Math.PI) ;
         const y = STEAM_Y0 + k * STEAM_H, z = MZ + 0.02;
         pos[i * 3] = x0 + sway - w; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
         pos[i * 3 + 3] = x0 + sway + w; pos[i * 3 + 4] = y; pos[i * 3 + 5] = z;
         const a = Math.sin(Math.min(1, k) * Math.PI) * 0.55 * (0.8 + 0.2 * Math.sin(t * 2 + k * 5 + ph));
-        for (let v = 0; v < 2; v++) { const o = (i + v) * 4; col[o] = 0.93; col[o + 1] = 0.9; col[o + 2] = 0.97; col[o + 3] = a; }
+        for (let v = 0; v < 2; v++) { const o = (i + v) * 4; col[o] = 1; col[o + 1] = 0.75; col[o + 2] = 0.62; col[o + 3] = a; }
       }
     }
     sg.attributes.position.needsUpdate = true; sg.attributes.color.needsUpdate = true;

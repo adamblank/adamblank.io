@@ -3,7 +3,7 @@
 
 // The window opening in the back wall. It runs off the right of the frame and
 // above the top, so the sky fills the upper part of the view.
-export const WIN = { x0: -2.4, x1: 30, y0: 0.32, y1: 13, z: -1, mullionX: 2.35 };
+export const WIN = { x0: -2.4, x1: 30, y0: 0.32, y1: 13, z: -1, mullionX: 1.6 };
 
 // The desk top's height.
 export const DESK_Y = 0;

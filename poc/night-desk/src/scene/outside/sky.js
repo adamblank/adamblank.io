@@ -127,7 +127,7 @@ export function buildSky(kit, parent) {
 
   // ---- Crescent moon, high over the left pane (clear of the name and links), with a faint stepped halo.
   {
-    const MOON_X = 2, MOON_Y = 31;
+    const MOON_X = -7, MOON_Y = 28;
     const L = canvasLayer({ x0: 0, x1: 18 / TPU, yBase: 0, yTop: 18 / TPU });
     const lit = hex(0xfff0c0), mid = hex(0xf6d494), dim = hex(0xd8a878);
     for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {

@@ -54,8 +54,8 @@ export function buildRoom(kit, parent) {
   const midY = (WIN.y0 + WIN.y1) / 2, H = WIN.y1 - WIN.y0;
   box(parent, 0.5, H + 0.6, 0.9, frame, WIN.x0 - 0.05, midY, WIN.z);          // left jamb
   box(parent, 0.3, H + 0.6, 0.1, trim, WIN.x0 - 0.45, midY, WIN.z + 0.5);   // left trim board
-  box(parent, 0.34, H, 0.8, frame, WIN.mullionX, midY, WIN.z);                // mullion
-  box(parent, 0.52, H, 0.1, trim, WIN.mullionX, midY, WIN.z + 0.45);          // mullion batten
+  box(parent, 0.26, H, 0.8, frame, WIN.mullionX, midY, WIN.z);                // mullion
+  box(parent, 0.36, H, 0.1, trim, WIN.mullionX, midY, WIN.z + 0.45);          // mullion batten
   box(parent, 60, 0.5, 0.9, frame, 27.6, WIN.y1, WIN.z);                      // head
   // Sill with a front lip, apron and a cool moonlit top.
   const sillTop = toon(0xf0b080, { emissive: 0x16143a, map: frame.map });
@@ -67,7 +67,7 @@ export function buildRoom(kit, parent) {
   box(parent, 0.04, H, 0.04, moonEdge, WIN.x0 + 0.22, midY, WIN.z + 0.44);
   box(parent, 0.04, H, 0.04, moonEdge, WIN.mullionX - 0.18, midY, WIN.z + 0.4);
   box(parent, 0.04, H, 0.04, moonEdge, WIN.mullionX + 0.18, midY, WIN.z + 0.4);
-  box(parent, 60, 0.04, 0.5, flat(0x4a4890), 27.6, WIN.y0 + 0.11, WIN.z - 0.25);
+  box(parent, 60, 0.04, 0.12, flat(0x696299), 27.6, WIN.y0 + 0.11, WIN.z - 0.25);
 
   // Chair rail under the window, running on to the left behind the desk.
   box(parent, 45, 0.1, 0.16, trim, WIN.x0 + 22.5, WIN.y0 - 0.6, WIN.z + 0.1);
@@ -87,7 +87,7 @@ export function buildRoom(kit, parent) {
   box(parent, 40, 0.2, 12, texMat(wood.desk, 14, 4, 0x7a5236), 4, DESK_Y - 4.25, 4.5);
 
   // Room light: warm sky-fill from the lamp-lit ceiling, a cool moon rim from the window.
-  parent.add(new THREE.HemisphereLight(0xc8a0b0, 0x4a2410, 1.25));
+  parent.add(new THREE.HemisphereLight(0xb2a1d0, 0x502438, 1.38));
   const moonLight = new THREE.DirectionalLight(0x8c8cff, 0.8);
   moonLight.position.set(8, 6, -8);
   parent.add(moonLight);

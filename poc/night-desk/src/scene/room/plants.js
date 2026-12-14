@@ -89,7 +89,7 @@ export function buildPlants(kit, parent) {
   }
 
   // Desk pothos: a pot, a canopy of arching strands, and trailers that cross the desk and hang over the front.
-  const PX = 1.75, PZ = -0.2, EDGE = 0.95, HANG_Z = 1.3;
+  const PX = 2.2, PZ = -0.2, EDGE = 0.95, HANG_Z = 1.3;
   {
     const pot = collector();
     pot.cyl(0.36, 0.28, 0.5, 10, 0xd7bfae, PX, DESK_Y + 0.27, PZ)

@@ -15,7 +15,7 @@ export function buildLake(kit, parent) {
   const lights = [];   // windows: [x, y, z, phase]
   {
     const wall = [hex(0x3a3058), hex(0x44345e), hex(0x343460)], wallLit = hex(0x5e4a74), roof = [hex(0x1e1a3a), hex(0x2a1c38), hex(0x301e34)];
-    const roofRim = hex(0x6a5a8a), win = hex(0x6a4a3a);
+    const roofRim = hex(0x6a5a8a), win = hex(0xc26942);
     // The shore: a low bank rising gently in a cove, with dips where the water
     // runs back to the far shore. Houses stand on it, a few up the slope.
     const shore = profile([[-2, -4.2], [4, -4.8], [8, -5.4], [10, -4.9], [13, -4.55], [16, -4.45], [18.5, -4.8], [21, -5.4], [23, -5.1],
@@ -93,12 +93,17 @@ export function buildLake(kit, parent) {
           float fl = h(floor(time * 9.0) + phase) * step(0.7, fract(phase * 3.3));
           vC = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.68, 0.36), fl);
           if (phase < 0.0) vC = vec3(1.0, 0.92, 0.7);
-          gl_PointSize = off > 0.5 ? 0.0 : 1.0;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }`,
+          gl_PointSize = 7.0;
+          gl_Position = off > 0.5 ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      fragmentShader: `varying vec3 vC; void main(){
+        float d = length(gl_PointCoord - 0.5) * 7.0;
+        float intensity = d < 0.75 ? 1.0 : d < 1.6 ? 0.22 : d < 2.6 ? 0.08 : 0.0;
+        gl_FragColor = vec4(vC * vec3(1., 0.64, 0.36), intensity);
+      }`,
     })));
     // A warm haze over the town.
-    const town = glow(THREE, 0xc07050, 0.22, 3);
+    const town = glow(THREE, 0xff7844, 0.35, 3);
     town.scale.set(52, 9, 1); town.position.set(20, -3.5, townZ + 0.5);
     parent.add(town);
   }
@@ -139,7 +144,7 @@ export function buildLake(kit, parent) {
   // streaks under every light, each row of pixels changing a few times a second.
   const MAXL = 48;
   const refl = [new THREE.Vector4(51.6 + SKEW * -118, 0.55, 0.35, 1000), new THREE.Vector4()];   // the moon's path, the boat
-  for (const [x, y, z, k] of lights) refl.push(new THREE.Vector4(x + SKEW * z, k < 0 ? 1.4 : 0.6 + rand() * 0.4, 0.1 + rand() * 0.06, k));
+  for (const [x, y, z, k] of lights) refl.push(new THREE.Vector4(x + SKEW * z, k < 0 ? 1.4 : 0.6 + rand() * 0.4, 0.14 + rand() * 0.09, k));
   while (refl.length < MAXL) refl.push(new THREE.Vector4(0, 0, 0, 0));
   refl.length = MAXL;
   const boatRefl = refl[1];
@@ -175,13 +180,13 @@ export function buildLake(kit, parent) {
         for (int i = 0; i < ${MAXL}; i++) {
           vec4 L = lights[i];
           if (L.y <= 0.0) continue;
-          float len = L.y * 24.0;
+          float len = L.y * 36.0;
           float t = d / len;
           if (t > 1.0) continue;
           float r = h(row * 3.1 + L.w * 17.0 + slot + float(i));
           float w = L.z * (0.3 + 1.0 * r) * (1.0 + t * 0.6);
           if (abs(xs - L.x) < w && r > 0.25 + t * 0.4) {
-            vec3 lc = L.w > 999.0 ? vec3(0.78, 0.72, 0.95) : vec3(1.0, 0.72, 0.4);
+            vec3 lc = L.w > 999.0 ? vec3(0.78, 0.72, 0.95) : vec3(1.0, 0.61, 0.32);
             c = mix(c, lc, (1.0 - t) * 0.85);
           }
         }

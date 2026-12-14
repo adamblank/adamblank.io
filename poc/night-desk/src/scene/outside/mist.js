@@ -54,6 +54,7 @@ export function buildMist(kit, parent) {
     { x: -31, y: 9.5, w: 56, h: 9, z: -106, amount: 0.9, color: 0xa086bc },
     { x: -33, y: 9, w: 50, h: 8, z: -95, amount: 0.95, color: 0x9c82bc },
     { x: -33, y: 5, w: 52, h: 8, z: -84, amount: 0.95, color: 0x8a78b2 },
+    { x: -21, y: 7, w: 54, h: 9, z: -47, amount: 0.68, color: 0x9573bb, patchy: 0.65 },
     // Low wisps along the far shore, under the text: broken up, at a few depths.
     { x: 26, y: -5.2, w: 36, h: 3, z: -74, amount: 0.9, color: 0x8a78b0, patchy: 1 },
     { x: 44, y: -5.6, w: 30, h: 2.8, z: -84, amount: 0.9, color: 0x9080b8, patchy: 1 },
