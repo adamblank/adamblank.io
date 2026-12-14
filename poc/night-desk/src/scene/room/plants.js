@@ -32,9 +32,15 @@ export function buildPlants(kit, parent) {
   {
     const g = tc.getContext('2d');
     g.fillStyle = '#8fb860'; g.fillRect(0, 0, 32, 32);
-    g.fillStyle = '#f2ec9c';
-    for (let i = 0; i < 4; i++) g.fillRect((rr(3, 22)) | 0, (rr(3, 24)) | 0, rr(4, 8) | 0, rr(3, 6) | 0);
-    g.fillStyle = '#5f9040'; g.fillRect(0, 0, 32, 4); g.fillRect(0, 28, 32, 4);
+    // 1px pale midrib plus two diagonal cream/yellow streaks feathering out from it.
+    const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    g.fillStyle = '#6fa23f'; g.fillRect(0, 0, 32, 3); g.fillRect(0, 29, 32, 3);
+    for (const sd of [-1, 1]) {
+      for (let k = 0; k < 9; k++) { px(16 + sd * (2 + k), 7 + k, '#f4efb0'); px(16 + sd * (3 + k), 7 + k, '#f4efb0'); }
+      for (let k = 0; k < 7; k++) px(16 + sd * (1 + k), 18 + k, '#e6dc70');
+      for (let k = 0; k < 5; k++) px(16 + sd * (3 + k), 14 + k, '#f4efb0');
+    }
+    for (let y = 3; y < 30; y++) px(16, y, '#fff4c0');
   }
   const leafTex = new THREE.CanvasTexture(tc);
   leafTex.magFilter = THREE.NearestFilter; leafTex.minFilter = THREE.NearestFilter;
@@ -46,7 +52,7 @@ export function buildPlants(kit, parent) {
   const strands = [];  // { n, base: Float32Array(n*3), phase, amp }
 
   // A strand follows a curve through the waypoints, with a leaf at each step.
-  function strand(way, step, { scale = 1, amp = 0.05, skip = 0, taper = 0.3, tip = null } = {}) {
+  function strand(way, step, { scale = 1, amp = 0.05, skip = 0, taper = 0.3, tip = null, bright = 0.85 } = {}) {
     const curve = new THREE.CatmullRomCurve3(way.map(p => new THREE.Vector3(...p)));
     const n = Math.max(3, Math.round(curve.getLength() / step));
     const pts = curve.getSpacedPoints(n);
@@ -58,7 +64,7 @@ export function buildPlants(kit, parent) {
       const side = i % 2 ? 1 : -1;
       // Leaves hang tip-down, following the strand and sagging with gravity.
       let dx = (b.x - a.x) * 2 + side * 0.5, dy = (b.y - a.y) * 2 - 0.9;
-      leaves.push({ si, i, side, rot: Math.atan2(dx, -dy) + rr(-0.35, 0.35), s: scale * rr(0.85, 1.2) * ((1 - taper) + taper * (1 - i / (n + 1))), z: rr(-0.12, 0.14) });
+      leaves.push({ si, i, side, rot: Math.atan2(dx, -dy) + rr(-0.35, 0.35), s: scale * rr(0.85, 1.2) * ((1 - taper) + taper * (1 - i / (n + 1))), z: rr(-0.12, 0.14), br: bright });
     }
     // A big leaf on the end of a short stem: its notch sits on the stem tip.
     if (tip) leaves.push({ si, i: n, side: 0, rot: tip.rot, s: tip.s, z: rr(-0.1, 0.12), ox: Math.sin(tip.rot) * 0.07 * tip.s, oy: -Math.cos(tip.rot) * 0.07 * tip.s });
@@ -112,20 +118,23 @@ export function buildPlants(kit, parent) {
       strand(way, 0.2, { scale: 0.95, taper: 0.5, amp: 0.045, skip: 1 });
     }
     // Trailers heading for the front edge, and one off the right-hand side.
-    const trails = [[0.35, 0.1], [0.7, 0.4], [1.1, -0.1], [1.45, 0.25]];
-    trails.forEach(([dx, w], t) => {
+    // Three trailers: two hang over the front edge with bare stem between sparse alternating
+    // leaves, one runs along the desk top.
+    [[0.6, 0.12, 0], [1.2, -0.1, 1]].forEach(([dx, w, t]) => {
       const x = PX + dx;
-      strand([[PX + 0.15, DESK_Y + 0.62, PZ + 0.1], [PX + 0.35 + dx * 0.3, DESK_Y + 0.7, PZ + 0.2], [x, DESK_Y + 0.12, PZ + 0.7],
+      strand([[PX + 0.15, DESK_Y + 0.62, PZ + 0.1], [PX + 0.35 + dx * 0.3, DESK_Y + 0.62, PZ + 0.25], [x, DESK_Y + 0.1, PZ + 0.7],
         [x + w * 0.2, DESK_Y + 0.05, EDGE - 0.15], [x + w * 0.3, DESK_Y - 0.2, EDGE + 0.1], [x + w * 0.4, DESK_Y - 1.0 - t * 0.2, EDGE + 0.12],
-        [x + w * 0.2, DESK_Y - 1.9 - t * 0.35, EDGE + 0.12]], 0.2, { scale: 1.0, taper: 0.5, amp: 0.035, skip: 2 });
+        [x + w * 0.2, DESK_Y - 1.9 - t * 0.35, EDGE + 0.12]], 0.36, { scale: 1.05, taper: 0.55, amp: 0.035, skip: 2, bright: 1.2 });
     });
+    strand([[PX + 0.2, DESK_Y + 0.62, PZ + 0.05], [PX + 0.6, DESK_Y + 0.5, PZ + 0.1], [PX + 1.0, DESK_Y + 0.12, PZ + 0.25], [PX + 1.35, DESK_Y + 0.04, PZ + 0.35]],
+      0.34, { scale: 0.95, taper: 0.55, amp: 0.03, skip: 2, bright: 1.2 });
   }
 
   // Meshes.
   const mesh = new THREE.InstancedMesh(leafGeo, leafMat, leaves.length);
   mesh.frustumCulled = false;
   const c = new THREE.Color();
-  leaves.forEach((l, i) => { c.set(pick(GREENS)); mesh.setColorAt(i, c); });
+  leaves.forEach((l, i) => { c.set(pick(GREENS)); c.multiplyScalar(l.br === undefined ? 1 : l.br + 0.15); mesh.setColorAt(i, c); });
   parent.add(mesh);
 
   // Vine ribbons: two vertices per point, widened in x.
