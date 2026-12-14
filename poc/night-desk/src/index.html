@@ -80,12 +80,26 @@
 
   .controls { position: absolute; z-index: 3; right: 1.1rem; bottom: 1rem; display: flex; gap: .6rem; }
   .controls button {
-    font: inherit; font-size: .9rem; color: var(--ink);
-    background: rgba(20, 16, 50, .55); border: 1px solid rgba(246, 234, 210, .35);
-    border-radius: 6px; padding: .35rem .7rem; cursor: pointer;
+    position: relative; display: grid; place-items: center; font: inherit;
+    width: 2.4rem; height: 2.4rem; padding: 0;
+    color: var(--ink); background: rgba(20, 16, 50, .55); border: 1px solid rgba(246, 234, 210, .35);
+    border-radius: 8px; cursor: pointer;
   }
   .controls button:hover { background: rgba(20, 16, 50, .8); }
   .controls button[hidden] { display: none; }
+  /* Hover and keyboard-focus tips, above the button and right-aligned to it. */
+  .controls button[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute; right: 0; bottom: calc(100% + .5rem);
+    width: max-content; max-width: min(17rem, 80vw);
+    padding: .4rem .6rem; border-radius: 6px;
+    font: inherit; font-size: .85rem; line-height: 1.3; text-align: left;
+    color: var(--ink); background: rgba(20, 16, 50, .92); border: 1px solid rgba(246, 234, 210, .25);
+    opacity: 0; transform: translateY(.2rem); pointer-events: none;
+    transition: opacity .15s, transform .15s;
+  }
+  .controls button:hover::after, .controls button:focus-visible::after { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .controls button[data-tip]::after { transition: none; } }
 
   .typing-target {
     position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0;
@@ -136,7 +150,8 @@
 </main>
 
 <div class="controls">
-  <button type="button" id="pause" hidden aria-pressed="false">Pause</button>
+  <button type="button" id="level" hidden></button>
+  <button type="button" id="pause" hidden></button>
 </div>
 <input class="typing-target" id="typing" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type on the cabin computer" tabindex="-1">
 <p class="sr-only" id="scene-desc">An illustrated cabin desk at night, with a window looking out on misty mountains, a lake and a small train.</p>
@@ -144,6 +159,8 @@
 <script type="module">
 // Everyone starts on the still image. The live scene loads only when the
 // browser can run it well; any failure along the way leaves the still in place.
+import { setButton } from './icons.js';
+
 const params = new URLSearchParams(location.search);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const saveData = !!(navigator.connection && navigator.connection.saveData);
@@ -156,7 +173,27 @@ function webglOK() {
   } catch { return false; }
 }
 
-if (params.get('level') !== 'still' && !saveData && webglOK()) {
+// Visitors can choose the still version; the choice is remembered on this device.
+const PREF = 'night-desk-level';
+const stored = (() => { try { return localStorage.getItem(PREF); } catch { return null; } })();
+const wantsStill = params.get('level') === 'still' || (stored === 'still' && params.get('level') !== 'live');
+const canRun = !saveData && webglOK();
+
+const levelBtn = document.getElementById('level');
+function choose(level) {
+  try { level === 'still' ? localStorage.setItem(PREF, 'still') : localStorage.removeItem(PREF); } catch {}
+  params.delete('level');
+  location.search = params.toString();
+}
+if (canRun) {
+  if (wantsStill) setButton(levelBtn, 'live', 'Show the animated version');
+  else setButton(levelBtn, 'still', 'Animation not working for you? Switch to the still picture.');
+  levelBtn.addEventListener('click', () => choose(wantsStill ? 'live' : 'still'));
+  // The animated version shows this button once the scene is running (see main.js).
+  levelBtn.hidden = !wantsStill;
+}
+
+if (!wantsStill && canRun) {
   import('./scene/main.js')
     .then(m => m.start({ params, capture: params.has('capture'), reducedMotion }))
     .catch(err => console.warn('Scene unavailable, keeping the still.', err));
