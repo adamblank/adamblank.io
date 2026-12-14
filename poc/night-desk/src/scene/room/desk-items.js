@@ -1,4 +1,4 @@
-// Things on the desk besides the computer and lamp: a steaming pine-print mug
+// Things on the desk besides the computer and lamp: a steaming Java mug
 // on a coaster, two stacked hardcover books, a leather notebook with a fountain
 // pen, and a floppy disk. Static parts are merged into as few meshes as possible.
 import { DESK_Y } from '../layout.js';
@@ -6,26 +6,48 @@ import { batch } from './batch.js';
 
 export function buildDeskItems(kit, parent) {
   const { THREE, toon, canvasTex } = kit;
-  const BX = 0.88, BZ = -0.18;          // books behind the notebook
+  const BX = -2.65, BZ = 0.33;          // books to the left of the CRT
   const NX = 1.24, NZ = 0.64, PX = 1.95, PZ = 0.88;
   const vc = toon(0xffffff, { vertexColors: true });
   const Y = DESK_Y;
 
-  // ---- Mug with a pine-tree print, on a cork coaster.
-  const MX = 0.19, MZ = 0.63, MH = 0.42;
-  const print = canvasTex(64, 32, (g, w, h) => {
-    g.fillStyle = '#efe5d3'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#d9cdb6'; g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, w, 2);         // glaze bands
-    const tree = (cx, base, th) => {                                                    // a layered pine
-      g.fillStyle = '#2f4a3a';
-      for (let k = 0; k < th; k++) { const hw = 1 + Math.floor(k * 0.55); g.fillRect(cx - hw, base - th + k, hw * 2 + 1, 1); }
-      g.fillRect(cx, base, 1, 2);
-    };
-    for (const off of [0, 64]) {                                                        // centred on u=0 (the front)
-      tree(off - 8, 22, 12); tree(off - 1, 23, 16); tree(off + 7, 22, 11); tree(off + 12, 21, 8);
-    }
-    g.fillStyle = '#c9b9a0'; g.fillRect(48, 24, 16, 1); g.fillRect(0, 24, 14, 1);       // ground line
-    g.fillStyle = '#f6efe2'; g.fillRect(24, 4, 1, 14); g.fillRect(25, 5, 1, 10);        // shine
+  // ---- Java mug on a cork coaster. Wrap the print across the cylinder's
+  // UV seam and turn it three texels toward the camera.
+  const MX = 0.37, MZ = 0.63, MH = 0.42;
+  const print = canvasTex(84, 28, (g, w, h) => {
+    g.fillStyle = '#fff3da'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d9cdb6'; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 2, w, 2);
+    const java = [
+      '          rr',
+      '          rr',
+      '         rr',
+      '       rrr',
+      '      rrr     rr',
+      '     rrr    rrr',
+      '     rr   rrr',
+      '      rr  rr',
+      '       rr  rr',
+      '        r   r',
+      '    b      r   bbb',
+      '  bb          b  bb',
+      '   bbbbbbbbbb    bb',
+      '                bb',
+      '    bb        bb',
+      '     bbbbbbbb',
+      '      b',
+      '       bbbbb',
+      '  bbb          bb',
+      ' bb             bb',
+      '  bbbbbbbbbbbbbb',
+      '        bbbbb',
+    ];
+    java.forEach((line, y) => {
+      for (let x = 0; x < line.length; x++) {
+        if (line[x] === ' ') continue;
+        g.fillStyle = line[x] === 'r' ? '#e33215' : '#1167ac';
+        g.fillRect((w + x - 13) % w, y + 3, 1, 1);
+      }
+    });
   });
   const mugMat = toon(0xffffff, { map: print });
   const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, MH, 14, 1, true), mugMat);

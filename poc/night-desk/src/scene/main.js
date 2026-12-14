@@ -86,7 +86,7 @@ export function start({ params, capture, reducedMotion }) {
   // Pixel size: the scene renders small and is scaled up without smoothing.
   let pixel = 2, W = 0, H = 0;
   function resize() {
-    const cssW = innerWidth, cssH = innerHeight;
+    const cssW = stage.clientWidth, cssH = stage.clientHeight;
     const portrait = cssW / cssH < 0.8;
     pixel = Math.max(2, Math.round(cssH / (portrait ? 420 : 440)));
     if (capture) pixel = Number(params.get('pixel') || pixel);
