@@ -7,12 +7,12 @@ import { batch } from './batch.js';
 export function buildDeskItems(kit, parent) {
   const { THREE, toon, canvasTex } = kit;
   const BX = -2.78, BZ = 0.2;             // books: own spot at the left end of the desk
-  const NX = 1.1, NZ = 0.62, PX = 1.8, PZ = 0.85;
+  const NX = 1.24, NZ = 0.64, PX = 1.95, PZ = 0.88;
   const vc = toon(0xffffff, { vertexColors: true });
   const Y = DESK_Y;
 
   // ---- Mug with a pine-tree print, on a cork coaster.
-  const MX = 0.14, MZ = 0.58, MH = 0.42;
+  const MX = 0.3, MZ = 0.66, MH = 0.42;
   const print = canvasTex(64, 32, (g, w, h) => {
     g.fillStyle = '#efe5d3'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d9cdb6'; g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, w, 2);         // glaze bands
