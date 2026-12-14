@@ -21,6 +21,7 @@
   /* Keep the lake and sky edges outside the frame on ultrawide displays. */
   body {
     position: relative; max-width: 200vh; max-width: 200dvh; margin-inline: auto;
+    height: 100dvh;
     container-type: inline-size;
     box-shadow: 0 0 4rem #060513;
     background: var(--night);
@@ -85,7 +86,7 @@
   }
   nav svg { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
-  .controls { position: absolute; z-index: 3; right: 1.1rem; bottom: 1rem; display: flex; gap: .6rem; }
+  .controls { position: absolute; z-index: 3; right: 1.1rem; bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; gap: .6rem; }
   .controls button {
     position: relative; display: grid; place-items: center; font: inherit;
     width: 2.4rem; height: 2.4rem; padding: 0;
@@ -128,9 +129,6 @@
     nav li { margin: 0; }
     nav a { font-size: 1.1rem; gap: .45em; padding: .35em 0; }
     .panel::before { inset: 0; background: linear-gradient(rgba(18, 12, 10, .55), rgba(18, 12, 10, 0)); }
-  }
-  @media (max-aspect-ratio: 4/5) and (max-width: 29rem) {
-    nav ul { display: grid; grid-template-columns: repeat(2, max-content); }
   }
 </style>
 </head>

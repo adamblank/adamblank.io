@@ -99,7 +99,8 @@ export function start({ params, capture, reducedMotion }) {
   function resize() {
     const cssW = stage.clientWidth, cssH = stage.clientHeight;
     const portrait = cssW / cssH <= 0.8;
-    pixel = Math.max(2, Math.round(cssH / (portrait ? 420 : 440)));
+    // Keep the train and town legible on phones without rendering at device pixel ratio.
+    pixel = portrait ? Math.max(1, Math.round(cssW / 390)) : Math.max(2, Math.round(cssH / 440));
     if (capture) pixel = Number(params.get('pixel') || pixel);
     W = Math.ceil(cssW / pixel); H = Math.ceil(cssH / pixel);
     renderer.setSize(W, H, false);

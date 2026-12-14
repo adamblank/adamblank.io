@@ -17,10 +17,11 @@ export function createCamera(params) {
     view.yaw = num('yaw', -14);
     view.pitch = num('pitch', 0.28);
     if (portrait) {
-      view.viewH = num('vh', 9.5) * Math.min(1.25, Math.max(1, 0.46 / aspect));
-      // Keep the mug in frame as the bookshelf crops away.
-      const shift = THREE.MathUtils.clamp((0.55 - aspect) * 4, 0, 0.44);
-      view.target.set(num('tx', -1.2 + shift), num('ty', 2.9), num('tz', 0));
+      // Hold the desk width steady as phone browser bars change height.
+      // Limit the pullback on very tall phones and keep sky above the desk on tablets.
+      const height = THREE.MathUtils.clamp(7.5 / aspect, 11.6, 15);
+      view.viewH = num('vh', height);
+      view.target.set(num('tx', 0.32), num('ty', 2.85), num('tz', 0));
     } else {
       view.viewH = num('vh', 6.85) * Math.max(1, 1.6 / aspect);
       // Show the floor under the furniture as the desktop view grows taller.

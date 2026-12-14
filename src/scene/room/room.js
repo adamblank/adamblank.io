@@ -37,8 +37,8 @@ export function buildRoom(kit, parent) {
   };
 
   // Walls. Logs left of the window, vertical wainscot planks below it.
-  const logMat = texMat(log, 5, 7, 0xffe0b8);
-  box(parent, 20, 14, 0.3, logMat, WIN.x0 - 10, 3, WIN.z - 0.15);
+  const logMat = texMat(log, 5, 9, 0xffe0b8);
+  box(parent, 20, 18, 0.3, logMat, WIN.x0 - 10, 5, WIN.z - 0.15);
   box(parent, 60, 6, 0.3, logMat, 15, WIN.y1 + 3, WIN.z - 0.15);
   const calm = canvasTex(16, 16, (g, w, h) => {
     g.fillStyle = '#8a5230'; g.fillRect(0, 0, w, h);
