@@ -11,22 +11,27 @@
 //     lake.js       lake, town lights, reflections
 //     mist.js       drifting mist
 //     train.js      the little train and its tunnels
+//     fireworks.js  fireworks over the town, on request
 //   room/     the cabin interior
 //     room.js       walls, window frame, beam, room light
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, chair.js, end-table.js, snake-plant.js
 //   camera.js       framing (the camera holds still)
+//   controls.js     the scene commands the CRT's OS can call (lamp, town lights,
+//                   fireworks, train, space station, shooting star)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
 import { kitFor } from './kit.js';
-import { OUTSIDE, DESK_Y, FLOOR_Y } from './layout.js';
+import { OUTSIDE, DESK_Y, FLOOR_Y, WIN } from './layout.js';
 import { createCamera } from './camera.js';
 import { buildSky } from './outside/sky.js';
 import { buildMountains } from './outside/mountains.js';
 import { buildLake } from './outside/lake.js';
 import { buildMist } from './outside/mist.js';
 import { buildTrain } from './outside/train.js';
+import { buildFireworks } from './outside/fireworks.js';
+import { createControls } from './controls.js';
 import { buildRoom } from './room/room.js';
 import { buildFloor } from './room/floor.js';
 import { buildDesk } from './room/desk.js';
@@ -39,7 +44,9 @@ import { buildEndTable } from './room/end-table.js';
 import { buildSnakePlant } from './room/snake-plant.js';
 import { buildChair } from './room/chair.js';
 
-export function start({ params, capture, reducedMotion }) {
+// onEvent(name, data): news from the scene, e.g. ('train', { dir: 'down' }).
+// Returns the scene controls (see controls.js), or nothing if WebGL failed.
+export function start({ params, capture, reducedMotion, onEvent }) {
   const stage = document.getElementById('stage');
   const pauseBtn = document.getElementById('pause');
   const levelBtn = document.getElementById('level');
@@ -73,7 +80,13 @@ export function start({ params, capture, reducedMotion }) {
   const mountains = buildMountains(kitFor('mountains'), outside);
   const lake = buildLake(kitFor('lake'), outside);
   const mist = buildMist(kitFor('mist'), outside);
-  const train = buildTrain(kitFor('train'), outside, mountains);
+  const events = [];
+  const emit = (name, data) => {
+    if (params.has('debug')) events.push([name, data]);
+    try { onEvent?.(name, data); } catch (e) { console.warn(e); }
+  };
+  const train = buildTrain(kitFor('train'), outside, mountains, { onEvent: emit });
+  const fireworks = buildFireworks(kitFor('fireworks'), outside, { water: lake.fireworkLights });
   // Each room component builds into its own named group, so
   // debugging tools can tell which component a mesh belongs to.
   const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
@@ -92,7 +105,33 @@ export function start({ params, capture, reducedMotion }) {
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
   buildFloor(kitFor('floor'), part('floor'), chair, table);
-  const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
+  // The lamp dims the room's fill light and the unlit parts that have its light painted in.
+  const baked = [];
+  let fill = null;
+  for (const g of scene.children) {
+    if (!['room', 'floor', 'plants', 'snake-plant'].includes(g.name)) continue;
+    g.traverse(o => {
+      if (o.isHemisphereLight) fill = o;
+      const m = o.material;
+      if (m?.isMeshBasicMaterial && !m.transparent && !baked.includes(m)) baked.push(m);
+    });
+  }
+  lamp.attach({ fill, baked });
+  const parts = [sky, mountains, lake, mist, train, fireworks, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
+  const controls = createControls({ lamp, lake, sky, train, fireworks, requestFrame });
+
+  // Fireworks go up where they can be seen: over the town, right of the window's centre post.
+  const probe = new THREE.Vector3();
+  function aimFireworks() {
+    probe.set(WIN.mullionX + 0.3, 1, WIN.z + 0.5).project(cam.camera);
+    const left = probe.x + 0.06;
+    let x0 = Infinity, x1 = -Infinity;
+    for (let x = 2; x <= 44; x += 1) {
+      outside.localToWorld(probe.set(x, 9, fireworks.Z)).project(cam.camera);
+      if (probe.x > left && probe.x < 0.92) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    }
+    if (x0 <= x1) fireworks.setRange(x0 + 1.5, x1 - 1.5);
+  }
 
   // Pixel size: the scene renders small and is scaled up without smoothing.
   let pixel = 2, W = 0, H = 0;
@@ -106,6 +145,8 @@ export function start({ params, capture, reducedMotion }) {
     renderer.setSize(W, H, false);
     canvas.style.width = W * pixel + 'px'; canvas.style.height = H * pixel + 'px';
     cam.frame(W, H, portrait);
+    outside.updateMatrixWorld();
+    aimFireworks();
     computer.place(cam.camera, W, H, pixel);
     requestFrame();
   }
@@ -118,16 +159,22 @@ export function start({ params, capture, reducedMotion }) {
     renderer.render(scene, cam.camera);
   }
 
-  // While paused, typing still redraws single frames.
-  let pendingFrame = false, rafId = 0, lastStamp = 0;
+  // While paused, typing still redraws single frames, and an effect asked for
+  // from the CRT (the lamp, fireworks…) plays out at full rate. The clock stays
+  // put, so the rest of the scene holds still meanwhile.
+  let pendingFrame = false, rafId = 0, lastStamp = 0, fxStamp = 0;
   function requestFrame() {
     if (running || pendingFrame) return;
     pendingFrame = true;
-    requestAnimationFrame(() => {
+    requestAnimationFrame(stamp => {
       pendingFrame = false;
-      update(clock, 0.016);
+      const fx = controls.active();
+      const dt = fx && fxStamp ? Math.min(0.1, (stamp - fxStamp) / 1000) : 0.016;
+      fxStamp = fx ? stamp : 0;
+      update(clock, dt);
       draw();
-      if (computer.keysMoving()) setTimeout(requestFrame, 60);
+      if (controls.active()) requestFrame();
+      else if (computer.keysMoving()) setTimeout(requestFrame, 60);
     });
   }
   function loop(stamp) {
@@ -168,7 +215,10 @@ export function start({ params, capture, reducedMotion }) {
     return { drawCalls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
       jsHeapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
   }
-  if (params.has('debug')) { window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE }; }
+  if (params.has('debug')) {
+    window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE };
+    window.sceneControls = controls; window.sceneEvents = events;
+  }
   canvas.classList.add('ready');
   computer.overlay.classList.add('ready');
 
@@ -184,9 +234,10 @@ export function start({ params, capture, reducedMotion }) {
     };
     window.sceneReady = true;
     window.sceneStats = stats;
-    return;
+    return controls;
   }
   pauseBtn.hidden = false;
   levelBtn.hidden = false;
   setRunning(running);
+  return controls;
 }

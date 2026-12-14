@@ -1,10 +1,15 @@
 // The lake, the small town on its far shore, and the life on and around it:
 // windows that are lit (and now and then go dark), chimney smoke, a rowing
 // boat with a lantern, and reflections that shimmer in broken streaks.
+// The town's lights can be switched off and on (setTown); they go out and come
+// back house by house in a quick ripple along the shore. The water also carries
+// a few coloured streaks for fireworks (fireworkLights, set by fireworks.js).
 import { TPU, hex, mix, profile, wander, canvasLayer, layerMesh } from './paint.js';
 import { glow } from './sky.js';
 
 const LAKE_Y = -5.2, SHORE_Z = -72;
+const RIPPLE = 1.1;   // seconds for the switch to sweep along the shore
+const FW = 4;         // firework reflections the water can carry at once
 
 export function buildLake(kit, parent) {
   const { THREE, rand, rr } = kit;
@@ -69,20 +74,45 @@ export function buildLake(kit, parent) {
     for (let y = jy - 4; y < jy; y++) L.set(L.px(24.5), y, hex(0x2a2030));
     lights.push([L.wx(L.px(24.5)), L.wy(jy - 5), townZ + 0.2, -1]);
     houses.chimneys = houses.filter(h => h.chimney).map(h => [L.wx(h.chimney[0]), L.wy(h.chimney[1])]);
-    layerMesh(THREE, parent, L, townZ);
+    var townMesh = layerMesh(THREE, parent, L, townZ);
+    var paneColor = win;
     buildLake.chimneys = houses.chimneys;
   }
   const chimneys = buildLake.chimneys;
 
   // Window lights: bright pixels; each is lit most of the time, some flicker
   // warmly like firelight, and now and then one goes dark for a while.
+  // townAge counts seconds since the town was last switched (from dt, so the
+  // ripple also plays while the scene is paused). Each house's turn comes by
+  // its place along the shore, with a little jitter.
   const lightState = `
+    uniform float townAge, townOn;
     float h(float n){ return fract(sin(n) * 43758.5453); }
     bool isOff(float phase){
       float slot = floor((time + phase * 7.0) / 23.0);
       return phase >= 0.0 && h(slot + phase * 13.0) >= 0.86;
+    }
+    bool townDark(float x, float phase){
+      if (phase < 0.0) return false;
+      float delay = 0.05 + clamp((x + 2.0) / 48.0, 0.0, 1.0) * ${RIPPLE.toFixed(2)} + 0.12 * h(floor(x * 0.6) + 3.0);
+      return (townAge >= delay) != (townOn > 0.5);
     }`;
-  const shared = { time: { value: 0 } };
+  const shared = { time: { value: 0 }, townAge: { value: 1e4 }, townOn: { value: 1 } };
+  const town = { on: true, age: 1e4 };
+  // The painted panes (and doors) darken with their lights.
+  {
+    const win = new THREE.Color().setRGB(...paneColor.map(v => v / 255), THREE.SRGBColorSpace);
+    const dark = new THREE.Color(0x2a2446);
+    const v = c => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+    const ox = townMesh.position.x;
+    townMesh.material.onBeforeCompile = sh => {
+      sh.uniforms.townAge = shared.townAge; sh.uniforms.townOn = shared.townOn; sh.uniforms.time = shared.time;
+      sh.vertexShader = 'varying float vTX;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vTX = position.x + ${ox.toFixed(3)};`);
+      sh.fragmentShader = 'varying float vTX;\nuniform float time;\n' + lightState + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        if (distance(diffuseColor.rgb, ${v(win)}) < 0.03 && townDark(vTX, 0.0)) diffuseColor.rgb = ${v(dark)};`);
+    };
+  }
   {
     const p = [], ph = [];
     for (const [x, y, z, k] of lights) { p.push(x, y, z); ph.push(k); }
@@ -98,7 +128,7 @@ export function buildLake(kit, parent) {
           vC = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.68, 0.36), fl);
           if (phase < 0.0) vC = vec3(1.0, 0.92, 0.7);
           gl_PointSize = 7.0;
-          gl_Position = isOff(phase) ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          gl_Position = isOff(phase) || townDark(position.x, phase) ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       fragmentShader: `varying vec3 vC; void main(){
         float d = length(gl_PointCoord - 0.5) * 7.0;
@@ -107,9 +137,9 @@ export function buildLake(kit, parent) {
       }`,
     })));
     // A warm haze over the town.
-    const town = glow(THREE, 0xff7844, 0.35, 3);
-    town.scale.set(52, 9, 1); town.position.set(20, -3.5, townZ + 0.5);
-    parent.add(town);
+    var haze = glow(THREE, 0xff7844, 0.35, 3);
+    haze.scale.set(52, 9, 1); haze.position.set(20, -3.5, townZ + 0.5);
+    parent.add(haze);
   }
 
   // ---- Chimney smoke: slow pale wisps, rising and fading (all on the GPU).
@@ -153,8 +183,11 @@ export function buildLake(kit, parent) {
   for (const [x, , z, phase] of lights) {
     refl.push(new THREE.Vector4(x, z, phase < 0 ? 50 : rr(22, 36), phase));
   }
+  // Firework reflections: (x, z, streak length, strength) and a colour each.
+  const fwPos = Array.from({ length: FW }, () => new THREE.Vector4(0, SHORE_Z + 1, 30, 0));
+  const fwCol = Array.from({ length: FW }, () => new THREE.Vector3(1, 1, 1));
   const lakeMat = new THREE.ShaderMaterial({
-    uniforms: { time: shared.time, lights: { value: refl } }, fog: false,
+    uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol } }, fog: false,
     vertexShader: `varying vec2 water; varying float skew;
       void main(){
         water = position.xz;
@@ -163,7 +196,7 @@ export function buildLake(kit, parent) {
         skew = modelViewMatrix[2].x / modelViewMatrix[0].x;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `uniform float time; uniform vec4 lights[${refl.length}];
+    fragmentShader: `uniform float time; uniform vec4 lights[${refl.length}]; uniform vec4 fw[${FW}]; uniform vec3 fwC[${FW}];
       varying vec2 water; varying float skew;
       ${lightState}
       float bay(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = y * 4 + x;
@@ -193,12 +226,25 @@ export function buildLake(kit, parent) {
           vec4 L = lights[i];
           float dx = abs(xs - (L.x + skew * L.y));
           float t = (z - L.y) / L.z;
-          if (dx > 0.5 || t < 0.0 || t > 1.0 || isOff(L.w)) continue;
+          if (dx > 0.5 || t < 0.0 || t > 1.0 || isOff(L.w) || townDark(L.x, L.w)) continue;
           float r = h(row * 3.1 + L.w * 17.0 + slot + float(i));
           float w = 0.18 * (0.3 + r) * (1.0 + t * 0.6);
           if (dx < w && r > 0.25 + t * 0.4) {
             c = mix(c, vec3(1.0, 0.61, 0.32), (1.0 - t) * 0.85);
           }
+        }
+        // Fireworks: wider, broken streaks in the burst's colour.
+        for (int i = 0; i < ${FW}; i++) {
+          vec4 F = fw[i];
+          if (F.w <= 0.0) continue;
+          float dx = abs(xs - (F.x + skew * F.y));
+          float t = (z - F.y) / F.z;
+          if (dx > 4.0 || t < 0.0 || t > 1.0) continue;
+          // A faint sheen on the water around the streak, in steps.
+          c += fwC[i] * F.w * 0.16 * floor((1.0 - dx / 4.0) * (1.0 - t) * 3.0 + b) / 3.0;
+          float r = h(row * 2.3 + float(i) * 5.1 + slot);
+          float w = (0.45 + r * 0.8) * (1.0 + t * 0.6);
+          if (dx < w && r > 0.12 + t * 0.45) c = mix(c, fwC[i], min(1.0, (1.0 - t) * F.w * 1.2));
         }
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -212,8 +258,19 @@ export function buildLake(kit, parent) {
     .rotateX(-Math.PI / 2).translate(6, LAKE_Y, (farZ + nearZ) / 2);
   parent.add(new THREE.Mesh(surface, lakeMat));
 
-  function update(t) {
+  function setTown(on) {
+    if (on === town.on) return on;
+    town.age = 0;
+    town.on = on;
+    shared.townOn.value = on ? 1 : 0;
+    return on;
+  }
+  function update(t, dt = 0) {
     shared.time.value = t;
+    if (town.age < 1e4) town.age += dt;
+    shared.townAge.value = town.age;
+    const sweep = Math.min(1, town.age / (RIPPLE + 0.2));
+    haze.material.uniforms.strength.value = 0.35 * (0.25 + 0.75 * (town.on ? sweep : 1 - sweep));
     // The boat drifts slowly back and forth, bobbing.
     const x = 24 + Math.sin(t * 0.012) * 14;
     const bob = Math.round(Math.sin(t * 1.3) * 0.6) * 0.18;
@@ -221,5 +278,10 @@ export function buildLake(kit, parent) {
     boatRefl.x = x + 2 / TPU;   // lantern at column 6 of the nine-pixel hull
     boat.g.position.set(boatRefl.x, LAKE_Y + 0.75 + bob, -54.8);
   }
-  return { update };
+  return {
+    update, setTown,
+    townOn: () => town.on,
+    busy: () => town.age < RIPPLE + 0.3,
+    fireworkLights: { pos: fwPos, col: fwCol },
+  };
 }

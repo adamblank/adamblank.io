@@ -1,5 +1,7 @@
 // The brass desk lamp: weighted base, a two-bar articulated arm with joints, a
 // domed shade with a glowing bulb, and a warm pool of light on the desk.
+// It can be switched off and on (setOn): everything it lights fades over
+// about 0.4 s, with a little flicker as the bulb comes back.
 import { DESK_Y } from '../layout.js';
 import { batch } from './batch.js';
 
@@ -76,11 +78,54 @@ export function buildLamp(kit, parent) {
   light.position.set(bulbPos.x, bulbPos.y - 0.16, bulbPos.z + 0.5);
   parent.add(light);
 
-  function update(t) {
-    const k = 1 + 0.03 * Math.sin(t * 1.3) + 0.015 * Math.sin(t * 9.1);
-    light.intensity = 5.6 * k;
-    halo.material.opacity = 0.9 + 0.1 * Math.sin(t * 1.3);
-    poolMat.opacity = 0.9 + 0.1 * Math.sin(t * 1.3 + 1);
+  // On/off: `level` eases towards the target; switching on starts with a
+  // brief stutter before it settles.
+  const OFF = { bulb: new THREE.Color(0x4a3a2c), inner: new THREE.Color(0x3a2416), fill: 0.42, tint: new THREE.Color(0x8e88cc) };
+  const ON = { bulb: bulb.material.color.clone(), inner: inner.material.color.clone(), fill: 0, tint: new THREE.Color() };
+  // fill: the room's ambient light, which the lamp mostly provides; it dims
+  // towards moonlight with the lamp off. baked: unlit materials whose colours
+  // already include the lamp's light, so they darken with it.
+  let fill = null, baked = [], bakedBase = [];
+  function attach(opts) {
+    fill = opts.fill || null; ON.fill = fill ? fill.intensity : 0; if (fill) ON.tint.copy(fill.color);
+    baked = opts.baked || []; bakedBase = baked.map(m => m.color.clone());
   }
-  return { update, light };
+  const sw = { on: true, level: 1, age: 9, settled: true };
+  function setOn(on) {
+    if (on === sw.on) return sw.on;
+    sw.on = on; sw.age = 0; sw.settled = false;
+    return on;
+  }
+  function apply(t) {
+    const L = sw.level;
+    const k = 1 + 0.03 * Math.sin(t * 1.3) + 0.015 * Math.sin(t * 9.1);
+    light.intensity = 5.6 * k * L;
+    halo.material.opacity = (0.9 + 0.1 * Math.sin(t * 1.3)) * L;
+    poolMat.opacity = (0.9 + 0.1 * Math.sin(t * 1.3 + 1)) * L;
+    halo.visible = pool.visible = L > 0.002;   // (the light stays, so shaders need no recompiling)
+    bulb.material.color.lerpColors(OFF.bulb, ON.bulb, Math.min(1, L * 1.3));
+    inner.material.color.lerpColors(OFF.inner, ON.inner, L);
+    if (fill) { fill.intensity = ON.fill * (OFF.fill + (1 - OFF.fill) * L); fill.color.lerpColors(OFF.tint, ON.tint, L); }
+    const b = 0.56 + 0.44 * L;
+    for (let i = 0; i < baked.length; i++) baked[i].color.copy(bakedBase[i]).multiplyScalar(b);
+  }
+  function update(t, dt = 0) {
+    if (!sw.settled) {
+      sw.age += dt;
+      const p = Math.min(1, sw.age / 0.4), e = p * p * (3 - 2 * p);
+      if (sw.on) {
+        // Two quick dips while the filament catches.
+        const stutter = sw.age < 0.3 ? (sw.age % 0.12 < 0.05 ? 0.25 : 1) : 1;
+        sw.level = e * stutter;
+      } else sw.level = 1 - e;
+      if (p >= 1) { sw.level = sw.on ? 1 : 0; sw.settled = true; }
+    }
+    apply(t);
+  }
+  return {
+    update, light, setOn, attach,
+    isOn: () => sw.on,
+    // True while the lamp is fading.
+    busy: () => !sw.settled,
+  };
 }
