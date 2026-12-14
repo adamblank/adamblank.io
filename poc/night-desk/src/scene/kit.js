@@ -2,9 +2,21 @@
 // textures and helpers for placing simple shapes.
 import * as THREE from './three.js';
 
+// One shared three-step ramp for every toon material.
+const gradientMap = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat);
+gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter;
+gradientMap.needsUpdate = true;
+
+// Each component gets its own kit, seeded from its name, so changing how much
+// randomness one component uses never changes how another one looks.
+export function kitFor(name) {
+  let h = 7;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 2147483647;
+  return createKit(h || 7);
+}
+
 export function createKit(seed = 7) {
   // Seeded random, so the exported stills and the live scene always match.
-  // Components draw from it in build order, so keep that order stable.
   let s = seed;
   const rand = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   const rr = (a, b) => a + (b - a) * rand();
@@ -13,9 +25,6 @@ export function createKit(seed = 7) {
   const col = hex => new THREE.Color(hex);
 
   // Three-step toon shading gives the flat, banded pixel-art light.
-  const gradientMap = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat);
-  gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter;
-  gradientMap.needsUpdate = true;
   const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap, ...extra });
   const flat = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
 

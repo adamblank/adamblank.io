@@ -1,5 +1,5 @@
-// The cabin itself: the window wall and its frame, the roof beam, the desk,
-// the floor and the room's lighting. Also makes the wood textures the other
+// The cabin itself: the window wall and its frame, the roof beam, the floor
+// and the room's lighting. Also makes the wood textures the other
 // interior parts share.
 import { WIN, DESK_Y } from '../layout.js';
 
@@ -29,18 +29,8 @@ export function buildRoom(kit, parent) {
     beam.rotation.z = -1.05;
   }
 
-  // Desk: top, front panel with two drawers, an end panel, and the floor below.
-  {
-    box(parent, 10.2, 0.16, 1.9, texMat(wood.desk, 6, 1), -1.3, DESK_Y - 0.08, -0.02);
-    box(parent, 10.2, 4, 0.1, texMat(wood.wall, 5, 2, 0x9a6a48), -1.3, DESK_Y - 2.15, 0.9);
-    box(parent, 0.12, 4.2, 1.9, toon(0x6a3c22), 3.8, DESK_Y - 2.1, -0.02);
-    box(parent, 40, 0.2, 12, texMat(wood.desk, 14, 4, 0x6a4a36), 4, DESK_Y - 4.25, 4.5);
-    const drawer = toon(0x7a4a2c), handle = toon(0xd2a050);
-    for (const x of [-1.9, 0.2]) {
-      box(parent, 1.4, 0.45, 0.06, drawer, x, DESK_Y - 0.55, 0.96);
-      box(parent, 0.3, 0.05, 0.04, handle, x, DESK_Y - 0.5, 1.0);
-    }
-  }
+  // Floor.
+  box(parent, 40, 0.2, 12, texMat(wood.desk, 14, 4, 0x6a4a36), 4, DESK_Y - 4.25, 4.5);
 
   // Room light: a cool fill from the night outside. The lamp and the screen add warm light.
   parent.add(new THREE.HemisphereLight(0x6a5ab0, 0x2a1808, 1.1));

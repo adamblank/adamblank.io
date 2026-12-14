@@ -2,8 +2,8 @@
 //
 // Each component is a build function in its own file. It adds its meshes to a
 // parent group and returns an object that may have update(t, dt), which is
-// called every frame. Components are built in a fixed order because they share
-// one seeded random sequence (see kit.js).
+// called every frame. Each gets its own seeded kit (see kit.js), so the scene
+// looks the same on every load.
 //
 //   outside/  the view through the window, built at full scale in one group
 //     sky.js        gradient, stars, moon, shooting star
@@ -12,12 +12,12 @@
 //     mist.js       drifting mist
 //     train.js      the little train and its tunnels
 //   room/     the cabin interior
-//     room.js       walls, window frame, beam, desk, floor, room light
-//     bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
+//     room.js       walls, window frame, beam, floor, room light
+//     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, chair.js
 //   camera.js       framing and parallax
 import * as THREE from './three.js';
-import { createKit } from './kit.js';
+import { kitFor } from './kit.js';
 import { OUTSIDE } from './layout.js';
 import { createCamera } from './camera.js';
 import { buildSky } from './outside/sky.js';
@@ -26,6 +26,7 @@ import { buildLake } from './outside/lake.js';
 import { buildMist } from './outside/mist.js';
 import { buildTrain } from './outside/train.js';
 import { buildRoom } from './room/room.js';
+import { buildDesk } from './room/desk.js';
 import { buildBookshelf } from './room/bookshelf.js';
 import { buildPlants } from './room/plants.js';
 import { buildComputer } from './room/computer.js';
@@ -49,7 +50,6 @@ export function start({ params, capture, reducedMotion }) {
   renderer.setPixelRatio(1);
 
   const scene = new THREE.Scene();
-  const kit = createKit(7);
   const cam = createCamera(params);
 
   // The view outside: modelled at full scale, then shrunk and set behind the window.
@@ -64,20 +64,20 @@ export function start({ params, capture, reducedMotion }) {
   let clock = 0, running = !reducedMotion.matches;
   const now = () => clock;
 
-  // Build order matters: see the note at the top.
-  const sky = buildSky(kit, outside);
-  const mountains = buildMountains(kit, outside);
-  const lake = buildLake(kit, outside);
-  const mist = buildMist(kit, outside);
-  const train = buildTrain(kit, outside, mountains);
-  const room = buildRoom(kit, scene);
-  const bookshelf = buildBookshelf(kit, scene, room);
-  const plants = buildPlants(kit, scene);
-  const computer = buildComputer(kit, scene, { stage, typingInput, requestFrame, now });
-  const lamp = buildLamp(kit, scene);
-  const deskItems = buildDeskItems(kit, scene);
-  const chair = buildChair(kit, scene);
-  const parts = [sky, mountains, lake, mist, train, room, bookshelf, plants, computer, lamp, deskItems, chair];
+  const sky = buildSky(kitFor('sky'), outside);
+  const mountains = buildMountains(kitFor('mountains'), outside);
+  const lake = buildLake(kitFor('lake'), outside);
+  const mist = buildMist(kitFor('mist'), outside);
+  const train = buildTrain(kitFor('train'), outside, mountains);
+  const room = buildRoom(kitFor('room'), scene);
+  const desk = buildDesk(kitFor('desk'), scene, room);
+  const bookshelf = buildBookshelf(kitFor('bookshelf'), scene, room);
+  const plants = buildPlants(kitFor('plants'), scene);
+  const computer = buildComputer(kitFor('computer'), scene, { stage, typingInput, requestFrame, now });
+  const lamp = buildLamp(kitFor('lamp'), scene);
+  const deskItems = buildDeskItems(kitFor('deskitems'), scene);
+  const chair = buildChair(kitFor('chair'), scene);
+  const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
 
   // Pixel size: the scene renders small and is scaled up without smoothing.
   let pixel = 2, W = 0, H = 0;
@@ -147,6 +147,13 @@ export function start({ params, capture, reducedMotion }) {
     canvas.remove(); computer.overlay.remove();
     return;
   }
+  // Memory and draw-call counts, for checking that new detail stays cheap.
+  function stats() {
+    const i = renderer.info;
+    return { drawCalls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
+      jsHeapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
+  }
+  if (params.has('debug')) window.sceneStats = stats;
   canvas.classList.add('ready');
   computer.overlay.classList.add('ready');
   pauseBtn.hidden = false;
@@ -162,6 +169,7 @@ export function start({ params, capture, reducedMotion }) {
       return c.toDataURL('image/png');
     };
     window.sceneReady = true;
+    window.sceneStats = stats;
     return;
   }
   setRunning(running);
