@@ -40,7 +40,12 @@ export function buildRoom(kit, parent) {
   const logMat = texMat(log, 5, 7, 0xffe0b8);
   box(parent, 20, 14, 0.3, logMat, WIN.x0 - 10, 3, WIN.z - 0.15);
   box(parent, 60, 6, 0.3, logMat, 15, WIN.y1 + 3, WIN.z - 0.15);
-  const wainscot = texMat(wood.light, 36, 4, 0xf0b888);
+  const calm = canvasTex(16, 16, (g, w, h) => {
+    g.fillStyle = '#8a5230'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5a321c'; g.fillRect(0, 0, 1, h); g.fillRect(8, 0, 1, h);
+    g.fillStyle = '#a06238'; g.fillRect(1, 0, 1, h); g.fillRect(9, 0, 1, h);
+  });
+  const wainscot = texMat(calm, 45, 1, 0xc89468);
   box(parent, 45, 14, 0.3, wainscot, WIN.x0 + 22.5, WIN.y0 - 7, WIN.z - 0.15);
 
   // Window frame: thick, warm and deep, with trim boards on the room side.
@@ -88,17 +93,17 @@ export function buildRoom(kit, parent) {
   parent.add(moonLight);
 
   // Dust motes drifting in the lamplight: one Points draw call, a few dozen specks.
-  const N = 36, mp = new Float32Array(N * 3), seed = [];
-  for (let i = 0; i < N; i++) seed.push([rr(-1.4, 1.6), rr(0.3, 2.2), rr(-0.4, 1.0), rand() * 6.28, rr(0.03, 0.09)]);
+  const N = 16, mp = new Float32Array(N * 3), seed = [];
+  for (let i = 0; i < N; i++) seed.push([rr(-0.6, 0.2), rr(0.2, 1.6), rr(-0.3, 0.5), rand() * 6.28, rr(0.03, 0.09)]);
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.BufferAttribute(mp, 3).setUsage(THREE.DynamicDrawUsage));
-  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xffd9a0, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.6, depthWrite: false }));
+  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xffd9a0, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.4, depthWrite: false }));
   motes.frustumCulled = false;
   parent.add(motes);
   function update(t) {
     for (let i = 0; i < N; i++) {
       const [x, y, z, ph, v] = seed[i], rise = (t * v + ph) % 2.6;
-      mp[i * 3] = x + Math.sin(t * 0.3 + ph) * 0.25; mp[i * 3 + 1] = 0.3 + ((y + rise) % 2.2); mp[i * 3 + 2] = z + Math.cos(t * 0.25 + ph) * 0.2;
+      mp[i * 3] = x + Math.sin(t * 0.3 + ph) * 0.12; mp[i * 3 + 1] = 0.3 + ((y + rise) % 1.6); mp[i * 3 + 2] = z + Math.cos(t * 0.25 + ph) * 0.2;
     }
     mg.attributes.position.needsUpdate = true;
   }

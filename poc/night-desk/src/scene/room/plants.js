@@ -49,15 +49,15 @@ export function buildPlants(kit, parent) {
   // Ivy: strands hanging from the beam, a fuller cascade to the right.
   {
     const BY = 5.82, BZ = 0.52;
-    for (let k = 0; k < 11; k++) {
-      const ax = -6.7 + k * 0.3 + rr(-0.08, 0.08);
+    for (let k = 0; k < 7; k++) {
+      const ax = -6.8 + k * 0.42 + rr(-0.08, 0.08);
       const L = rr(0.5, 1.6) + (k % 3 === 1 ? rr(1.2, 2.2) : 0);
       const ph = rand() * 6, way = [], seg = 6;
       for (let j = 0; j <= seg; j++) way.push([ax + Math.sin(j * 1.1 + ph) * 0.16 + j * 0.02, BY - (L * j) / seg - 0.05, BZ + rr(-0.12, 0.28)]);
       strand(way, 0.2, { scale: 1.05, amp: 0.07 });
     }
     // A leafy curtain along the beam itself.
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 2; k++) {
       const way = [];
       for (let j = 0; j <= 7; j++) way.push([-7.2 + j * 0.5 + k * 0.15, BY - 0.02 - Math.sin(j * 1.3 + k) * 0.1 - 0.12 * k, BZ + 0.1 + k * 0.12]);
       strand(way, 0.22, { scale: 1.1, amp: 0.03 });
