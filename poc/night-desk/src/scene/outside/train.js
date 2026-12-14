@@ -1,104 +1,232 @@
-// A small red train. It comes out of a lit tunnel high on the near hill, runs
-// down a curving wooden trestle and disappears into the forest; the next run
-// climbs back up into the tunnel. Steam puffs from the engine's chimney and
-// its headlamp throws a warm glow.
-import { TPU, hex, mix, canvasLayer, layerMesh, layerTexture, pine } from './paint.js';
+// A small red train. It comes out of a lit tunnel high on the near hill, sweeps
+// round the hillside on a curving stone viaduct and runs down into the forest;
+// the next run climbs back up into the tunnel. Steam puffs from the engine's
+// chimney and its headlamp throws a warm glow.
+//
+// The line is modelled in plan (heading and grade along its length) and seen
+// from slightly above and to the left, then painted texel by texel: the far
+// parapet and the arches on a layer behind the train, the near parapet and a
+// few pines on a layer in front of it.
+import { TPU, hex, mix, dstep, profile, canvasLayer, layerMesh, layerTexture, pine } from './paint.js';
 import { glow } from './sky.js';
 
 const Z = -28.5;
+const PX = 1 / TPU;
+
+// ---- The route. Heading in plan (degrees: 0 runs towards the viewer, 90 runs
+// right) and grade, both eased along the length s from the tunnel mouth (s 0).
+const HEAD = profile([[-8, 30], [0, 30], [5, 80], [10, 90], [20, 88], [28, 50], [36, 25], [44, 25]]);
+const GRADE = profile([[-8, 0], [1, 0], [7, -0.16], [15, -0.26], [24, -0.32], [32, -0.42], [44, -0.45]]);
+const S0 = -8, S1 = 42;                  // modelled length, from inside the tunnel to out of sight
+const VA = 0.12, VB = 0.32;              // view: screen x gains VA and y loses VB per unit towards the viewer
+const HW = 0.75;                         // half the deck's width
+const PORTAL = [-41.5, 16.3];            // the tunnel mouth, where the track centre meets it
 
 export function buildTrain(kit, parent, { nearAt }) {
   const { THREE, rand, rr } = kit;
 
-  // The route, left (tunnel) to right (into the trees).
-  const pts = [[-42.5, 16.4], [-37, 16], [-31.5, 14.8], [-26.5, 12.8], [-22, 10.2], [-18, 7.2], [-14.5, 3.8], [-11.5, 0], [-9, -4]]
-    .map(([x, y]) => new THREE.Vector3(x, y, Z));
-  const curve = new THREE.CatmullRomCurve3(pts);
-  const N = 400, trackY = new Float32Array(N + 1);
-  const xA = pts[0].x, xB = pts[pts.length - 1].x;
+  // Integrate the plan. For each sample: screen x, y of the track centre; the
+  // near face's screen x and deck height; heading.
+  const DS = 0.02, NS = Math.round((S1 - S0) / DS) + 1;
+  const cx = new Float32Array(NS), cy = new Float32Array(NS), fx = new Float32Array(NS), fy = new Float32Array(NS), ph = new Float32Array(NS);
   {
-    const tmp = new THREE.Vector3();
+    let X = 0, D = 0, E = 0, ox = 0, oy = 0;
+    for (let i = 0; i < NS; i++) {
+      const s = S0 + i * DS, p = HEAD(s) * Math.PI / 180;
+      const nx = -Math.cos(p), nd = Math.sin(p);       // the face towards the viewer
+      cx[i] = X + VA * D; cy[i] = E - VB * D;
+      fx[i] = X + HW * nx + VA * (D + HW * nd); fy[i] = E - VB * (D + HW * nd);
+      ph[i] = p;
+      if (Math.abs(s) < DS / 2) { ox = PORTAL[0] - cx[i]; oy = PORTAL[1] - cy[i]; }
+      X += Math.sin(p) * DS; D += Math.cos(p) * DS; E += GRADE(s) * DS;
+    }
+    // Shift so s 0 sits at the portal.
+    for (let i = 0; i < NS; i++) { cx[i] += ox; cy[i] += oy; fx[i] += ox; fy[i] += oy; }
+  }
+  const iAt = s => Math.max(0, Math.min(NS - 1, Math.round((s - S0) / DS)));
+
+  // The train runs on screen arc length (sigma), so cars keep their length in
+  // pixels on curves and slopes. Resample the centre line evenly in sigma.
+  const NR = 1200;
+  const rx = new Float32Array(NR), ry = new Float32Array(NR), rs = new Float32Array(NR);
+  let sigTotal = 0, sigPortal = 0;
+  {
+    const sig = new Float32Array(NS);
+    for (let i = 1; i < NS; i++) sig[i] = sig[i - 1] + Math.hypot(cx[i] - cx[i - 1], fy[i] - fy[i - 1]);
+    sigTotal = sig[NS - 1]; sigPortal = sig[iAt(0)];
     let j = 0;
-    const samples = [];
-    for (let i = 0; i <= 2000; i++) { curve.getPoint(i / 2000, tmp); samples.push([tmp.x, tmp.y]); }
-    for (let i = 0; i <= N; i++) {
-      const x = xA + (xB - xA) * i / N;
-      while (j < samples.length - 2 && samples[j + 1][0] < x) j++;
-      const [x0, y0] = samples[j], [x1, y1] = samples[j + 1];
-      trackY[i] = y0 + (y1 - y0) * Math.max(0, Math.min(1, (x - x0) / ((x1 - x0) || 1)));
+    for (let k = 0; k < NR; k++) {
+      const g = sigTotal * k / (NR - 1);
+      while (j < NS - 2 && sig[j + 1] < g) j++;
+      const f = Math.max(0, Math.min(1, (g - sig[j]) / ((sig[j + 1] - sig[j]) || 1)));
+      rx[k] = cx[j] + (cx[j + 1] - cx[j]) * f; ry[k] = fy[j] + (fy[j + 1] - fy[j]) * f + 2 * PX;
+      rs[k] = S0 + (j + f) * DS;
     }
   }
-  const yAt = x => { const t = Math.max(0, Math.min(N, (x - xA) / (xB - xA) * N)); const i = Math.min(N - 1, Math.floor(t)); return trackY[i] + (trackY[i + 1] - trackY[i]) * (t - i); };
-  const portalX = xA + 0.9;
+  const at = { x: 0, y: 0, s: 0 };
+  function pointAt(g) {
+    const t = Math.max(0, Math.min(NR - 1, g / sigTotal * (NR - 1))), k = Math.min(NR - 2, Math.floor(t)), f = t - k;
+    at.x = rx[k] + (rx[k + 1] - rx[k]) * f; at.y = ry[k] + (ry[k + 1] - ry[k]) * f; at.s = rs[k] + (rs[k + 1] - rs[k]) * f;
+    return at;
+  }
 
-  // ---- The trestle and tunnel portal, painted on one layer.
+  // ---- The viaduct and tunnel portal.
+  const ground = x => nearAt(x + 1.15) - 1.3;
+  const P = {
+    lit: hex(0x8a82b0), face: hex(0x6a6488), shade: hex(0x454062), deep: hex(0x272539), mortar: hex(0x34304a),
+    cope: hex(0xb0a8cc), copeShade: hex(0x6a6488), vous: hex(0x8a84aa), vousShade: hex(0x55507a), ballast: hex(0x2a2430),
+    rail: hex(0x6e6890), haze: hex(0x2e3a58), mist: hex(0x56588a),
+  };
+  const B = canvasLayer({ x0: -46, x1: -3, yBase: -6, yTop: 22 });
+  const F = canvasLayer({ x0: -46, x1: -3, yBase: -6, yTop: 22 });
+  const moon = [0.62, 0.5];
+  const SPAN = 3.0, PIER = 0.8, R = (SPAN - PIER) / 2, FIRST = 1.6;   // arches, in s
+  const SPAND = 0.55;                                                   // deck to arch crown
   {
-    const L = canvasLayer({ x0: -50, x1: -6, yBase: -8, yTop: 22 });
-    const rail = hex(0x9a8aa8), deck = hex(0x2c2230), post = hex(0x3a2c3c), postLit = hex(0x5e4a5a), brace = hex(0x322634);
-    // Ground under the trestle, as seen from the front (the hill sits behind it).
-    const ground = x => nearAt(x + 1.15) - 1.3;
-    const x0 = Math.ceil(L.px(portalX + 0.4)), x1 = L.W;
-    for (let x = x0; x < x1; x++) {
-      const ty = Math.round(L.py(yAt(L.wx(x))));
-      L.set(x, ty, rail); L.set(x, ty + 1, deck); L.set(x, ty + 2, deck);
+    // For each texel column, the s at which the near face crosses it.
+    const colS = new Float32Array(B.W).fill(NaN);
+    for (let i = iAt(0.15); i < NS; i++) {
+      const c = Math.floor(B.px(fx[i]));
+      if (c >= 0 && c < B.W && isNaN(colS[c])) colS[c] = S0 + i * DS;
     }
-    // Posts every few texels, with cross braces between them.
-    let prev = null;
-    for (let x = x0 + 2; x < x1; x += 6) {
-      const ty = Math.round(L.py(yAt(L.wx(x)))) + 3, gy = Math.round(L.py(ground(L.wx(x))));
-      if (gy - ty < 2) { prev = null; continue; }
-      for (let y = ty; y < gy; y++) { L.set(x, y, post); L.set(x + 1, y, postLit); }
-      if (prev) {
-        const [px, pty, pgy] = prev;
-        const top = Math.max(ty, pty), bot = Math.min(gy, pgy);
-        for (let y = top; y + 6 <= bot; y += 6) {
-          for (let k = 0; k <= 4; k++) { L.set(px + 2 + k, y + Math.round(k * 1.5), brace); L.set(px + 2 + k, y + 6 - Math.round(k * 1.5), brace); }
-          for (let k = px + 2; k < x; k++) L.set(k, y, brace);
+    const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    // Is (s, v) inside an arch opening? v: depth below the deck at the near face, in units.
+    const opening = (s, v, vGround) => {
+      if (s < FIRST) return false;
+      const k = Math.floor((s - FIRST) / SPAN), du = s - FIRST - k * SPAN - SPAN / 2;
+      const half = R - Math.max(0, v - SPAND - R) * 0.03;              // piers batter outwards
+      if (Math.abs(du) >= half || v >= vGround + 0.6) return false;
+      if (vGround < SPAND + R * 0.9) return false;                      // too low for an arch here
+      return v > SPAND + R - Math.sqrt(Math.max(0, R * R - du * du));
+    };
+    for (let x = 0; x < B.W; x++) {
+      const s = colS[x];
+      if (isNaN(s)) continue;
+      const i = iAt(s), p = ph[i], wx = B.wx(x);
+      const deckN = fy[i];
+      const light = Math.max(0, -Math.cos(p) * moon[0] + Math.sin(p) * moon[1]) / Math.hypot(...moon);
+      const vGround = deckN - ground(wx);
+      const base = light > 0.55 ? P.lit : light > 0.25 ? P.face : P.shade;
+      const ws = 0.22 + 1.1 * Math.cos(p);                              // depth of the arch barrel we can see
+      // Far parapet, ballast and rail, then the near parapet (in front of the train).
+      const yDeck = Math.round(B.py(deckN));
+      B.set(x, yDeck - 6, P.shade); B.set(x, yDeck - 5, mix(P.shade, P.ballast, 0.5));              // far parapet
+      B.set(x, yDeck - 4, P.ballast); B.set(x, yDeck - 3, P.rail);                 // ballast, near rail
+      F.set(x, yDeck - 2, light > 0.25 ? P.cope : P.copeShade); F.set(x, yDeck - 1, base);   // near parapet
+      // String course: a lit lip and the shadow under it.
+      B.set(x, yDeck, light > 0.25 ? P.vous : P.vousShade); B.set(x, yDeck + 1, P.deep);
+      // The face, down into the ground.
+      const yG = Math.round(B.py(ground(wx))) + 3;
+      for (let y = yDeck + 2; y < Math.min(B.H, yG); y++) {
+        const v = (yDeck - y) / -TPU;
+        const sR = colS[Math.min(B.W - 1, x + 1)];
+        if (opening(s, v, vGround)) {
+          // Looking through: the barrel's side shows on the right of each opening.
+          if (!opening(s + ws, v, vGround)) B.set(x, y, v > vGround - 1 ? mix(P.deep, P.haze, dstep(Math.min(1, (v - vGround + 1)), 2, x, y)) : P.deep);
+          continue;
         }
+        // Voussoirs round each arch.
+        let c = base;
+        const k = Math.floor((s - FIRST) / SPAN), du = s - FIRST - k * SPAN - SPAN / 2, dv = v - SPAND - R;
+        const rr2 = Math.hypot(du, Math.min(0, dv));
+        if (s >= FIRST && vGround >= SPAND + R * 0.9 && dv < 0.1 && rr2 >= R && rr2 < R + 0.42) {
+          const ang = Math.atan2(-dv, du);
+          c = (Math.floor(ang / 0.2) & 1) ? (light > 0.25 ? P.vous : P.vousShade) : mix(light > 0.25 ? P.vous : P.vousShade, base, 0.4);
+        } else {
+          // Coursed stone: rows of blocks with staggered joints, each block a slightly different tone.
+          const row = Math.floor((y + 1) / 3), along = s * TPU / 5 + (row & 1) * 0.5, blk = Math.floor(along);
+          const t = hash(row, blk);
+          c = t < 0.3 ? mix(base, P.shade, 0.35) : t > 0.8 ? mix(base, P.lit, 0.4) : base;
+          if ((y + 1) % 3 === 0 || along - blk < 0.2 / Math.max(0.4, Math.sin(p))) c = mix(c, P.mortar, 0.45);
+        }
+        if (!isNaN(sR) && opening(sR, v, vGround) && light > 0.25) c = mix(c, P.cope, 0.45);
+        // Darker and hazier towards the foot.
+        const d = Math.min(1, Math.max(0, (v - 1.5) / Math.max(2, vGround)));
+        c = mix(c, P.haze, dstep(d, 3, x, y) * 0.75);
+        B.set(x, y, c);
       }
-      prev = [x, ty, gy];
     }
-    // Little pines around the post feet.
+    // Pines round the pier feet.
     const pal = { body: hex(0x14303a), lit: hex(0x2a4e58), dark: hex(0x0e2228), tip: hex(0x2a4e58) };
-    for (let i = 0; i < 26; i++) {
-      const wx = rr(portalX + 3, -10), gy = L.py(ground(wx));
-      pine(L, L.px(wx), gy + rr(1, 4), rr(5, 9), pal);
+    for (let i = 0; i < 40; i++) {
+      const wx = rr(-38, -8), gy = B.py(ground(wx));
+      pine(B, B.px(wx), gy + rr(2, 5), rr(5, 10), pal);
     }
-    // The tunnel portal: a stone arch with a warm glow inside, set in the hillside.
-    const px = Math.round(L.px(portalX)), py = Math.round(L.py(yAt(portalX))) + 2;
-    const stone = hex(0x5a5670), stoneLit = hex(0x8a84a0), stoneDark = hex(0x3a3650), mortar = hex(0x2e2a40);
-        // Opening: 9 texels wide, straight sides, a round top; a ring of stone around it.
-    const inside = (dx, dy) => Math.abs(dx) <= 4.5 && (dy >= -6 || Math.hypot(dx, dy + 6) <= 4.6);
-    for (let y = py - 14; y <= py; y++) for (let x = px - 8; x <= px + 8; x++) {
+
+    // The tunnel portal: a stone headwall with a round-arched mouth, dark low
+    // down where the track goes in and lit warm up in the vault.
+    const px = Math.round(B.px(PORTAL[0])), py = Math.round(B.py(fy[iAt(0)])) - 3;   // rail row at the mouth
+    const wall = hex(0x5e5a78), wallLit = hex(0x7e78a0), wallDark = hex(0x403c58), joint = hex(0x34304a);
+    const inside = (dx, dy) => Math.abs(dx) <= 5 && (dy >= -7 || Math.hypot(dx, dy + 7) <= 5.2);
+    const ring = (dx, dy) => Math.abs(dx) <= 7 && (dy >= -7 || Math.hypot(dx, dy + 7) <= 7.2);
+    for (let y = py - 17; y <= py + 3; y++) for (let x = px - 11; x <= px + 11; x++) {
       const dx = x - px, dy = y - py;
-      if (inside(dx, dy)) {
-        // Lamplight inside, brightest low in the middle, dark up in the vault.
-        const t = Math.max(0, 1 - Math.hypot(dx * 0.9, (dy + 2) * 0.8) / 7);
-        L.set(x, y, mix(hex(0x24121a), hex(0xffb468), Math.round(t * 3) / 3));
-      } else if (Math.abs(dx) <= 7 && (dy >= -6 ? true : Math.hypot(dx, dy + 6) <= 7)) {
-        const block = (((x - px + 20) >> 1) + ((y - py + 20) >> 1)) % 3 === 0;
-        L.set(x, y, block ? mortar : dx > 1 ? stoneLit : dx < -1 ? stoneDark : stone);
+      // Headwall with battered sides; wing walls stepping down either side.
+      const hw = 8 + Math.max(0, dy + 12) * 0.25;
+      const wing = Math.abs(dx) > hw && Math.abs(dx) <= 11 && dy > -8 + (Math.abs(dx) - hw) * 2;
+      if (dy < -16 || (Math.abs(dx) > hw && !wing)) continue;
+      if (Math.abs(dx) > 8 && dy < -15) continue;
+      if (inside(dx, dy) && dy <= 0) {
+        // Lamplight on the vault deep inside, fading to black where the rails go in.
+        const t = Math.max(0, Math.min(1, (-dy - 2.5) / 8)) * (1 - Math.abs(dx) / 9);
+        const warm = [hex(0x0c070c), hex(0x3a1a18), hex(0x9a5030), hex(0xffb468)];
+        B.set(x, y, warm[Math.round(dstep(t, 3, x, y) * 3)]);
+      } else if (ring(dx, dy) && dy <= 0 && !inside(dx, dy)) {
+        // Voussoirs, lit on the right, with a pale keystone.
+        const ang = Math.atan2(-(dy + 7), dx), k = Math.floor(ang / 0.33);
+        const key = Math.abs(dx) <= 1 && dy < -12;
+        B.set(x, y, key ? hex(0xb0a8cc) : (k & 1) ? (dx > 0 ? wallLit : wall) : mix(dx > 0 ? wallLit : wall, joint, 0.35));
+      } else if (dy === -16) {
+        B.set(x, y, hex(0x9a92bc));                                   // coping
+      } else if (dy === -15) {
+        B.set(x, y, joint);
+      } else {
+        const row = Math.floor((dy + 40) / 3), blk = Math.floor((dx + 40 + (row & 1) * 2) / 4);
+        let c = (row * 7 + blk * 3) % 5 === 0 ? wallDark : dx > 3 ? wallLit : wall;
+        if ((dy + 40) % 3 === 0 || (dx + 40 + (row & 1) * 2) % 4 === 0) c = mix(c, joint, 0.5);
+        if (wing && dy === Math.ceil(-8 + (Math.abs(dx) - hw) * 2)) c = hex(0x8a82ac);
+        B.set(x, y, c);
       }
     }
-    // A lantern above the arch.
-    L.set(px, py - 14, hex(0x2a2030)); L.set(px, py - 15, hex(0xffe0a0));
-    layerMesh(THREE, parent, L, Z - 0.2);
-    const g = glow(THREE, 0xffa050, 0.35, 3); g.scale.set(4, 4, 1);
-    g.position.set(L.wx(px), L.wy(py - 3), Z + 0.3);
-    parent.add(g);
-    var tunnelGlow = g;
-    const lg = glow(THREE, 0xffc070, 0.45, 2); lg.scale.set(2.2, 2.2, 1);
-    lg.position.set(L.wx(px), L.wy(py - 15), Z + 0.3);
-    parent.add(lg);
+    // Pines either side, so the headwall sits in the hillside.
+    const tpal = { body: hex(0x14303a), lit: hex(0x2a4e58), dark: hex(0x0e2228), tip: hex(0x2a4e58) };
+    for (const [ox, oy, th] of [[-11, 3, 12], [-14, 1, 15], [-9, 5, 8], [11, 5, 9], [14, 4, 13]]) pine(B, px + ox, py + oy, th, tpal);
+    // A lantern on a bracket above the keystone.
+    B.set(px + 1, py - 15, hex(0x2a2030)); B.set(px + 1, py - 17, hex(0x2a2030)); B.set(px + 1, py - 18, hex(0xffe0a0)); B.set(px + 1, py - 19, hex(0x2a2030));
+    var lampPos = [B.wx(px + 1), B.wy(py - 18)], mouthPos = [B.wx(px), B.wy(py - 10)];
   }
 
-  // ---- The train: a sprite sheet (engine and carriage), drawn as sheared quads
-  // so pixel columns stay upright on the slope.
+  // Pines in front, where the line runs down out of sight.
+  {
+    const pal = [
+      { body: hex(0x0f2228), lit: hex(0x24424a), dark: hex(0x0a1820), tip: hex(0x2a4a52) },
+      { body: hex(0x12262c), lit: hex(0x2a4a50), dark: hex(0x0c1a22), tip: hex(0x2a4a52) },
+    ];
+    const end = pointAt(sigTotal - 6);
+    const trees = [];
+    for (let i = 0; i < 26; i++) {
+      const wx = end.x + rr(-4, 4), base = end.y - rr(1.5, 5) - Math.abs(wx - end.x) * 0.2;
+      trees.push({ x: F.px(wx), base: F.py(base), h: rr(3.5, 7) * TPU });
+    }
+    trees.sort((a, b) => a.base - b.base);
+    for (const t of trees) pine(F, t.x, t.base, t.h, pal[rand() < 0.5 ? 0 : 1], 0.9);
+  }
+  layerMesh(THREE, parent, B, Z - 0.08);
+  layerMesh(THREE, parent, F, Z + 0.08);
+  const tunnelGlow = glow(THREE, 0xffa050, 0.35, 3); tunnelGlow.scale.set(2.4, 2.0, 1);
+  tunnelGlow.position.set(...[mouthPos[0], mouthPos[1]], Z + 0.3);
+  parent.add(tunnelGlow);
+  const lg = glow(THREE, 0xffc070, 0.45, 2); lg.scale.set(2.2, 2.2, 1);
+  lg.position.set(lampPos[0], lampPos[1], Z + 0.3);
+  parent.add(lg);
+
+  // ---- The train: a sprite sheet (engine and carriage). Each car is two
+  // sheared quads (split where it enters the tunnel, so the part inside fades
+  // into the dark); pixel columns stay upright.
   const SW = 32, SH = 8;
   const S = canvasLayer({ x0: 0, x1: SW / TPU, yBase: 0, yTop: SH / TPU });
   {
     const red = hex(0xd0402c), redLit = hex(0xf06a44), dark = hex(0x6a1c1c), roof = hex(0x3a1820), win = hex(0xffd77a), wheel = hex(0x18121a), brass = hex(0xe0b050);
-    // Carriage, x 0..10: roof, body with a row of windows, dark skirt, wheels.
     for (let x = 0; x < 10; x++) {
       S.set(x, 2, x === 0 || x === 9 ? roof : mix(roof, red, 0.3));
       for (let y = 3; y < 6; y++) S.set(x, y, y === 3 ? redLit : red);
@@ -106,28 +234,28 @@ export function buildTrain(kit, parent, { nearAt }) {
     }
     for (const x of [1, 2, 4, 5, 7, 8]) S.set(x, 4, win);
     for (const x of [1, 8]) S.set(x, 7, wheel);
-    // Engine, x 12..24, facing left: chimney, boiler, cab with a lit window.
     const e = 12;
     for (let x = 0; x < 12; x++) {
       const cab = x >= 8;
       for (let y = cab ? 1 : 3; y < 7; y++) S.set(e + x, y, y === 6 ? dark : (y === (cab ? 1 : 3) ? redLit : red));
     }
-    S.set(e + 2, 1, roof); S.set(e + 2, 2, roof); S.set(e + 3, 2, roof); S.set(e + 2, 0, roof);   // chimney
+    S.set(e + 2, 1, roof); S.set(e + 2, 2, roof); S.set(e + 3, 2, roof); S.set(e + 2, 0, roof);
     S.set(e + 9, 2, win); S.set(e + 10, 2, win); S.set(e + 9, 3, win);
     for (let x = 1; x < 7; x++) S.set(e + x, 4, x % 2 ? red : redLit);
-    S.set(e, 4, brass); S.set(e, 5, hex(0xfff2c0));   // headlamp
+    S.set(e, 4, brass); S.set(e, 5, hex(0xfff2c0));
     for (const x of [2, 5, 9]) S.set(e + x, 7, wheel);
   }
-  const sheetTex = layerTexture(THREE, S);
+  const sheet = layerTexture(THREE, S);
   const cars = [{ w: 12, u0: 12, eng: true }, { w: 10, u0: 0 }, { w: 10, u0: 0 }, { w: 10, u0: 0 }];
-  const NV = cars.length * 4;
-  const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), idx = [];
-  for (let i = 0; i < cars.length; i++) { const b = i * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  const NQ = cars.length * 2, NV = NQ * 4;
+  const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), col = new Float32Array(NV * 3).fill(1), idx = [];
+  for (let q = 0; q < NQ; q++) { const b = q * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx);
-  const trainMesh = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ map: sheetTex, alphaTest: 0.5, fog: false, side: THREE.DoubleSide }));
+  const trainMesh = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ map: sheet, alphaTest: 0.5, fog: false, side: THREE.DoubleSide, vertexColors: true }));
   trainMesh.frustumCulled = false;
   parent.add(trainMesh);
   const head = glow(THREE, 0xffd890, 0.6, 3); head.scale.set(3.2, 2.2, 1);
@@ -152,60 +280,84 @@ export function buildTrain(kit, parent, { nearAt }) {
   parent.add(steam);
   let nextPuff = 0, puffI = 0;
 
-  // Run state: s is the engine's distance along the track in outside x units.
-  const PX = 1 / TPU, gap = PX;
+  // Run state: g is the engine's front, in screen arc length along the line.
+  const gap = PX;
   const lenAll = cars.reduce((a, c) => a + c.w * PX + gap, 0);
-  const sMin = portalX - lenAll - 1, sMax = xB + 2;
-  const state = { s: sMin + lenAll, dir: 1, wait: 2, speed: 2.4 };
+  const DEEP = 0.7;                                   // how far into the tunnel the train stays visible
+  const gIn = sigPortal - DEEP * 0.45, gOut = sigTotal - 0.2;
+  const gMin = gIn - lenAll - 0.5, gMax = gOut + lenAll + 0.5;
+  const state = { g: gMin + lenAll, dir: 1, wait: 2, speed: 2.2 };
 
-  // Texture u for outside x t on a car spanning [a, a + w] (flipped for the engine running right).
-  const carU = (c, a, w, flip, t) => { let f = (t - a) / w; if (flip) f = 1 - f; return (c.u0 + f * c.w) / SW; };
-  const setV = (v, X, Y, U, V) => { pos[v * 3] = X; pos[v * 3 + 1] = Y; pos[v * 3 + 2] = Z; uv[v * 2] = U; uv[v * 2 + 1] = V; };
+  const carU = (c, flip, f) => (c.u0 + (flip ? 1 - f : f) * c.w) / SW;
+  const h = SH * PX;
+  // The car's "up": straight up on gentle grades (pixel columns stay upright),
+  // turning to square with the track on steep ones so cars keep their shape.
+  const up = { x: 0, y: 1 };
+  function setUp(ga, gb) {
+    const A = pointAt(ga), xa = A.x, ya = A.y, Bp = pointAt(gb);
+    const dx = Bp.x - xa, dy = Bp.y - ya, l = Math.hypot(dx, dy) || 1;
+    const k = Math.max(0, Math.min(1, (Math.abs(dy) / (Math.abs(dx) || 1e-3) - 0.22) / 0.3));
+    const nx = -dy / l * k, ny = 1 + (dx / l - 1) * k, n = Math.hypot(nx, ny);
+    up.x = nx / n; up.y = ny / n;
+  }
+  function setV(v, X, Y, U, V, s) {
+    pos[v * 3] = X; pos[v * 3 + 1] = Y; pos[v * 3 + 2] = Z; uv[v * 2] = U; uv[v * 2 + 1] = V;
+    // Fading into the dark just inside the tunnel mouth.
+    const k = s >= 0.15 ? 1 : Math.max(0.04, 1 + (s - 0.15) * 3);
+    col[v * 3] = col[v * 3 + 1] = col[v * 3 + 2] = k;
+  }
+  function quad(q, c, flip, ga, gb, f0, f1) {
+    const o = q * 4;
+    if (gb <= ga) { for (let k = 0; k < 12; k++) pos[o * 3 + k] = 0; return; }
+    const A = pointAt(ga), xa = A.x, ya = A.y, sa = A.s;
+    const Bp = pointAt(gb), xb = Bp.x, yb = Bp.y, sb = Bp.s;
+    const ua = carU(c, flip, f0), ub = carU(c, flip, f1), hx = up.x * h, hy = up.y * h;
+    setV(o, xa, ya, ua, 0, sa); setV(o + 1, xb, yb, ub, 0, sb); setV(o + 2, xb + hx, yb + hy, ub, 1, sb); setV(o + 3, xa + hx, ya + hy, ua, 1, sa);
+  }
+
   const engine = { visible: false, cx: 0, cy: 0 };
-
   function place() {
-    // Lay the cars out behind the engine. Going right (dir 1) the engine leads at
-    // the right end, facing right; going left it leads at the left end.
-    let x = state.s;
-    let anyVisible = false;
+    // Cars trail behind the engine: going down (dir 1) the engine leads at the
+    // far end of the line; going up it leads at the tunnel end.
+    let g = state.g, anyVisible = false;
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i], w = c.w * PX;
-      // Car spans [a, b] in x.
       let a, b;
-      if (state.dir > 0) { b = x; a = x - w; x = a - gap; } else { a = x; b = x + w; x = b + gap; }
-      let ca = Math.max(a, portalX), cb = Math.min(b, xB);
-      const vis = cb > ca;
-      const o = i * 4;
-      if (!vis) { for (let k = 0; k < 12; k++) pos[o * 3 + k] = 0; continue; }
-      anyVisible = true;
-      // UVs: engine faces left in the sheet; flip it when running right.
+      if (state.dir > 0) { b = g; a = g - w; g = a - gap; } else { a = g; b = g + w; g = b + gap; }
       const flip = c.eng && state.dir > 0;
-      const h = SH * PX;
-      const ya = yAt(ca), yb = yAt(cb);
-      const ua = carU(c, a, w, flip, ca), ub = carU(c, a, w, flip, cb);
-      setV(o, ca, ya - PX, ua, 0); setV(o + 1, cb, yb - PX, ub, 0); setV(o + 2, cb, yb - PX + h, ub, 1); setV(o + 3, ca, ya - PX + h, ua, 1);
+      const ca = Math.max(a, gIn), cb = Math.min(b, gOut);
+      if (cb <= ca) { quad(i * 2, c, flip, 0, 0); quad(i * 2 + 1, c, flip, 0, 0); continue; }
+      anyVisible = true;
+      setUp(ca, cb);
+      // Split at the tunnel mouth.
+      const m = Math.max(ca, Math.min(cb, sigPortal + 0.35));
+      quad(i * 2, c, flip, ca, m, (ca - a) / w, (m - a) / w);
+      quad(i * 2 + 1, c, flip, m, cb, (m - a) / w, (cb - a) / w);
     }
-    tg.attributes.position.needsUpdate = true; tg.attributes.uv.needsUpdate = true;
-    // Headlamp and chimney positions.
-    const front = state.s;
-    head.visible = anyVisible && front > portalX + 0.2 && front < xB;
-    head.position.set(front + state.dir * 0.6, yAt(front) + 2.2 * PX, Z + 0.4);
-    const chim = state.dir > 0 ? state.s - 3 * PX : state.s + 3 * PX;
-    engine.visible = anyVisible && chim > portalX + 0.3 && chim < xB - 0.5; engine.cx = chim; engine.cy = yAt(chim) + SH * PX;
+    tg.attributes.position.needsUpdate = true; tg.attributes.uv.needsUpdate = true; tg.attributes.color.needsUpdate = true;
+    const front = state.g, F0 = pointAt(front);
+    head.visible = anyVisible && front > sigPortal + 0.2 && front < gOut;
+    const fx0 = F0.x, fy0 = F0.y;
+    const F1 = pointAt(front + state.dir * 0.6);
+    head.position.set(fx0 + (F1.x - fx0) * 1, fy0 + (F1.y - fy0) * 1 + 2.2 * PX, Z + 0.4);
+    const chimG = state.g - state.dir * 3 * PX, C = pointAt(chimG);
+    engine.visible = anyVisible && chimG > sigPortal + 0.3 && chimG < gOut - 0.5; engine.cx = C.x; engine.cy = C.y + SH * PX;
     return engine;
   }
 
   function update(t, dt) {
     if (state.wait > 0) state.wait -= dt;
     else {
-      state.s += state.dir * state.speed * dt * (0.75 + 0.25 * Math.min(1, Math.abs(yAt(state.s) - 16) / 4));
-      if ((state.dir > 0 && state.s - lenAll > sMax) || (state.dir < 0 && state.s < sMin)) {
+      // A little slower on the steep parts.
+      const A = pointAt(state.g), y0 = A.y, B2 = pointAt(state.g + 0.3);
+      const slope = Math.abs(B2.y - y0) / 0.3;
+      state.g += state.dir * state.speed * dt * (1 - 0.3 * Math.min(1, slope * 1.5)) * (state.g < sigPortal + 4 ? 0.8 : 1);
+      if ((state.dir > 0 && state.g - lenAll > gOut + 0.5) || (state.dir < 0 && state.g < gMin)) {
         state.dir = -state.dir; state.wait = rr(10, 22);
-        state.s = state.dir > 0 ? sMin + lenAll : sMax + 1;
+        state.g = state.dir > 0 ? gMin + lenAll : gMax;
       }
     }
     const e = place();
-    // Steam.
     nextPuff -= dt;
     if (e.visible && state.wait <= 0 && nextPuff <= 0) {
       nextPuff = 0.22;
@@ -219,14 +371,13 @@ export function buildTrain(kit, parent, { nearAt }) {
       pp[k * 3] += pv[k * 2] * dt; pp[k * 3 + 1] += pv[k * 2 + 1] * dt * (1 - pa[k] * 0.6);
     }
     sg.attributes.position.needsUpdate = true; sg.attributes.age.needsUpdate = true;
-    // The tunnel lamp flickers a little.
     tunnelGlow.material.uniforms.strength.value = 0.33 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 2.1);
   }
   // For exporting stills: put the train at a fixed point on its run, with a
   // little steam already in the air.
   function placeAt(u) {
     state.wait = 0; state.dir = 1;
-    state.s = portalX + (xB - portalX) * u;
+    state.g = sigPortal + (gOut - sigPortal) * u;
     const e = place();
     for (let k = 0; k < 6; k++) {
       const age = k / 6;
