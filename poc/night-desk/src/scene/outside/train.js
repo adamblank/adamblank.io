@@ -15,9 +15,9 @@ const PX = 1 / TPU;
 
 // ---- The route. Heading in plan (degrees: 0 runs towards the viewer, 90 runs
 // right) and grade, both eased along the length s from the tunnel mouth (s 0).
-const HEAD = profile([[-8, 30], [0, 30], [5, 80], [10, 90], [20, 88], [28, 50], [36, 25], [44, 25]]);
-const GRADE = profile([[-8, 0], [1, 0], [7, -0.16], [15, -0.26], [24, -0.32], [32, -0.42], [44, -0.45]]);
-const S0 = -8, S1 = 42;                  // modelled length, from inside the tunnel to out of sight
+const HEAD = profile([[-8, 30], [0, 30], [5, 80], [10, 92], [20, 92], [28, 72], [36, 55], [44, 50]]);
+const GRADE = profile([[-8, 0], [1, 0], [8, -0.08], [16, -0.14], [24, -0.17], [32, -0.18], [44, -0.18]]);
+const S0 = -8, S1 = 36;                  // modelled length, from inside the tunnel to out of sight
 const VA = 0.12, VB = 0.32;              // view: screen x gains VA and y loses VB per unit towards the viewer
 const HW = 0.75;                         // half the deck's width
 const PORTAL = [-41.5, 16.3];            // the tunnel mouth, where the track centre meets it
@@ -204,12 +204,15 @@ export function buildTrain(kit, parent, { nearAt }) {
     ];
     const end = pointAt(sigTotal - 6);
     const trees = [];
-    for (let i = 0; i < 26; i++) {
-      const wx = end.x + rr(-4, 4), base = end.y - rr(1.5, 5) - Math.abs(wx - end.x) * 0.2;
-      trees.push({ x: F.px(wx), base: F.py(base), h: rr(3.5, 7) * TPU });
+    for (let i = 0; i < 46; i++) {
+      // Rooted on the hillside (so no piers show beneath them) and tall enough to
+      // close over the line where it leaves the viaduct.
+      const wx = end.x + rr(-5, 4.5), base = Math.min(ground(wx), end.y - 2) + rr(-0.6, 0.4);
+      const top = end.y + rr(1.2, 3.5) - Math.abs(wx - end.x) * 0.25;
+      trees.push({ x: F.px(wx), base: F.py(base), h: Math.max(3, top - base) * TPU });
     }
     trees.sort((a, b) => a.base - b.base);
-    for (const t of trees) pine(F, t.x, t.base, t.h, pal[rand() < 0.5 ? 0 : 1], 0.9);
+    for (const t of trees) pine(F, t.x, t.base, t.h, pal[rand() < 0.5 ? 0 : 1], 0.55, 5);
   }
   layerMesh(THREE, parent, B, Z - 0.08);
   layerMesh(THREE, parent, F, Z + 0.08);
