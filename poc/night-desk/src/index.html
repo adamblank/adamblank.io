@@ -47,11 +47,13 @@
     position: absolute; z-index: 2;
     right: 4vw; top: 13vh;
     width: min(31rem, 35vw);
-    text-shadow: 0 2px 0 rgba(10, 8, 30, .55);
+    /* A crisp drop plus a soft dark halo, so the letters lift off the sky. */
+    text-shadow: 0 2px 0 rgba(10, 8, 30, .6), 0 0 .9rem rgba(10, 8, 30, .85), 0 0 2.2rem rgba(10, 8, 30, .5);
   }
+  /* A soft dark fade behind the whole block. */
   .panel::before {
-    content: ""; position: absolute; inset: -3rem -3rem -3rem -4rem; z-index: -1;
-    background: radial-gradient(closest-side, rgba(18, 14, 46, .55), rgba(18, 14, 46, 0));
+    content: ""; position: absolute; inset: -4rem -4rem -4rem -5rem; z-index: -1;
+    background: radial-gradient(closest-side, rgba(14, 10, 40, .62), rgba(14, 10, 40, .38) 55%, rgba(14, 10, 40, 0));
   }
   h1 {
     margin: 0 0 .35em;
