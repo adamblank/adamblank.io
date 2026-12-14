@@ -17,6 +17,7 @@
 //     desk-items.js, chair.js
 //   camera.js       framing (the camera holds still)
 import * as THREE from './three.js';
+import { setButton } from '../icons.js';
 import { kitFor } from './kit.js';
 import { OUTSIDE } from './layout.js';
 import { createCamera } from './camera.js';
@@ -37,6 +38,7 @@ import { buildChair } from './room/chair.js';
 export function start({ params, capture, reducedMotion }) {
   const stage = document.getElementById('stage');
   const pauseBtn = document.getElementById('pause');
+  const levelBtn = document.getElementById('level');
   const typingInput = document.getElementById('typing');
 
   const canvas = document.createElement('canvas');
@@ -122,8 +124,8 @@ export function start({ params, capture, reducedMotion }) {
   }
   function setRunning(on) {
     running = on;
-    pauseBtn.textContent = on ? 'Pause' : 'Play';
-    pauseBtn.setAttribute('aria-pressed', String(!on));
+    if (on) setButton(pauseBtn, 'pause', 'Pause the animation');
+    else setButton(pauseBtn, 'play', 'Play the animation');
     if (on && !rafId) { lastStamp = performance.now(); rafId = requestAnimationFrame(loop); }
   }
   let userPaused = false;
@@ -131,7 +133,7 @@ export function start({ params, capture, reducedMotion }) {
   reducedMotion.addEventListener('change', () => { if (!userPaused) setRunning(!reducedMotion.matches); });
   addEventListener('resize', resize);
   canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); pauseBtn.hidden = true;
+    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); pauseBtn.hidden = true; levelBtn.hidden = true;
   });
 
   // Draw a first frame, then swap it in over the still.
@@ -154,7 +156,6 @@ export function start({ params, capture, reducedMotion }) {
   if (params.has('debug')) window.sceneStats = stats;
   canvas.classList.add('ready');
   computer.overlay.classList.add('ready');
-  pauseBtn.hidden = false;
 
   if (capture) {
     // Export: the scene plus the screen text, at native pixel size.
@@ -170,5 +171,7 @@ export function start({ params, capture, reducedMotion }) {
     window.sceneStats = stats;
     return;
   }
+  pauseBtn.hidden = false;
+  levelBtn.hidden = false;
   setRunning(running);
 }
