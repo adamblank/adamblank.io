@@ -34,7 +34,7 @@ export function buildChair(kit, parent) {
   const knitMat = toon(0xffffff, { map: knit, side: THREE.DoubleSide, alphaTest: 0.5 });
 
   const chair = new THREE.Group();
-  chair.position.set(-4.35, 0, 1.75);
+  chair.position.set(-4.1, 0.45, 1.6);
   chair.rotation.y = 0.5;
   parent.add(chair);
 
@@ -51,27 +51,34 @@ export function buildChair(kit, parent) {
     f.box(0.1, 0.1, 0.95, dk, dx, SEAT - 0.85, 0.47);                      // side stretchers
   }
   f.box(2 * PX, 0.1, 0.1, dk, 0, SEAT - 0.85, 0.95);                       // front stretcher
-  f.box(2 * PX, 0.2, 0.14, hi, 0, 0.78, 0);                                // top rail
+  const arch = x => 0.78 + 0.07 * (1 - (x / PX) ** 2);                      // gently curved crest rail
+  for (let k = 0; k < 8; k++) {
+    const x0 = -PX + (k / 8) * 2 * PX, x1 = x0 + 0.18, xm = (x0 + x1) / 2;
+    f.box(0.2, 0.26, 0.17, k % 2 ? hi : 0xb87642, xm, arch(xm), 0, 0, 0, Math.atan2(arch(x1) - arch(x0), 0.18));
+  }
   f.box(2 * PX, 0.12, 0.12, wood, 0, -0.5, 0);                             // lower back rail
-  for (const dx of [-0.5, -0.25, 0, 0.25, 0.5]) f.box(0.08, 1.2, 0.07, dk, dx, 0.14, 0);   // spindles
+  for (const dx of [-0.5, -0.25, 0, 0.25, 0.5]) f.box(0.09, 0.8, 0.08, dk, dx, 0.2, 0);   // spindles
   f.box(1.7, 0.2, 1.15, wood, 0, SEAT, 0.5);                               // seat
   f.box(1.74, 0.05, 1.19, hi, 0, SEAT + 0.1, 0.5);                         // seat top lip
   f.build(W, chair);
 
   // The blanket: a two-layer shell over the top rail (back short, front long), clear of the wood.
   const P = (y, z) => new THREE.Vector3(0, y, z);
-  const prof = new THREE.CatmullRomCurve3([P(0.05, -0.21), P(0.45, -0.2), P(0.93, -0.17), P(1.06, -0.08),
-    P(1.08, 0.04), P(1.0, 0.15), P(0.8, 0.2), P(0.35, 0.22), P(-0.1, 0.24), P(-0.3, 0.25)]).getSpacedPoints(20);
-  const COLS = 14, ROWS = prof.length - 1, BW = 0.85, CX = -0.02, TH = 0.045;
+  const prof = new THREE.CatmullRomCurve3([P(0.2, -0.25), P(0.6, -0.24), P(1.0, -0.2), P(1.15, -0.1),
+    P(1.19, 0.04), P(1.1, 0.18), P(0.88, 0.24), P(0.4, 0.26), P(-0.05, 0.28), P(-0.25, 0.29)]).getSpacedPoints(24);
+  let top = 0; prof.forEach((p, r) => { if (p.y > prof[top].y) top = r; });
+  const COLS = 14, ROWS = prof.length - 1, BW = 0.62, CX = 0.27, TH = 0.06;
   const pos = [], uv = [], ind = [];
   const layer = (off) => {
     const base = pos.length / 3;
     for (let r = 0; r <= ROWS; r++) {
       const a = prof[Math.max(r - 1, 0)], b = prof[Math.min(r + 1, ROWS)];
       let tz = b.z - a.z, ty = b.y - a.y; const l = Math.hypot(tz, ty) || 1; tz /= l; ty /= l;
+      const t = Math.max(0, (r - top) / (ROWS - top));       // front hang: slanted hem, left corner higher
       for (let c = 0; c <= COLS; c++) {
-        const u = c / COLS, p = prof[r], w = Math.sin(u * 7 + r * 0.45) * 0.018 * Math.min(1, r / 4);
-        pos.push(CX + (u - 0.5) * BW + Math.sin(r * 0.5) * 0.02, p.y + tz * off * TH, p.z - ty * off * TH + w);
+        const u = c / COLS, p = prof[r], w = Math.sin(u * 7 + r * 0.45) * 0.02 * Math.min(1, r / 4);
+        const drop = t * (0.35 * u + 0.08 * Math.sin(u * 9)) , sh = -0.12 * t * t;
+        pos.push(CX + (u - 0.5) * BW + sh + Math.sin(r * 0.5) * 0.02, p.y + tz * off * TH - drop, p.z - ty * off * TH + w + t * 0.02);
         uv.push(u, 1 - (r / ROWS) * 0.99);
       }
     }
