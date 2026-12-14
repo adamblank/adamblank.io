@@ -18,7 +18,7 @@ export function buildSky(kit, parent) {
     }
     const m = new THREE.ShaderMaterial({
       fog: false, depthWrite: false,
-      vertexShader: `varying vec2 vP; void main(){ vP = position.xy + vec2(0.0, 43.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      vertexShader: `varying vec2 vP; void main(){ vP = position.xy + vec2(0.0, 28.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `varying vec2 vP;
         float bay(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = y * 4 + x;
           float b[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (b[i] + 0.5) / 16.0; }
@@ -29,11 +29,13 @@ export function buildSky(kit, parent) {
           float y = vP.y + max(vP.x + 5.0, 0.0) * 0.35;   // the glow sinks towards the right, behind the text
           vec3 c = ${v3(stops[stops.length - 1][1])};
           ${fn}
+          // Far below the horizon (only seen under the near bank): dark ground.
+          if (vP.y < -12.0) c = ${v3(0x0a171e)};
           gl_FragColor = vec4(c, 1.0);
         }`,
     });
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(160, 100), m);
-    sky.position.set(6, 43, -125);
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(160, 130), m);
+    sky.position.set(6, 28, -125);   // reaches down behind the far shore, past the lake's far edge
     sky.renderOrder = -10;
     parent.add(sky);
   }
