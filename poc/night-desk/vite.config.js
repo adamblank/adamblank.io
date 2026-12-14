@@ -12,6 +12,7 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    assetsInlineLimit: 0,   // keep the stills as separate image files
+    // Inline the web font into the page; keep the stills as separate image files.
+    assetsInlineLimit: file => file.endsWith('.woff2'),
   },
 });

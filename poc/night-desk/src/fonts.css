@@ -1,0 +1,10 @@
+/* Fraunces, a warm "old style" serif with softened, rounded corners (the SOFT axis):
+   storybook-cosy like the cabin, yet clear at link sizes. Latin subset only;
+   the build inlines it into the page so it also works opened from disk. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2") format("woff2-variations");
+}

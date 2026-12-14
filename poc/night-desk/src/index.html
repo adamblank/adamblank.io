@@ -6,13 +6,14 @@
 <title>Adam Blank</title>
 <meta name="description" content="Adam Blank's website: writing, projects and a small cabin in the mountains.">
 <meta name="theme-color" content="#17143a">
+<link rel="stylesheet" href="./fonts.css">
 <style>
   :root {
     --ink: #f6ead2;
     --ink-soft: #d9cdea;
     --accent: #e8a94e;
     --night: #17143a;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -20,6 +21,8 @@
     background: var(--night);
     color: var(--ink);
     font-family: var(--serif);
+    font-variation-settings: "SOFT" 100;
+    font-optical-sizing: auto;
     overflow: hidden;
   }
 
@@ -59,7 +62,7 @@
     margin: 0 0 .35em;
     font-size: clamp(2.4rem, 4.9vw, 5.2rem);
     white-space: nowrap;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     letter-spacing: -.01em;
   }
