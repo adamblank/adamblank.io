@@ -1,0 +1,56 @@
+// Shared test helpers: a fake host that records calls, fake storage, and
+// shortcuts for typing into the OS.
+import { createOS } from '../index.js';
+
+export function fakeStorage(init = {}) {
+  const m = new Map(Object.entries(init));
+  return { get: k => (m.has(k) ? m.get(k) : null), set: (k, v) => m.set(k, String(v)), map: m };
+}
+
+// A host with every member; `omit` drops some, `over` replaces some.
+export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
+  const calls = [];
+  const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
+  let lamp = true, town = true;
+  const host = {
+    lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
+    townLights: rec('townLights', on => (town = on === undefined ? !town : on)),
+    firework: rec('firework', (n = 1) => Math.min(n, 12)),
+    train: rec('train', () => 'sent'),
+    iss: rec('iss', () => 'passing'),
+    shootingStar: rec('shootingStar', () => true),
+    glance: rec('glance', () => {}),
+    stand: rec('stand', () => {}),
+    open: rec('open', () => {}),
+    now: () => new Date(2026, 11, 14, 21, 5, 9),
+    storage,
+    ...over,
+  };
+  for (const k of omit) delete host[k];
+  return { host, calls, storage };
+}
+
+// A booted OS, ready at the prompt.
+export function booted(opts = {}) {
+  const h = opts.host ? { host: opts.host, calls: [], storage: opts.host.storage } : fakeHost(opts);
+  const os = createOS(h.host);
+  os.resize(opts.cols || 60, opts.rows || 24);
+  const t = { now: 100 };
+  os.tick(t.now);
+  os.key({ key: 'Escape' });          // wake from the screensaver: boot starts
+  os.key({ key: 'Escape' });          // skip the boot
+  const api = {
+    os, host: h.host, calls: h.calls, storage: h.storage,
+    key: (key, mods = {}) => os.key({ key, ...mods }),
+    type(s) { for (const ch of s) os.key({ key: ch }); },
+    run(cmd) {
+      const before = os._shell.scrollback.length;
+      api.type(cmd); os.key({ key: 'Enter' });
+      return os._shell.scrollback.slice(before + 1).map(l => l.t).join('\n');
+    },
+    tick(dt) { t.now += dt; os.tick(t.now); },
+    screen: () => os.frame().lines.join('\n'),
+    get t() { return t.now; },
+  };
+  return api;
+}
