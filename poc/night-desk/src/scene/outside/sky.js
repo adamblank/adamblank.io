@@ -125,8 +125,9 @@ export function buildSky(kit, parent) {
     parent.add(new THREE.Points(g, m));
   }
 
-  // ---- Crescent moon, upper right, with a faint stepped halo.
+  // ---- Crescent moon, high over the left pane (clear of the name and links), with a faint stepped halo.
   {
+    const MOON_X = 2, MOON_Y = 31;
     const L = canvasLayer({ x0: 0, x1: 18 / TPU, yBase: 0, yTop: 18 / TPU });
     const lit = hex(0xfff0c0), mid = hex(0xf6d494), dim = hex(0xd8a878);
     for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {
@@ -137,11 +138,11 @@ export function buildSky(kit, parent) {
     const tex = layerTexture(THREE, L);
     const moon = new THREE.Mesh(new THREE.PlaneGeometry(18 / TPU, 18 / TPU),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, fog: false }));
-    moon.position.set(51.6, 30.1, -118);
+    moon.position.set(MOON_X, MOON_Y, -118);
     parent.add(moon);
     const halo = glow(THREE, 0x8a78c8, 0.32, 3);
     halo.scale.set(16, 16, 1);
-    halo.position.set(52.1, 30.1, -118.5);
+    halo.position.set(MOON_X + 0.5, MOON_Y, -118.5);
     parent.add(halo);
   }
 

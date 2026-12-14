@@ -45,7 +45,7 @@
   /* The text: always real HTML, laid over the sky. */
   .panel {
     position: absolute; z-index: 2;
-    right: 4vw; top: 13vh;
+    right: 4vw; top: 6vh;
     width: min(31rem, 35vw);
     /* A crisp drop plus a soft dark halo, so the letters lift off the sky. */
     text-shadow: 0 2px 0 rgba(10, 8, 30, .6), 0 0 .9rem rgba(10, 8, 30, .85), 0 0 2.2rem rgba(10, 8, 30, .5);
@@ -76,9 +76,6 @@
     padding: .1em 0;
   }
   nav svg { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
-  .rule { border: 0; height: 2px; background: var(--accent); opacity: .85; margin: 1.6rem 0 1.2rem; width: 100%; }
-  .latest-label { margin: 0 0 .3em; font-size: clamp(.95rem, 1.2vw, 1.1rem); color: var(--ink-soft); }
-  .latest a { font-size: clamp(1.15rem, 1.8vw, 1.55rem); }
 
   .controls { position: absolute; z-index: 3; right: 1.1rem; bottom: 1rem; display: flex; gap: .6rem; }
   .controls button {
@@ -122,9 +119,7 @@
     nav ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.3rem; padding: 0; }
     nav li { margin: 0; }
     nav a { font-size: 1.1rem; gap: .45em; padding: .35em 0; }
-    .rule { width: 40%; margin: 1rem auto .8rem; }
     .panel::before { inset: 0; background: linear-gradient(rgba(18, 12, 10, .55), rgba(18, 12, 10, 0)); }
-    .latest a { font-size: 1.15rem; }
   }
 </style>
 </head>
@@ -146,9 +141,6 @@
       <li><a href="https://github.com/adamblank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>GitHub</a></li>
     </ul>
   </nav>
-  <hr class="rule">
-  <p class="latest-label">Latest writing</p>
-  <p class="latest" style="margin:0"><a href="/writing/making-this-little-world/">Making this little world</a></p>
 </main>
 
 <div class="controls">
