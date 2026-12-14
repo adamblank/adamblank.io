@@ -6,6 +6,8 @@ import { batch } from './batch.js';
 
 export function buildDeskItems(kit, parent) {
   const { THREE, toon, canvasTex } = kit;
+  const BX = -2.78, BZ = 0.2;             // books: own spot at the left end of the desk
+  const NX = 1.1, NZ = 0.62, PX = 1.8, PZ = 0.85;
   const vc = toon(0xffffff, { vertexColors: true });
   const Y = DESK_Y;
 
@@ -60,27 +62,40 @@ export function buildDeskItems(kit, parent) {
     items.box(0.006, 0.004, d - 0.16, band, -w / 2 + 0.06, h + 0.002, 0);
     items.setParent(null);
   }
-  book(0.88, 0.19, 0.62, 0x2f5a4a, 0x1f3f33, 0xe2b45c, 0.6, Y, -0.42, 0.1);
-  book(0.78, 0.16, 0.56, 0x8a2f2a, 0x5e1f1c, 0xe2b45c, 0.58, Y + 0.19, -0.42, -0.14);
+  book(0.88, 0.19, 0.62, 0x2f5a4a, 0x1f3f33, 0xe2b45c, BX, Y, BZ, 0.1);
+  book(0.78, 0.16, 0.56, 0x8a2f2a, 0x5e1f1c, 0xe2b45c, BX - 0.02, Y + 0.19, BZ, -0.14);
 
-  // ---- Notebook: leather, with an elastic band, a ribbon and a fountain pen.
-  items.setParent(new THREE.Matrix4().makeRotationY(-0.1).scale(new THREE.Vector3(0.88, 1, 0.88)).setPosition(1.08, Y, 0.62));
-  items.box(1.0, 0.07, 0.7, 0x4a2a1c, 0, 0.035, 0);
-  items.box(0.97, 0.05, 0.66, 0xe9dcc0, 0.02, 0.035, -0.005);                           // pages show at the edges
-  items.box(1.0, 0.025, 0.7, 0x5c3524, 0, 0.0575, 0);                                   // cover
-  items.box(0.04, 0.075, 0.7, 0x3a2014, -0.48, 0.035, 0);                               // spine
-  items.box(0.9, 0.004, 0.6, 0x6a3f2a, 0, 0.071, 0);                                    // embossed panel
-  items.box(0.035, 0.078, 0.72, 0x1e1a28, 0.3, 0.036, 0);                               // elastic band, over the cover
-  items.box(0.022, 0.012, 0.16, 0xa83a30, 0.12, 0.012, 0.42);                           // ribbon bookmark
-  items.box(0.1, 0.004, 0.005, 0xb8923c, 0.02, 0.0725, -0.29);                          // tiny gold mark
-  // Fountain pen, lying across the cover.
-  items.setParent(new THREE.Matrix4().makeRotationY(-0.1).scale(new THREE.Vector3(0.88, 1, 0.88)).setPosition(1.08, Y, 0.62));
-  const pz = [0.1, 0.1 + 0.08];
-  items.cyl(0.03, 0.03, 0.56, 7, 0x16121f, 0.05, 0.1, 0.12, 0, 0, Math.PI / 2 - 0.0, false);
-  items.cyl(0.032, 0.032, 0.025, 7, 0xe2b45c, 0.34, 0.1, 0.12, 0, 0, Math.PI / 2);      // gold ring
-  items.cyl(0.0, 0.026, 0.12, 7, 0xe2b45c, 0.42, 0.1, 0.12, 0, 0, -Math.PI / 2);        // nib
-  items.box(0.2, 0.012, 0.014, 0xe2b45c, -0.15, 0.134, 0.12);                           // clip
-  items.cyl(0.026, 0.026, 0.04, 7, 0xe2b45c, -0.25, 0.1, 0.12, 0, 0, Math.PI / 2);      // end cap
+  // ---- Moleskine-style notebook: matte black hardcover with rounded corners, cream page edge,
+  // a vertical elastic band, a red ribbon bookmark; lying closed at a slight angle.
+  const rrect = (w, d, r) => {
+    const sh = new THREE.Shape(), x = -w / 2, y = -d / 2;
+    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+    sh.lineTo(x + w, y + d - r); sh.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+    sh.lineTo(x + r, y + d); sh.quadraticCurveTo(x, y + d, x, y + d - r);
+    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh;
+  };
+  const slab = (w, d, r, h, color, x, y, z) => {            // rounded slab sitting on y
+    const g = new THREE.ExtrudeGeometry(rrect(w, d, r), { depth: h, bevelEnabled: false, curveSegments: 3 });
+    items.geo(g, color, x, y + h, z, Math.PI / 2, 0, 0);
+  };
+  const NW = 0.86, ND = 0.58, NH = 0.13;
+  items.setParent(new THREE.Matrix4().makeRotationY(-0.4).setPosition(NX, Y, NZ));
+  slab(NW, ND, 0.07, 0.03, 0x15141a, 0, 0, 0);                                    // back board
+  slab(NW - 0.05, ND - 0.05, 0.05, NH - 0.05, 0xf0e4c6, -0.005, 0.03, 0);        // cream page block
+  for (let i = 1; i < 3; i++) slab(NW - 0.046, ND - 0.046, 0.05, 0.006, 0xd2c29c, -0.005, 0.03 + i * 0.03, 0); // page lines
+  slab(NW, ND, 0.07, 0.035, 0x1d1c24, 0, NH - 0.035, 0);                           // front cover
+  items.box(0.05, NH, ND - 0.02, 0x0d0c11, -NW / 2 + 0.02, NH / 2, 0);              // spine
+  items.box(NW - 0.2, 0.004, ND - 0.14, 0x25242d, -0.04, NH + 0.002, 0);             // slightly lighter matte panel
+  items.box(0.04, NH + 0.012, ND + 0.014, 0x08080b, NW / 2 - 0.13, NH / 2, 0);        // elastic band, wraps cover
+  items.box(0.03, 0.014, 0.26, 0xd0402f, 0.12, 0.012, ND / 2 + 0.1);                // ribbon bookmark on the desk
+  items.box(0.022, 0.02, 0.03, 0xb8332c, 0.12, 0.03, ND / 2 - 0.02);                 // ribbon leaving the pages
+  items.setParent(null);
+  // Pen resting beside it on the desk.
+  items.setParent(new THREE.Matrix4().makeRotationY(0.3).setPosition(PX, Y, PZ));
+  items.cyl(0.032, 0.032, 0.5, 7, 0x2a3a5c, 0, 0.026, 0, 0, 0, Math.PI / 2);
+  items.cyl(0.028, 0.028, 0.025, 7, 0xe2b45c, 0.15, 0.026, 0, 0, 0, Math.PI / 2);   // gold ring
+  items.cyl(0.0, 0.022, 0.1, 7, 0xe2b45c, 0.3, 0.026, 0, 0, 0, -Math.PI / 2);       // nib
+  items.cyl(0.028, 0.028, 0.03, 7, 0xe2b45c, -0.25, 0.026, 0, 0, 0, Math.PI / 2);    // end cap
   items.setParent(null);
   parent.add(items.mesh(vc));
 
