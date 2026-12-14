@@ -15,7 +15,7 @@
 //     room.js       walls, window frame, beam, room light
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
-//     desk-items.js, chair.js, end-table.js, snake-plant.js
+//     desk-items.js, heater.js, chair.js, end-table.js, snake-plant.js
 //   camera.js       framing (the camera holds still)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
@@ -29,6 +29,7 @@ import { buildMist } from './outside/mist.js';
 import { buildTrain } from './outside/train.js';
 import { buildRoom } from './room/room.js';
 import { buildFloor } from './room/floor.js';
+import { buildHeater } from './room/heater.js';
 import { buildDesk } from './room/desk.js';
 import { buildBookshelf } from './room/bookshelf.js';
 import { buildPlants } from './room/plants.js';
@@ -79,6 +80,7 @@ export function start({ params, capture, reducedMotion }) {
   const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
   const room = buildRoom(kitFor('room'), part('room'));
   const desk = buildDesk(kitFor('desk'), part('desk'), room);
+  const heater = buildHeater(kitFor('heater'), part('heater'));
   const bookshelf = buildBookshelf(kitFor('bookshelf'), part('bookshelf'), room);
   const plants = buildPlants(kitFor('plants'), part('plants'));
   const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, requestFrame, now });
@@ -92,7 +94,7 @@ export function start({ params, capture, reducedMotion }) {
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
   buildFloor(kitFor('floor'), part('floor'), chair, table);
-  const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
+  const parts = [sky, mountains, lake, mist, train, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair];
 
   // Pixel size: the scene renders small and is scaled up without smoothing.
   let pixel = 2, W = 0, H = 0;
