@@ -1,0 +1,191 @@
+// Builds the scene from its components and runs it.
+//
+// Each component is a build function in its own file. It adds its meshes to a
+// parent group and returns an object that may have update(t, dt), which is
+// called every frame. Each gets its own seeded kit (see kit.js), so the scene
+// looks the same on every load.
+//
+//   outside/  the view through the window, built at full scale in one group
+//     sky.js        gradient, stars, moon, shooting star
+//     mountains.js  three ranges and their forests
+//     lake.js       lake, town lights, reflections
+//     mist.js       drifting mist
+//     train.js      the little train and its tunnels
+//   room/     the cabin interior
+//     room.js       walls, window frame, beam, room light
+//     floor.js      floorboards, rug and furniture shadows
+//     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
+//     desk-items.js, chair.js, end-table.js, snake-plant.js
+//   camera.js       framing (the camera holds still)
+import * as THREE from './three.js';
+import { setButton } from '../icons.js';
+import { kitFor } from './kit.js';
+import { OUTSIDE, DESK_Y, FLOOR_Y } from './layout.js';
+import { createCamera } from './camera.js';
+import { buildSky } from './outside/sky.js';
+import { buildMountains } from './outside/mountains.js';
+import { buildLake } from './outside/lake.js';
+import { buildMist } from './outside/mist.js';
+import { buildTrain } from './outside/train.js';
+import { buildRoom } from './room/room.js';
+import { buildFloor } from './room/floor.js';
+import { buildDesk } from './room/desk.js';
+import { buildBookshelf } from './room/bookshelf.js';
+import { buildPlants } from './room/plants.js';
+import { buildComputer } from './room/computer.js';
+import { buildLamp } from './room/lamp.js';
+import { buildDeskItems } from './room/desk-items.js';
+import { buildEndTable } from './room/end-table.js';
+import { buildSnakePlant } from './room/snake-plant.js';
+import { buildChair } from './room/chair.js';
+
+export function start({ params, capture, reducedMotion }) {
+  const stage = document.getElementById('stage');
+  const pauseBtn = document.getElementById('pause');
+  const levelBtn = document.getElementById('level');
+  const typingInput = document.getElementById('typing');
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  stage.appendChild(canvas);
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: capture });
+  } catch (e) { canvas.remove(); return; }
+  renderer.setPixelRatio(1);
+
+  const scene = new THREE.Scene();
+  const cam = createCamera(params);
+
+  // The view outside: modelled at full scale, then shrunk and set behind the window.
+  // It keeps some real depth, so the layers sit at believable distances.
+  const outside = new THREE.Group();
+  const os = cam.num('os', OUTSIDE.scale);
+  outside.scale.set(os, os, os * cam.num('od', OUTSIDE.depth));
+  outside.position.set(cam.num('ox', OUTSIDE.x), cam.num('oy', OUTSIDE.y), cam.num('oz', OUTSIDE.z));
+  scene.add(outside);
+
+  let clock = 0, running = !reducedMotion.matches;
+  const now = () => clock;
+
+  const sky = buildSky(kitFor('sky'), outside);
+  const mountains = buildMountains(kitFor('mountains'), outside);
+  const lake = buildLake(kitFor('lake'), outside);
+  const mist = buildMist(kitFor('mist'), outside);
+  const train = buildTrain(kitFor('train'), outside, mountains);
+  // Each room component builds into its own named group, so
+  // debugging tools can tell which component a mesh belongs to.
+  const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
+  const room = buildRoom(kitFor('room'), part('room'));
+  const desk = buildDesk(kitFor('desk'), part('desk'), room);
+  const bookshelf = buildBookshelf(kitFor('bookshelf'), part('bookshelf'), room);
+  const plants = buildPlants(kitFor('plants'), part('plants'));
+  const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, requestFrame, now });
+  const lamp = buildLamp(kitFor('lamp'), part('lamp'));
+  const deskItems = buildDeskItems(kitFor('deskitems'), part('deskitems'));
+  const chair = buildChair(kitFor('chair'), part('chair'));
+  const table = part('end-table');
+  table.position.set(5.92, DESK_Y - 0.72, 0.32);
+  buildEndTable(kitFor('end-table'), table, table.position.y - FLOOR_Y);
+  const snakePlant = part('snake-plant');
+  snakePlant.position.copy(table.position);
+  buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
+  buildFloor(kitFor('floor'), part('floor'), chair, table);
+  const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
+
+  // Pixel size: the scene renders small and is scaled up without smoothing.
+  let pixel = 2, W = 0, H = 0;
+  function resize() {
+    const cssW = stage.clientWidth, cssH = stage.clientHeight;
+    const portrait = cssW / cssH <= 0.8;
+    pixel = Math.max(2, Math.round(cssH / (portrait ? 420 : 440)));
+    if (capture) pixel = Number(params.get('pixel') || pixel);
+    W = Math.ceil(cssW / pixel); H = Math.ceil(cssH / pixel);
+    renderer.setSize(W, H, false);
+    canvas.style.width = W * pixel + 'px'; canvas.style.height = H * pixel + 'px';
+    cam.frame(W, H, portrait);
+    computer.place(cam.camera, W, H, pixel);
+    requestFrame();
+  }
+
+  function update(t, dt) {
+    for (const p of parts) p.update?.(t, dt);
+  }
+  function draw() {
+    computer.draw();
+    renderer.render(scene, cam.camera);
+  }
+
+  // While paused, typing still redraws single frames.
+  let pendingFrame = false, rafId = 0, lastStamp = 0;
+  function requestFrame() {
+    if (running || pendingFrame) return;
+    pendingFrame = true;
+    requestAnimationFrame(() => {
+      pendingFrame = false;
+      update(clock, 0.016);
+      draw();
+      if (computer.keysMoving()) setTimeout(requestFrame, 60);
+    });
+  }
+  function loop(stamp) {
+    const dt = Math.min(0.1, (stamp - lastStamp) / 1000 || 0);
+    lastStamp = stamp; clock += dt;
+    update(clock, dt);
+    draw();
+    rafId = running ? requestAnimationFrame(loop) : 0;
+  }
+  function setRunning(on) {
+    running = on;
+    if (on) setButton(pauseBtn, 'pause', 'Pause the animation');
+    else setButton(pauseBtn, 'play', 'Play the animation');
+    if (on && !rafId) { lastStamp = performance.now(); rafId = requestAnimationFrame(loop); }
+  }
+  let userPaused = false;
+  pauseBtn.addEventListener('click', () => { userPaused = running; setRunning(!running); });
+  reducedMotion.addEventListener('change', () => { if (!userPaused) setRunning(!reducedMotion.matches); });
+  addEventListener('resize', resize);
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); pauseBtn.hidden = true; levelBtn.hidden = true;
+  });
+
+  // Draw a first frame, then swap it in over the still.
+  try {
+    if (capture) { clock = Number(params.get('t') || 20); train.placeAt(Number(params.get('u') || 0.42)); }
+    resize();
+    update(clock, 0);
+    draw();
+  } catch (err) {
+    console.warn('Scene failed, keeping the still.', err);
+    canvas.remove(); computer.overlay.remove();
+    return;
+  }
+  // Memory and draw-call counts, for checking that new detail stays cheap.
+  function stats() {
+    const i = renderer.info;
+    return { drawCalls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
+      jsHeapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
+  }
+  if (params.has('debug')) { window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE }; }
+  canvas.classList.add('ready');
+  computer.overlay.classList.add('ready');
+
+  if (capture) {
+    // Export: the scene plus the screen text, at native pixel size.
+    window.exportStill = () => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.drawImage(canvas, 0, 0);
+      const r = computer.overlayRect();
+      g.drawImage(computer.overlay, r.x, r.y, r.w, r.h);
+      return c.toDataURL('image/png');
+    };
+    window.sceneReady = true;
+    window.sceneStats = stats;
+    return;
+  }
+  pauseBtn.hidden = false;
+  levelBtn.hidden = false;
+  setRunning(running);
+}
