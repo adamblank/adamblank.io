@@ -34,7 +34,7 @@ export function buildChair(kit, parent) {
   const knitMat = toon(0xffffff, { map: knit, side: THREE.DoubleSide, alphaTest: 0.5 });
 
   const chair = new THREE.Group();
-  chair.position.set(-4.1, 0.45, 1.6);
+  chair.position.set(-4.2, 0.45, 2.05);
   chair.rotation.y = 0.5;
   parent.add(chair);
 

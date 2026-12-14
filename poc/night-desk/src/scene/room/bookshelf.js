@@ -25,7 +25,7 @@ export function buildBookshelf(kit, parent, { wood }) {
   fr.build(frameMat, parent);
 
   // Items: vertex-coloured, lit by the toon ramp.
-  const it = collector();
+  let it = collector();
   const COL = [0x9a3430, 0x3a6e58, 0x34488a, 0xb8923e, 0x7a3a68, 0x4a7e90, 0xb4562e, 0x6a6a3c, 0xcdbd98, 0xa87444, 0x3c3c52, 0xc2573f];
   const BAND = [0xe6c970, 0xe9dcc0, 0xd2a050];
 
@@ -101,7 +101,11 @@ export function buildBookshelf(kit, parent, { wood }) {
   // Which small thing goes on which row.
   const plan = { 1: ['frame', 'mug'], 2: ['jar', 'candle'], 3: ['globe', 'plant'], 4: ['frame', 'candle'], 0: [] };
 
+  const itReal = it;
   rows.forEach((sy, r) => {
+    // The lowest board sits inside the desk top, so its books would poke up through the desk. Lay it out
+    // as before (keeps the random sequence, hence every other row) but throw its geometry away.
+    it = r === 0 ? collector() : itReal;
     const maxH = (r === rows.length - 1 ? TOP - 0.1 : rows[r + 1] - 0.15) - sy;
     let x = sx - HALF + 0.12;
     const end = sx + HALF - 0.1;
@@ -128,6 +132,7 @@ export function buildBookshelf(kit, parent, { wood }) {
       }
     }
   });
+  it = itReal;
   it.build(toon(0xffffff, { vertexColors: true }), parent);
 
   // Fireflies in the jar and candle flames: one instanced mesh of flat glow.
