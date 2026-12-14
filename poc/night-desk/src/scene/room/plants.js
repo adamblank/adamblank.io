@@ -89,7 +89,7 @@ export function buildPlants(kit, parent) {
   }
 
   // Desk pothos: a pot, a canopy of arching strands, and trailers that cross the desk and hang over the front.
-  const PX = 1.75, PZ = -0.2, EDGE = 0.95;
+  const PX = 1.75, PZ = -0.2, EDGE = 0.95, HANG_Z = 1.3;
   {
     const pot = collector();
     pot.cyl(0.36, 0.28, 0.5, 10, 0xd7bfae, PX, DESK_Y + 0.27, PZ)
@@ -122,11 +122,13 @@ export function buildPlants(kit, parent) {
     // leaves, one runs along the desk top.
     [[0.6, 0.12, 0], [1.2, -0.1, 1]].forEach(([dx, w, t]) => {
       const x = PX + dx;
-      strand([[PX + 0.15, DESK_Y + 0.62, PZ + 0.1], [PX + 0.35 + dx * 0.3, DESK_Y + 0.62, PZ + 0.25], [x, DESK_Y + 0.1, PZ + 0.7],
-        [x + w * 0.2, DESK_Y + 0.05, EDGE - 0.15], [x + w * 0.3, DESK_Y - 0.2, EDGE + 0.1], [x + w * 0.4, DESK_Y - 1.0 - t * 0.2, EDGE + 0.12],
-        [x + w * 0.2, DESK_Y - 1.9 - t * 0.35, EDGE + 0.12]], 0.36, { scale: 1.05, taper: 0.55, amp: 0.035, skip: 2, bright: 1.2 });
+      // Leaves hang about 0.2 below their stem, so the stem rides that high over the desk top,
+      // rolls over the front edge, and drops well in front of the drawer pulls (z ≈ 1.02).
+      strand([[PX + 0.15, DESK_Y + 0.62, PZ + 0.1], [PX + 0.35 + dx * 0.3, DESK_Y + 0.62, PZ + 0.25], [x, DESK_Y + 0.26, PZ + 0.7],
+        [x + w * 0.2, DESK_Y + 0.22, EDGE - 0.1], [x + w * 0.3, DESK_Y + 0.1, EDGE + 0.2], [x + w * 0.4, DESK_Y - 1.0 - t * 0.2, HANG_Z],
+        [x + w * 0.2, DESK_Y - 1.9 - t * 0.35, HANG_Z]], 0.36, { scale: 1.05, taper: 0.55, amp: 0.035, skip: 2, bright: 1.2 });
     });
-    strand([[PX + 0.2, DESK_Y + 0.62, PZ + 0.05], [PX + 0.6, DESK_Y + 0.5, PZ + 0.1], [PX + 1.0, DESK_Y + 0.12, PZ + 0.25], [PX + 1.35, DESK_Y + 0.04, PZ + 0.35]],
+    strand([[PX + 0.2, DESK_Y + 0.62, PZ + 0.05], [PX + 0.6, DESK_Y + 0.5, PZ + 0.1], [PX + 1.0, DESK_Y + 0.28, PZ + 0.25], [PX + 1.35, DESK_Y + 0.22, PZ + 0.35]],
       0.34, { scale: 0.95, taper: 0.55, amp: 0.03, skip: 2, bright: 1.2 });
   }
 
