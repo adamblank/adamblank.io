@@ -70,14 +70,17 @@ export function start({ params, capture, reducedMotion }) {
   const lake = buildLake(kitFor('lake'), outside);
   const mist = buildMist(kitFor('mist'), outside);
   const train = buildTrain(kitFor('train'), outside, mountains);
-  const room = buildRoom(kitFor('room'), scene);
-  const desk = buildDesk(kitFor('desk'), scene, room);
-  const bookshelf = buildBookshelf(kitFor('bookshelf'), scene, room);
-  const plants = buildPlants(kitFor('plants'), scene);
-  const computer = buildComputer(kitFor('computer'), scene, { stage, typingInput, requestFrame, now });
-  const lamp = buildLamp(kitFor('lamp'), scene);
-  const deskItems = buildDeskItems(kitFor('deskitems'), scene);
-  const chair = buildChair(kitFor('chair'), scene);
+  // Each room component builds into its own named group (all at the origin), so
+  // debugging tools can tell which component a mesh belongs to.
+  const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
+  const room = buildRoom(kitFor('room'), part('room'));
+  const desk = buildDesk(kitFor('desk'), part('desk'), room);
+  const bookshelf = buildBookshelf(kitFor('bookshelf'), part('bookshelf'), room);
+  const plants = buildPlants(kitFor('plants'), part('plants'));
+  const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, requestFrame, now });
+  const lamp = buildLamp(kitFor('lamp'), part('lamp'));
+  const deskItems = buildDeskItems(kitFor('deskitems'), part('deskitems'));
+  const chair = buildChair(kitFor('chair'), part('chair'));
   const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
 
   // Pixel size: the scene renders small and is scaled up without smoothing.
@@ -153,7 +156,7 @@ export function start({ params, capture, reducedMotion }) {
     return { drawCalls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
       jsHeapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
   }
-  if (params.has('debug')) window.sceneStats = stats;
+  if (params.has('debug')) { window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE }; }
   canvas.classList.add('ready');
   computer.overlay.classList.add('ready');
 
