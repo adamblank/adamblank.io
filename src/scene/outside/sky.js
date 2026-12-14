@@ -1,6 +1,8 @@
 // The night sky: a dithered gradient with a warm glow along the horizon, wispy
 // clouds low down, single-pixel stars, a few four-point sparkle stars, a
 // crescent moon with a faint halo, the odd shooting star and a satellite.
+// On request: a shooting star now (shoot) and a pass of the space station
+// (iss), a steady bright point with a blinking strobe.
 import { TPU, hex, mix, dstep, canvasLayer, layerTexture } from './paint.js';
 
 const v3 = n => { const [r, g, b] = hex(n); return `vec3(${(r / 255).toFixed(3)}, ${(g / 255).toFixed(3)}, ${(b / 255).toFixed(3)})`; };
@@ -147,7 +149,7 @@ export function buildSky(kit, parent) {
   }
 
   // ---- Shooting star: a short streak with a fading tail, now and then.
-  const shooting = { t: -1, next: 9 };
+  const shooting = { t: -1, next: 9, fast: false };
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 5, 2, 0], 3));
   sg.setAttribute('color', new THREE.Float32BufferAttribute([1, 0.97, 0.88, 0.3, 0.25, 0.5], 3));
@@ -163,14 +165,69 @@ export function buildSky(kit, parent) {
   parent.add(sat);
   const satState = { t: -1, next: 25, dur: 50, y0: 0, y1: 0 };
 
+  // ---- The space station: a bright steady point (a pixel with faint arms)
+  // and a strobe trailing it that double-blinks. It rises in the west, arcs
+  // across and reddens as it slips into the Earth's shadow.
+  const issG = new THREE.BufferGeometry();
+  issG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  const issU = { bright: { value: 0 }, strobe: { value: 0 }, tint: { value: new THREE.Vector3(1, 0.97, 0.9) } };
+  const issPoint = new THREE.Points(issG, new THREE.ShaderMaterial({
+    uniforms: issU, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: `void main(){ gl_PointSize = 8.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float bright, strobe; uniform vec3 tint;
+      void main(){ vec2 p = abs(floor(gl_PointCoord * 8.0) - 3.5); float a = max(p.x, p.y), m = min(p.x, p.y);
+        vec2 q = floor(gl_PointCoord * 8.0) - 3.5;
+        vec3 c = vec3(0.0);
+        if (a == 0.5) c = tint * bright;                                   // a 2x2 core
+        else if (a == 1.5 && m == 0.5) c = tint * bright * 0.3;            // soft edge
+        else if (q.x == -2.5 && q.y == 1.5) c = vec3(1.0, 0.3, 0.26) * strobe;
+        if (max(c.r, max(c.g, c.b)) <= 0.0) discard;
+        gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  issPoint.visible = false;
+  issPoint.frustumCulled = false;
+  parent.add(issPoint);
+  const iss = { t: -1, dur: 11 };
+  // Low enough to cross the short landscape sky, over the name in the right pane.
+  const ISS_PATH = { x0: -46, x1: 68, y0: 23, y1: 26, arc: 9 };
+  function startISS() {
+    if (iss.t >= 0) return 'busy';
+    iss.t = 0; issPoint.visible = true;
+    // The satellite gives way.
+    if (satState.t >= 0) { satState.t = -1; sat.visible = false; }
+    satState.next = Math.max(satState.next, 30);
+    return 'passing';
+  }
+  function updateISS(dt) {
+    if (iss.t < 0) return;
+    iss.t += dt;
+    const k = iss.t / iss.dur;
+    if (k >= 1) { iss.t = -1; issPoint.visible = false; return; }
+    const { x0, x1, y0, y1, arc } = ISS_PATH;
+    issPoint.position.set(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + arc * Math.sin(k * Math.PI), -122.4);
+    // Brightens as it rises; the last stretch reddens and fades.
+    const rise = Math.min(1, k / 0.12), set = Math.max(0, (k - 0.78) / 0.22);
+    issU.bright.value = rise * (1 - set * set);
+    issU.tint.value.set(1, 0.97 - 0.45 * set, 0.9 - 0.75 * set);
+    const ph = iss.t % 1.3;
+    issU.strobe.value = (ph < 0.06 || (ph > 0.16 && ph < 0.22)) ? Math.min(1, rise * 1.5) * (1 - set) : 0;
+  }
+
+  function startShooting(fast) {
+    shooting.t = 0; shooting.fast = fast; streak.visible = true;
+    streak.position.set(fast ? rr(-5, 40) : rr(-30, 60), fast ? rr(31, 37) : rr(32, 50), -121);
+  }
+  function shoot() {
+    if (shooting.t >= 0) return false;
+    startShooting(true);
+    return true;
+  }
+
   function update(t, dt) {
     starUniforms.time.value = t;
     clouds.position.x = -27 + Math.sin(t * 0.01) * 0.6;   // a barely-there drift
     shooting.next -= dt;
-    if (shooting.next < 0 && shooting.t < 0) {
-      shooting.t = 0; streak.visible = true;
-      streak.position.set(rr(-30, 60), rr(32, 50), -121);
-    }
+    if (shooting.next < 0 && shooting.t < 0) startShooting(false);
     if (shooting.t >= 0) {
       shooting.t += dt;
       const k = shooting.t / 0.8;
@@ -179,7 +236,7 @@ export function buildSky(kit, parent) {
       if (k >= 1) { shooting.t = -1; shooting.next = rr(14, 40); streak.visible = false; }
     }
     satState.next -= dt;
-    if (satState.next < 0 && satState.t < 0) { satState.t = 0; satState.y0 = rr(38, 52); satState.y1 = satState.y0 + rr(-8, 4); sat.visible = true; }
+    if (satState.next < 0 && satState.t < 0 && iss.t < 0) { satState.t = 0; satState.y0 = rr(38, 52); satState.y1 = satState.y0 + rr(-8, 4); sat.visible = true; }
     if (satState.t >= 0) {
       satState.t += dt;
       const k = satState.t / satState.dur;
@@ -187,8 +244,13 @@ export function buildSky(kit, parent) {
       sat.material.opacity = 1;
       if (k >= 1) { satState.t = -1; satState.next = rr(60, 140); sat.visible = false; }
     }
+    updateISS(dt);
   }
-  return { update };
+  return {
+    update, shoot, iss: startISS,
+    // True while an on-demand sight is in the sky.
+    busy: () => iss.t >= 0 || shooting.t >= 0,
+  };
 }
 
 // A soft glow quad (unit size), its falloff in a few dithered steps. Additive.
