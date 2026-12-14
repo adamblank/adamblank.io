@@ -9,28 +9,44 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export function buildPlants(kit, parent) {
   const { THREE, rand, rr, pick, toon } = kit;
 
-  // One leaf: two half hearts with a flat lighter and darker tone, meeting at the midrib.
+  // One leaf: a pothos heart with a drawn-out pointed tip and a notched base, two half
+  // hearts (lit and shaded) meeting at the midrib. Local +y is the stem end, -y the tip.
   function half(sign, tone) {
     const s = new THREE.Shape();
-    s.moveTo(0, -0.19);
-    s.bezierCurveTo(sign * 0.22, -0.06, sign * 0.2, 0.12, sign * 0.07, 0.13);
-    s.bezierCurveTo(sign * 0.03, 0.13, 0, 0.1, 0, 0.07);
-    s.lineTo(0, -0.19);
-    const g = new THREE.ShapeGeometry(s, 3);
+    s.moveTo(0, -0.26);
+    s.bezierCurveTo(sign * 0.07, -0.15, sign * 0.2, -0.09, sign * 0.2, 0.02);
+    s.bezierCurveTo(sign * 0.2, 0.11, sign * 0.1, 0.15, sign * 0.05, 0.11);
+    s.lineTo(0, 0.06);
+    s.lineTo(0, -0.26);
+    const g = new THREE.ShapeGeometry(s, 4);
     const n = g.attributes.position.count, col = new Float32Array(n * 3).fill(tone);
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const uv = g.attributes.uv, pos = g.attributes.position;
+    for (let i = 0; i < n; i++) uv.setXY(i, (pos.getX(i) + 0.2) / 0.4, (pos.getY(i) + 0.26) / 0.42);
     return g;
   }
-  const leafGeo = mergeGeometries([half(-1, 1), half(1, 0.62)]);
-  leafGeo.deleteAttribute('uv');
-  const leafMat = toon(0xffffff, { side: THREE.DoubleSide, vertexColors: true });
+  const leafGeo = mergeGeometries([half(-1, 1), half(1, 0.66)]);
 
-  const GREENS = [0x78a83c, 0x8cbc48, 0x62963a, 0x9ac650, 0x6fa040];
+  // Tiny variegation texture: green ground, cream-yellow streaks fanning off the midrib.
+  const tc = document.createElement('canvas'); tc.width = tc.height = 32;
+  {
+    const g = tc.getContext('2d');
+    g.fillStyle = '#8fb860'; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#f2ec9c';
+    for (let i = 0; i < 4; i++) g.fillRect((rr(3, 22)) | 0, (rr(3, 24)) | 0, rr(4, 8) | 0, rr(3, 6) | 0);
+    g.fillStyle = '#5f9040'; g.fillRect(0, 0, 32, 4); g.fillRect(0, 28, 32, 4);
+  }
+  const leafTex = new THREE.CanvasTexture(tc);
+  leafTex.magFilter = THREE.NearestFilter; leafTex.minFilter = THREE.NearestFilter;
+  if (THREE.SRGBColorSpace) leafTex.colorSpace = THREE.SRGBColorSpace;
+  const leafMat = toon(0xffffff, { side: THREE.DoubleSide, vertexColors: true, map: leafTex });
+
+  const GREENS = [0x9cc04c, 0xb2d05a, 0x86b044, 0xc2dc68, 0x92b84a];
   const leaves = [];   // { strand, i, side, rot, s, z }
   const strands = [];  // { n, base: Float32Array(n*3), phase, amp }
 
   // A strand follows a curve through the waypoints, with a leaf at each step.
-  function strand(way, step, { scale = 1, amp = 0.05, skip = 0 } = {}) {
+  function strand(way, step, { scale = 1, amp = 0.05, skip = 0, taper = 0.3, tip = null } = {}) {
     const curve = new THREE.CatmullRomCurve3(way.map(p => new THREE.Vector3(...p)));
     const n = Math.max(3, Math.round(curve.getLength() / step));
     const pts = curve.getSpacedPoints(n);
@@ -42,8 +58,10 @@ export function buildPlants(kit, parent) {
       const side = i % 2 ? 1 : -1;
       // Leaves hang tip-down, following the strand and sagging with gravity.
       let dx = (b.x - a.x) * 2 + side * 0.5, dy = (b.y - a.y) * 2 - 0.9;
-      leaves.push({ si, i, side, rot: Math.atan2(dx, -dy) + rr(-0.35, 0.35), s: scale * rr(0.85, 1.2) * (0.7 + 0.3 * (1 - i / (n + 1))), z: rr(-0.12, 0.14) });
+      leaves.push({ si, i, side, rot: Math.atan2(dx, -dy) + rr(-0.35, 0.35), s: scale * rr(0.85, 1.2) * ((1 - taper) + taper * (1 - i / (n + 1))), z: rr(-0.12, 0.14) });
     }
+    // A big leaf on the end of a short stem: its notch sits on the stem tip.
+    if (tip) leaves.push({ si, i: n, side: 0, rot: tip.rot, s: tip.s, z: rr(-0.1, 0.12), ox: Math.sin(tip.rot) * 0.07 * tip.s, oy: -Math.cos(tip.rot) * 0.07 * tip.s });
   }
 
   // Ivy: strands hanging from the beam, a fuller cascade to the right.
@@ -71,17 +89,27 @@ export function buildPlants(kit, parent) {
     pot.cyl(0.36, 0.28, 0.5, 10, 0xd7bfae, PX, DESK_Y + 0.27, PZ)
        .cyl(0.4, 0.37, 0.1, 10, 0xe8d2c0, PX, DESK_Y + 0.5, PZ)
        .cyl(0.32, 0.32, 0.03, 10, 0x3a2412, PX, DESK_Y + 0.55, PZ)
+       .cyl(0.18, 0.26, 0.05, 8, 0x4e3220, PX, DESK_Y + 0.58, PZ)   // soil mound
        .cyl(0.44, 0.44, 0.05, 12, 0xa8703c, PX, DESK_Y + 0.025, PZ)   // wooden saucer
        .box(0.14, 0.14, 0.02, 0xa88a96, PX - 0.12, DESK_Y + 0.28, PZ + 0.35);   // a painted patch
     pot.build(toon(0xffffff, { vertexColors: true }), parent);
 
-    for (let b = 0; b < 10; b++) {
-      const a = (b / 10) * Math.PI * 2 + rr(-0.2, 0.2), ca = Math.cos(a), sa = Math.sin(a), R = rr(0.45, 0.8);
+    // Fountain of short stems from the soil, each carrying one big leaf angled outwards.
+    for (let b = 0; b < 9; b++) {
+      const a = (b / 9) * Math.PI * 2 + rr(-0.25, 0.25), ca = Math.cos(a), sa = Math.sin(a), h = rr(0.25, 0.5);
+      const r = rr(0.12, 0.3);
+      const way = [[PX + ca * 0.06, DESK_Y + 0.58, PZ + sa * 0.06], [PX + ca * r, DESK_Y + 0.58 + h, PZ + sa * r * 0.6]];
+      const ang = Math.atan2(ca * 1.0 + rr(-0.2, 0.2), -(rr(-0.15, 0.35)));
+      strand(way, 5, { amp: 0.03, skip: 99, tip: { rot: ang, s: rr(0.95, 1.25) } });
+    }
+    // Arching vines with alternating leaves that shrink towards the tips.
+    for (let b = 0; b < 5; b++) {
+      const a = (b / 5) * Math.PI * 2 + rr(-0.3, 0.3), ca = Math.cos(a), sa = Math.sin(a), R = rr(0.5, 0.8);
       const way = [[PX + ca * 0.1, DESK_Y + 0.58, PZ + sa * 0.1],
-        [PX + ca * 0.25, DESK_Y + rr(0.75, 1.0), PZ + sa * 0.18],
-        [PX + ca * R * 0.7, DESK_Y + rr(0.7, 0.95), PZ + sa * R * 0.4],
-        [PX + ca * R, DESK_Y + rr(0.3, 0.6), PZ + sa * R * 0.5 + 0.1]];
-      strand(way, 0.18, { scale: 1.0, amp: 0.045, skip: 1 });
+        [PX + ca * 0.25, DESK_Y + rr(0.7, 0.9), PZ + sa * 0.18],
+        [PX + ca * R * 0.75, DESK_Y + rr(0.6, 0.85), PZ + sa * R * 0.4],
+        [PX + ca * R, DESK_Y + rr(0.3, 0.5), PZ + sa * R * 0.5 + 0.1]];
+      strand(way, 0.2, { scale: 0.95, taper: 0.5, amp: 0.045, skip: 1 });
     }
     // Trailers heading for the front edge, and one off the right-hand side.
     const trails = [[0.35, 0.1], [0.7, 0.4], [1.1, -0.1], [1.45, 0.25]];
@@ -89,7 +117,7 @@ export function buildPlants(kit, parent) {
       const x = PX + dx;
       strand([[PX + 0.15, DESK_Y + 0.62, PZ + 0.1], [PX + 0.35 + dx * 0.3, DESK_Y + 0.7, PZ + 0.2], [x, DESK_Y + 0.12, PZ + 0.7],
         [x + w * 0.2, DESK_Y + 0.05, EDGE - 0.15], [x + w * 0.3, DESK_Y - 0.2, EDGE + 0.1], [x + w * 0.4, DESK_Y - 1.0 - t * 0.2, EDGE + 0.12],
-        [x + w * 0.2, DESK_Y - 1.9 - t * 0.35, EDGE + 0.12]], 0.2, { scale: 1.0, amp: 0.035, skip: 2 });
+        [x + w * 0.2, DESK_Y - 1.9 - t * 0.35, EDGE + 0.12]], 0.2, { scale: 1.0, taper: 0.5, amp: 0.035, skip: 2 });
     });
   }
 
@@ -132,7 +160,7 @@ export function buildPlants(kit, parent) {
     leaves.forEach((l, n) => {
       const s = strands[l.si], b = l.i * 3, f = l.i / (s.n - 1);
       const dx = Math.sin(t * 0.9 + s.phase + l.i * 0.3) * s.amp * f + Math.sin(t * 0.35 + s.phase) * s.amp * 0.5 * f;
-      o.position.set(s.base[b] + dx + l.side * 0.09, s.base[b + 1] - 0.03, s.base[b + 2] + l.z);
+      o.position.set(s.base[b] + dx + (l.ox !== undefined ? l.ox : l.side * 0.09), s.base[b + 1] + (l.oy !== undefined ? l.oy : -0.03), s.base[b + 2] + l.z);
       o.rotation.set(0, 0, l.rot + dx * 2.2 * l.side);
       o.scale.setScalar(l.s);
       o.updateMatrix(); mesh.setMatrixAt(n, o.matrix);
