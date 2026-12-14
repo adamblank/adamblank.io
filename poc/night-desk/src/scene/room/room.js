@@ -4,7 +4,7 @@
 import { WIN, FLOOR_Y } from '../layout.js';
 
 export function buildRoom(kit, parent) {
-  const { THREE, rand, rr, canvasTex, planks, texMat, toon, flat, box, rod } = kit;
+  const { THREE, rand, rr, canvasTex, planks, texMat, toon, flat, box } = kit;
 
   // A log wall: four horizontal logs per tile, each lit on top, dark at the
   // joint, with grain streaks, the odd knot and a few end-cracks.
@@ -51,26 +51,30 @@ export function buildRoom(kit, parent) {
   // Window frame: thick, warm and deep, with trim boards on the room side.
   const frame = texMat(wood.light, 1, 5, 0xf0b080);
   const trim = texMat(wood.light, 1, 5, 0xffc890);
-  const midY = (WIN.y0 + WIN.y1) / 2, H = WIN.y1 - WIN.y0;
-  box(parent, 0.5, H + 0.6, 0.9, frame, WIN.x0 - 0.05, midY, WIN.z);          // left jamb
-  box(parent, 0.3, H + 0.6, 0.1, trim, WIN.x0 - 0.45, midY, WIN.z + 0.5);   // left trim board
-  box(parent, 0.26, H, 0.8, frame, WIN.mullionX, midY, WIN.z);                // mullion
-  box(parent, 0.36, H, 0.1, trim, WIN.mullionX, midY, WIN.z + 0.45);          // mullion batten
-  box(parent, 60, 0.5, 0.9, frame, 27.6, WIN.y1, WIN.z);                      // head
-  // Sill with a front lip, apron and a cool moonlit top.
-  const sillTop = toon(0xf0b080, { emissive: 0x16143a, map: frame.map });
-  box(parent, 60, 0.14, 0.8, sillTop, 27.6, WIN.y0 + 0.03, WIN.z - 0.2);
-  box(parent, 60, 0.1, 0.12, trim, 27.6, WIN.y0 - 0.05, WIN.z + 0.2);
-  box(parent, 60, 0.34, 0.12, trim, 27.6, WIN.y0 - 0.24, WIN.z + 0.12);
-  // Pale moonlight catching the inside edges of the frame.
-  const moonEdge = flat(0x8a88d0);
-  box(parent, 0.04, H, 0.04, moonEdge, WIN.x0 + 0.22, midY, WIN.z + 0.44);
-  box(parent, 0.04, H, 0.04, moonEdge, WIN.mullionX - 0.18, midY, WIN.z + 0.4);
-  box(parent, 0.04, H, 0.04, moonEdge, WIN.mullionX + 0.18, midY, WIN.z + 0.4);
-  box(parent, 60, 0.04, 0.12, flat(0x696299), 27.6, WIN.y0 + 0.11, WIN.z - 0.25);
+  // The jamb and centre post rest directly on the sill.
+  const sillY = WIN.y0 + 0.12, headY = WIN.y1 - 0.25;
+  const H = headY - sillY, midY = sillY + H / 2;
+  box(parent, 0.5, H, 0.9, frame, WIN.x0 - 0.05, midY, WIN.z);
+  box(parent, 0.3, H, 0.1, trim, WIN.x0 - 0.45, midY, WIN.z + 0.5);
+  box(parent, 0.26, H, 0.8, frame, WIN.mullionX, midY, WIN.z);
+  box(parent, 0.36, H, 0.1, trim, WIN.mullionX, midY, WIN.z + 0.45);
 
-  // Chair rail under the window, running on to the left behind the desk.
-  box(parent, 45, 0.1, 0.16, trim, WIN.x0 + 22.5, WIN.y0 - 0.6, WIN.z + 0.1);
+  // Horizontal grain follows the head, projecting sill and recessed apron.
+  const width = WIN.x1 - WIN.x0 + 0.6, centre = WIN.x1 - width / 2;
+  // Short grain marks keep the ledge a single board, without plank seams.
+  const grain = canvasTex(64, 16, (g, w, h) => {
+    g.fillStyle = '#945534'; g.fillRect(0, 0, w, h);
+    for (const [x, y, length] of [[4, 2, 15], [32, 3, 8], [44, 6, 18], [8, 9, 7], [19, 10, 20], [37, 13, 11]]) {
+      g.fillStyle = y % 2 ? '#a46241' : '#844a30';
+      g.fillRect(x, y, length, 1);
+    }
+  });
+  const sill = texMat(grain, width / 2, 1, 0xffe4c6);
+  sill.emissive.setHex(0x100d20);
+  const apron = toon(0x693824);
+  box(parent, width, 0.5, 0.9, sill, centre, WIN.y1, WIN.z);
+  box(parent, width, 0.17, 1.12, sill, centre, sillY - 0.085, WIN.z + 0.05);
+  box(parent, width, 0.31, 0.24, apron, centre, sillY - 0.325, WIN.z + 0.12);
 
   // Roof beams across the top left: a main beam, two rafters coming forward
   // and a diagonal brace down to the window jamb.
@@ -78,13 +82,13 @@ export function buildRoom(kit, parent) {
   const beamMatH = texMat(wood.light, 8, 1, 0xe0a070);
   const beam = box(parent, 8.6, 0.6, 0.7, beamMatH, -6.7, 6.15, 0.1);          // main beam
   beam.rotation.set(0, 0, 0);
-  const brace = box(parent, 0.4, 3.9, 0.5, beamMat, -3.55, 6.65, -0.1);        // diagonal brace
+  const brace = box(parent, 0.4, 3.9, 0.5, beamMat, -4.02, 6.65, -0.1);        // diagonal brace
   brace.rotation.z = -0.78;
   box(parent, 0.5, 0.5, 0.5, beamMat, -9.0, 4.6, -0.5);                          // post stub on the far left
   box(parent, 8.6, 0.06, 0.72, flat(0xa87040), -6.7, 5.86, 0.1);                 // lit lower edge
 
-  // Floor.
-  box(parent, 40, 0.2, 12, texMat(wood.desk, 14, 4, 0x7a5236), 4, FLOOR_Y - 0.1, 4.5);
+  // Skirting board at the foot of the wall.
+  box(parent, 40, 0.27, 0.1, apron, 4, FLOOR_Y + 0.135, WIN.z + 0.05);
 
   // Room light: warm sky-fill from the lamp-lit ceiling, a cool moon rim from the window.
   parent.add(new THREE.HemisphereLight(0xb2a1d0, 0x502438, 1.38));

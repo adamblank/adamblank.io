@@ -1,5 +1,6 @@
 // The wooden chair in the front-left corner, seen from behind, with a
 // fair-isle knit blanket (crimson and cream, fringed) draped over its back.
+import { FLOOR_Y } from '../layout.js';
 import { collector } from './merge.js';
 
 export function buildChair(kit, parent) {
@@ -41,16 +42,17 @@ export function buildChair(kit, parent) {
   // Chair frame, local x across, z toward the viewer. Back posts at z 0, seat reaches forward.
   const W = toon(0xffffff, { vertexColors: true });
   const f = collector();
-  const wood = 0xa8683a, hi = 0xc88650, dk = 0x7a4626, SEAT = -1.5, PX = 0.72;
+  const wood = 0xa8683a, hi = 0xc88650, dk = 0x7a4626, SEAT = -1.72, PX = 0.72;
+  const foot = FLOOR_Y - chair.position.y, leg = SEAT - foot;
   for (const dx of [-PX, PX]) {
     f.box(0.16, 3.3, 0.16, wood, dx, SEAT + 1.3, 0);                       // back posts
     f.cyl(0.1, 0.1, 0.1, 8, hi, dx, 1.2, 0);                               // turned collar
     f.sphere(0.11, 8, 6, hi, dx, 1.34, 0);                                 // rounded finial
-    f.box(0.15, 1.1, 0.15, dk, dx, SEAT - 0.55, 0);                        // back legs
-    f.box(0.15, 1.1, 0.15, dk, dx, SEAT - 0.55, 0.95);                     // front legs
-    f.box(0.1, 0.1, 0.95, dk, dx, SEAT - 0.85, 0.47);                      // side stretchers
+    f.box(0.15, leg, 0.15, dk, dx, foot + leg / 2, 0);                        // back legs
+    f.box(0.15, leg, 0.15, dk, dx, foot + leg / 2, 0.95);                     // front legs
+    f.box(0.1, 0.1, 0.95, dk, dx, foot + 0.53, 0.47);                      // side stretchers
   }
-  f.box(2 * PX, 0.1, 0.1, dk, 0, SEAT - 0.85, 0.95);                       // front stretcher
+  f.box(2 * PX, 0.1, 0.1, dk, 0, foot + 0.53, 0.95);                       // front stretcher
   const arch = x => 0.78 + 0.07 * (1 - (x / PX) ** 2);                      // gently curved crest rail
   for (let k = 0; k < 8; k++) {
     const x0 = -PX + (k / 8) * 2 * PX, x1 = x0 + 0.18, xm = (x0 + x1) / 2;
@@ -60,6 +62,7 @@ export function buildChair(kit, parent) {
   for (const dx of [-0.5, -0.25, 0, 0.25, 0.5]) f.box(0.09, 0.8, 0.08, dk, dx, 0.2, 0);   // spindles
   f.box(1.7, 0.2, 1.15, wood, 0, SEAT, 0.5);                               // seat
   f.box(1.74, 0.05, 1.19, hi, 0, SEAT + 0.1, 0.5);                         // seat top lip
+  f.box(1.5, 0.14, 1, dk, 0, SEAT - 0.15, 0.48);                         // seat apron
   f.build(W, chair);
 
   // The blanket: a two-layer shell over the top rail (back short, front long), clear of the wood.
@@ -97,5 +100,9 @@ export function buildChair(kit, parent) {
   bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   bg.setIndex(ind); bg.computeVertexNormals();
   chair.add(new THREE.Mesh(bg, knitMat));
-  return {};
+  const feet = [];
+  for (const x of [-PX, PX]) for (const z of [0, 0.95]) {
+    feet.push(chair.localToWorld(new THREE.Vector3(x, foot, z)));
+  }
+  return { feet };
 }

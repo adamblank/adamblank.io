@@ -12,7 +12,8 @@
 //     mist.js       drifting mist
 //     train.js      the little train and its tunnels
 //   room/     the cabin interior
-//     room.js       walls, window frame, beam, floor, room light
+//     room.js       walls, window frame, beam, room light
+//     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, chair.js, end-table.js, snake-plant.js
 //   camera.js       framing (the camera holds still)
@@ -27,6 +28,7 @@ import { buildLake } from './outside/lake.js';
 import { buildMist } from './outside/mist.js';
 import { buildTrain } from './outside/train.js';
 import { buildRoom } from './room/room.js';
+import { buildFloor } from './room/floor.js';
 import { buildDesk } from './room/desk.js';
 import { buildBookshelf } from './room/bookshelf.js';
 import { buildPlants } from './room/plants.js';
@@ -89,13 +91,14 @@ export function start({ params, capture, reducedMotion }) {
   const snakePlant = part('snake-plant');
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
+  buildFloor(kitFor('floor'), part('floor'), chair, table);
   const parts = [sky, mountains, lake, mist, train, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
 
   // Pixel size: the scene renders small and is scaled up without smoothing.
   let pixel = 2, W = 0, H = 0;
   function resize() {
     const cssW = stage.clientWidth, cssH = stage.clientHeight;
-    const portrait = cssW / cssH < 0.8;
+    const portrait = cssW / cssH <= 0.8;
     pixel = Math.max(2, Math.round(cssH / (portrait ? 420 : 440)));
     if (capture) pixel = Number(params.get('pixel') || pixel);
     W = Math.ceil(cssW / pixel); H = Math.ceil(cssH / pixel);

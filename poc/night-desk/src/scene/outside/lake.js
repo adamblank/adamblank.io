@@ -205,7 +205,11 @@ export function buildLake(kit, parent) {
   });
   // Bake the placement into the vertices so the shader sees the same x/z
   // coordinates as the lights, including the lake's horizontal offset.
-  const surface = new THREE.PlaneGeometry(140, 65).rotateX(-Math.PI / 2).translate(6, LAKE_Y, -46.5);
+  // Stop just behind the foreground pines at z = -20. Extending the water
+  // closer to the camera cuts a straight stripe across their trunks.
+  const farZ = -79, nearZ = -20.05;
+  const surface = new THREE.PlaneGeometry(140, nearZ - farZ)
+    .rotateX(-Math.PI / 2).translate(6, LAKE_Y, (farZ + nearZ) / 2);
   parent.add(new THREE.Mesh(surface, lakeMat));
 
   function update(t) {

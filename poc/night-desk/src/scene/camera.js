@@ -23,7 +23,9 @@ export function createCamera(params) {
       view.target.set(num('tx', -1.2 + shift), num('ty', 2.9), num('tz', 0));
     } else {
       view.viewH = num('vh', 6.85) * Math.max(1, 1.6 / aspect);
-      view.target.set(num('tx', 0.9), num('ty', 2.34), num('tz', 0));
+      // Show the floor under the furniture as the desktop view grows taller.
+      const drop = 0.46 * (1 - THREE.MathUtils.smoothstep(aspect, 0.8, 1.12));
+      view.target.set(num('tx', 0.9), num('ty', 2.34 - drop), num('tz', 0));
     }
     const yaw = THREE.MathUtils.degToRad(view.yaw);
     const pitch = Math.atan(view.pitch);
