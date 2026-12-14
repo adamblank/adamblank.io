@@ -89,7 +89,7 @@ export function buildRoom(kit, parent) {
 
   // Dust motes drifting in the lamplight: one Points draw call, a few dozen specks.
   const N = 36, mp = new Float32Array(N * 3), seed = [];
-  for (let i = 0; i < N; i++) seed.push([rr(-1.4, 2.0), rr(0.3, 3.2), rr(-0.4, 1.0), rand() * 6.28, rr(0.03, 0.09)]);
+  for (let i = 0; i < N; i++) seed.push([rr(-1.4, 1.6), rr(0.3, 2.2), rr(-0.4, 1.0), rand() * 6.28, rr(0.03, 0.09)]);
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.BufferAttribute(mp, 3).setUsage(THREE.DynamicDrawUsage));
   const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xffd9a0, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.6, depthWrite: false }));
@@ -98,7 +98,7 @@ export function buildRoom(kit, parent) {
   function update(t) {
     for (let i = 0; i < N; i++) {
       const [x, y, z, ph, v] = seed[i], rise = (t * v + ph) % 2.6;
-      mp[i * 3] = x + Math.sin(t * 0.3 + ph) * 0.25; mp[i * 3 + 1] = 0.3 + ((y + rise) % 3.0); mp[i * 3 + 2] = z + Math.cos(t * 0.25 + ph) * 0.2;
+      mp[i * 3] = x + Math.sin(t * 0.3 + ph) * 0.25; mp[i * 3 + 1] = 0.3 + ((y + rise) % 2.2); mp[i * 3 + 2] = z + Math.cos(t * 0.25 + ph) * 0.2;
     }
     mg.attributes.position.needsUpdate = true;
   }
