@@ -1,34 +1,36 @@
 # adamblank.io
 
-Adam Blank's personal site, served by GitHub Pages from the `main` branch
-(custom domain in `CNAME`). Pushing or merging to `main` publishes the site,
-so never push or merge without being asked.
+Adam Blank's personal site: the "night desk", a three.js pixel-art scene of a
+cabin desk at night looking out at mountains, with the name and links on the
+night sky.
 
-- `index.html`: the page live at adamblank.io today.
-- `poc/night-desk/`: a prototype homepage in progress (branch `night-desk-poc`):
-  a three.js pixel-art scene of a cabin desk at night, looking out at mountains.
+## Deploying
 
-## Night desk: build
+GitHub Actions (`.github/workflows/deploy.yml`) builds the site and publishes
+`dist/` to GitHub Pages on every push to `main` (custom domain from
+`public/CNAME`). So pushing or merging to `main` publishes the site: never do
+either without being asked. A bare mirror also lives on the Pi (remote `pi`).
 
-The page is written as ES modules in `poc/night-desk/src/` and built with
-Vite into one minified file, `poc/night-desk/dist/index.html`, with three.js,
-the icons and the web font all inlined. One file means it also works opened
-straight from disk (`file://`), where browsers block module imports. The two
-still images in `public/` are copied next to it.
+## Build
+
+The page is written as ES modules in `src/` and built with Vite into one
+minified file, `dist/index.html`, with three.js, the icons and the web font all
+inlined. One file means it also works opened straight from disk (`file://`),
+where browsers block module imports. Everything in `public/` (the still images
+and `CNAME`) is copied next to it.
 
 ```sh
-cd poc/night-desk
 npm install        # first time only
-npm run build      # writes dist/index.html (+ still-landscape.png, still-portrait.png)
+npm run build      # writes dist/
 npm run dev        # live-reloading dev server, for working on src/
 ```
 
-**Rebuild `dist/` at every stopping point**, and commit it along with the
-source, so the latest version can be opened in a browser at any time.
+`dist/` is not committed; CI builds it. **Still rebuild it at every stopping
+point** so the latest version can be opened in a browser locally.
 
 ### Layout of `src/`
 
-- `index.html`: the text panel (name and links), styles, icon buttons, and the
+- `index.html`: the text panel (name and links; links to sections without content yet carry `hidden`), styles, icon buttons, and the
   loader that shows a still picture first and starts the live scene only on
   capable browsers.
 - `fonts.css`: Fraunces (variable, SOFT axis), latin subset, inlined by the build.
@@ -54,5 +56,4 @@ source, so the latest version can be opened in a browser at any time.
 Look at the result, not just the code: take screenshots at desktop (1440×900),
 wide (1920×1080), laptop (1280×800) and phone (390×844) sizes, and keep the
 scene light (roughly 85 draw calls and 15 MB of memory on desktop). After a
-visual change to the scene, re-export `public/still-landscape.png` and
-`public/still-portrait.png` from `?capture=1&u=0.5`, then rebuild.
+visual change to the scene, re-export the `public/still-*.png` images from `?capture=1&u=0.5`, then rebuild.
