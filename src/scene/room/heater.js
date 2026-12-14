@@ -1,5 +1,5 @@
 // A compact tower heater on a fixed turntable under the right-hand drawer.
-import { FLOOR_Y } from '../layout.js';
+import { FLOOR_Y, WIN } from '../layout.js';
 import { batch } from './batch.js';
 
 export function buildHeater({ THREE, flat, canvasTex }, parent) {
@@ -9,7 +9,10 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
   const base = batch();
   base.cyl(0.36, 0.44, 0.14, 12, enamel, 0, 0.07, 0);
   base.cyl(0.26, 0.26, 0.06, 12, 0x19161c, 0, 0.17, 0);
-  parent.add(base.mesh(material));
+  const tower = new THREE.Group();
+  tower.scale.setScalar(0.86);
+  tower.add(base.mesh(material));
+  parent.add(tower);
   addOutlet(THREE, parent, material);
 
   // A squat, faceted tower with a single indicator and four warm slots.
@@ -24,7 +27,7 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
     slot(0.365, 0.08, 0.32, 0xa34b24);
   }
   const head = body.mesh(material);
-  parent.add(head);
+  tower.add(head);
 
   // Soft stepped falloff on the grille and floor. Both follow the swivel.
   const glow = canvasTex(32, 32, g => {
@@ -56,7 +59,7 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
 // Fixed wiring on the recessed wall, with heights measured from the floor.
 function addOutlet(THREE, parent, material) {
   const wiring = batch();
-  const x = -1.63, z = -0.66;
+  const x = -1.72, z = WIN.z + 0.045;
   wiring.box(0.34, 0.54, 0.05, 0x25191d, x, 0.78, z);
   wiring.box(0.31, 0.51, 0.02, 0x39292c, x, 0.78, z + 0.03);
   for (const y of [0.67, 0.89]) {
@@ -70,13 +73,13 @@ function addOutlet(THREE, parent, material) {
     wiring.geo(new THREE.TubeGeometry(path, 24, 0.019, 6), 0x3c383e);
   }
   // The computer lead disappears behind the drawers.
-  cord([[x, 0.89, z + 0.23], [x + 0.1, 0.87, -0.31], [-1.32, 1.04, -0.29],
+  cord([[x, 0.89, z + 0.23], [x + 0.1, 0.93, -0.57], [-1.32, 1.09, -0.48],
     [-1.2, 1.39, -0.41], [-1.3, 1.98, -0.52]]);
   // Slack rests on the floor before entering the back of the stationary base.
   const foot = parent.position;
   cord([[x, 0.67, z + 0.23], [x, 0.56, -0.27], [x + 0.08, 0.13, -0.15],
     [-1.32, 0.022, 0], [-0.83, 0.022, 0.06], [-0.36, 0.022, -0.05],
-    [foot.x - 0.41, 0.022, foot.z - 0.32], [foot.x, 0.08, foot.z - 0.36]]);
+    [foot.x - 0.41, 0.022, foot.z - 0.32], [foot.x, 0.08, foot.z - 0.3]]);
   const mesh = wiring.mesh(material);
   mesh.position.set(-foot.x, 0, -foot.z);
   parent.add(mesh);
