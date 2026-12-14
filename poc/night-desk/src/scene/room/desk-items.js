@@ -10,7 +10,7 @@ export function buildDeskItems(kit, parent) {
   const Y = DESK_Y;
 
   // ---- Mug with a pine-tree print, on a cork coaster.
-  const MX = -0.1, MZ = 0.45, MH = 0.42;
+  const MX = 0.14, MZ = 0.58, MH = 0.42;
   const print = canvasTex(64, 32, (g, w, h) => {
     g.fillStyle = '#efe5d3'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#d9cdb6'; g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, w, 2);         // glaze bands
@@ -37,7 +37,7 @@ export function buildDeskItems(kit, parent) {
   items.cyl(0.2, 0.2, 0.025, 14, 0xf6efe2, MX, Y + 0.04 + MH - 0.012, MZ, 0, 0, 0, true); // rim
   items.geo(new THREE.TorusGeometry(0.1, 0.03, 5, 10, Math.PI * 1.3), 0xefe5d3, MX + 0.2, Y + 0.25, MZ, 0, 0, -Math.PI * 0.65 + 0.0);
   // Floppy disk beside the keyboard.
-  items.setParent(new THREE.Matrix4().makeRotationY(0.5).setPosition(-0.8, Y, 0.78));
+  items.setParent(new THREE.Matrix4().makeRotationY(0.5).setPosition(-0.32, Y, 0.8));
   items.box(0.2, 0.012, 0.2, 0x2a3f6a, 0, 0.006, 0);
   items.box(0.1, 0.014, 0.07, 0xb9bec6, 0, 0.007, -0.05);
   items.box(0.12, 0.014, 0.08, 0xefe6d0, 0, 0.007, 0.05);
@@ -60,11 +60,11 @@ export function buildDeskItems(kit, parent) {
     items.box(0.006, 0.004, d - 0.16, band, -w / 2 + 0.06, h + 0.002, 0);
     items.setParent(null);
   }
-  book(1.1, 0.2, 0.7, 0x2f5a4a, 0x1f3f33, 0xe2b45c, 0.72, Y, -0.24, 0.06);
-  book(0.98, 0.17, 0.64, 0x8a2f2a, 0x5e1f1c, 0xe2b45c, 0.68, Y + 0.2, -0.22, -0.1);
+  book(0.88, 0.19, 0.62, 0x2f5a4a, 0x1f3f33, 0xe2b45c, 0.6, Y, -0.42, 0.1);
+  book(0.78, 0.16, 0.56, 0x8a2f2a, 0x5e1f1c, 0xe2b45c, 0.58, Y + 0.19, -0.42, -0.14);
 
   // ---- Notebook: leather, with an elastic band, a ribbon and a fountain pen.
-  items.setParent(new THREE.Matrix4().makeRotationY(-0.12).setPosition(0.6, Y, 0.55));
+  items.setParent(new THREE.Matrix4().makeRotationY(-0.1).scale(new THREE.Vector3(0.88, 1, 0.88)).setPosition(1.08, Y, 0.62));
   items.box(1.0, 0.07, 0.7, 0x4a2a1c, 0, 0.035, 0);
   items.box(0.97, 0.05, 0.66, 0xe9dcc0, 0.02, 0.035, -0.005);                           // pages show at the edges
   items.box(1.0, 0.025, 0.7, 0x5c3524, 0, 0.0575, 0);                                   // cover
@@ -74,7 +74,7 @@ export function buildDeskItems(kit, parent) {
   items.box(0.022, 0.012, 0.16, 0xa83a30, 0.12, 0.012, 0.42);                           // ribbon bookmark
   items.box(0.1, 0.004, 0.005, 0xb8923c, 0.02, 0.0725, -0.29);                          // tiny gold mark
   // Fountain pen, lying across the cover.
-  items.setParent(new THREE.Matrix4().makeRotationY(-0.12).setPosition(0.6, Y, 0.55));
+  items.setParent(new THREE.Matrix4().makeRotationY(-0.1).scale(new THREE.Vector3(0.88, 1, 0.88)).setPosition(1.08, Y, 0.62));
   const pz = [0.1, 0.1 + 0.08];
   items.cyl(0.03, 0.03, 0.56, 7, 0x16121f, 0.05, 0.1, 0.12, 0, 0, Math.PI / 2 - 0.0, false);
   items.cyl(0.032, 0.032, 0.025, 7, 0xe2b45c, 0.34, 0.1, 0.12, 0, 0, Math.PI / 2);      // gold ring
