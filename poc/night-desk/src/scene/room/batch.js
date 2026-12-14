@@ -14,9 +14,15 @@ export function batch() {
     m.compose(p.set(x, y, z), q, one);
     if (parent) m.premultiply(parent);
     g.applyMatrix4(m);
-    c.set(color);
+    // The colour is a hex value, or a function of each vertex's normal (so a solid's faces can
+    // take deliberate light steps: top lighter, sides darker).
+    const N = typeof color === 'function' ? (g.attributes.normal || (g.computeVertexNormals(), g.attributes.normal)) : null;
+    if (!N) c.set(color);
     const n = g.attributes.position.count, arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+    for (let i = 0; i < n; i++) {
+      if (N) c.set(color(N.getX(i), N.getY(i), N.getZ(i)));
+      arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b;
+    }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     geos.push(g);
   }
@@ -27,25 +33,6 @@ export function batch() {
     cyl: (rt, rb, h, seg, color, x, y, z, rx, ry, rz, open) => put(new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!open), color, x, y, z, rx, ry, rz),
     sphere: (r, ws, hs, color, x, y, z) => put(new THREE.SphereGeometry(r, ws, hs), color, x, y, z),
     geo: put,
-    // A tapered box: front face wf x hf at z = zf, back face wb x hb at z = zb. Faces are coloured by
-    // direction (top lighter, sides darker) so the shape reads as solid.
-    frustum(wf, hf, wb, hb, zf, zb, x, y, color, top, left, ox = 0, oy = 0) {
-      const g = new THREE.BoxGeometry(1, 1, 1), P = g.attributes.position;
-      for (let i = 0; i < P.count; i++) {
-        const t = P.getZ(i) + 0.5;                                   // 0 at the back, 1 at the front
-        P.setXYZ(i, P.getX(i) * (wb + (wf - wb) * t) + ox * (1 - t), P.getY(i) * (hb + (hf - hb) * t) + oy * (1 - t), zb + (zf - zb) * t);
-      }
-      g.computeVertexNormals();
-      const N = g.attributes.normal, n = P.count, arr = new Float32Array(n * 3), cc = new THREE.Color();
-      for (let i = 0; i < n; i++) {
-        cc.set(N.getY(i) > 0.5 ? top : N.getX(i) < -0.5 ? left : color);
-        arr[i * 3] = cc.r; arr[i * 3 + 1] = cc.g; arr[i * 3 + 2] = cc.b;
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-      g.translate(x, y, 0);
-      if (parent) g.applyMatrix4(parent);
-      geos.push(g);
-    },
     rod(a, b, r, color, seg = 5) {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
       const g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), seg);
@@ -56,6 +43,9 @@ export function batch() {
       put(g, color); parent = saved;
     },
     // The merged mesh, with the given material (needs vertexColors).
-    mesh(material) { const g = mergeGeometries(geos, false); geos.length = 0; return new THREE.Mesh(g, material); },
+    mesh(material) {
+      // Extruded shapes are non-indexed; if any are, unindex the rest so they merge.
+      if (geos.some(x => !x.index)) geos.forEach((x, i) => { if (x.index) geos[i] = x.toNonIndexed(); });
+      const g = mergeGeometries(geos, false); geos.length = 0; return new THREE.Mesh(g, material); },
   };
 }
