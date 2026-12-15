@@ -142,6 +142,7 @@ const SCENE = [
   ['gameboy on', 'palette', ['gameboy']],
   ['gb on', 'palette', ['gameboy']],
   ['palette gb', 'palette', ['gameboy']],
+  ['cozy', 'heater', [true]],
   ['look', 'glance', [6]],
   ['glance 10', 'glance', [10]],
 ];
@@ -277,6 +278,23 @@ test('noir and palettes', () => {
   assert.match(b.run('noir sideways'), /on or off/);
   assert.match(b.run('man noir | cat'), /grain/);
   assert.match(booted({ omit: ['palette'] }).run('palette'), /only comes in colour/);
+});
+
+test('cozy: lamp, heater, snow, coffee, colour, no fog', () => {
+  const b = booted();
+  b.run('lamp off'); b.run('heater off'); b.run('fog on'); b.run('gameboy'); b.run('lamp color blue');
+  for (let i = 0; i < 5; i++) b.run('coffee');
+  b.calls.length = 0;
+  const out = b.run('cozy');
+  assert.match(out, /blanket a little tighter/);
+  assert.match(out, /lamp glows amber.*heater.*snow.*fresh cup/);
+  const has = (...c) => b.calls.some(x => JSON.stringify(x) === JSON.stringify(c));
+  for (const c of [['lamp', true], ['lampColor', 'amber'], ['heater', true], ['fog', false], ['snow', true], ['coffee', 'refill'], ['palette', 'color']]) assert.ok(has(...c), c.join(' '));
+  assert.match(b.run('scene'), /snow\s+falling/);
+  assert.match(b.run('scene'), /fog\s+clear/);
+  assert.match(b.run('cosy'), /still hot/);
+  assert.match(booted({ host: {} }).run('cozy'), /as cozy as/);
+  assert.match(booted({ omit: ['snow', 'heater'] }).run('hygge'), /lamp glows amber and your coffee is still hot/);
 });
 
 test('fog: rolls in and lifts', () => {

@@ -526,6 +526,37 @@ const palette = {
   },
 };
 
+// A mood: several host members at once. Each one is optional; whatever the
+// cabin can't do is skipped quietly.
+const cozy = {
+  name: 'cozy', aliases: ['cosy', 'hygge', 'snug'], category: 'scene',
+  summary: 'warm lamp, heater on, snow falling, fresh coffee',
+  usage: 'cozy',
+  man: "Makes the cabin as cozy as it gets, all at once: the lamp on and back to amber, the heater humming, the fog lifted, snow starting to fall (and to pile up on the windowsill), the colours back if you'd changed them, and a fresh cup of coffee, steaming.\n\ncozy\ncosy\nhygge\n\nUndo any of it the usual way: `snow off`, `heater off`, `lamp off`.",
+  see: ['lamp', 'heater', 'snow', 'refill', 'scene'],
+  run(ctx) {
+    const done = [];
+    const tryCall = (member, ...args) => { const r = ctx.call(member, ...args); if (r.ok) done.push(member); return r; };
+    if (ctx.has('palette') && currentPalette(ctx) !== 'color') tryCall('palette', 'color');
+    if (tryCall('lamp', true).ok) ctx.scene.lamp = true;
+    if (ctx.has('lampColor')) tryCall('lampColor', 'amber');
+    if (tryCall('heater', true).ok) ctx.scene.heater = true;
+    if (tryCall('fog', false).ok) ctx.scene.fog = false;
+    if (tryCall('snow', true).ok) ctx.scene.snow = true;
+    const cup = ctx.has('coffee') ? ctx.call('coffee', 'refill') : { ok: false };
+    if (!done.length && !cup.ok) { ctx.err("the cabin is as cozy as it's going to get. (nothing here answers.)"); return; }
+    const bits = [];
+    if (done.includes('lamp')) bits.push('the lamp glows amber');
+    if (done.includes('heater')) bits.push('the heater ticks on');
+    if (done.includes('snow')) bits.push('snow starts to fall');
+    if (cup.ok) bits.push(cup.value === 'full' ? 'your coffee is still hot' : 'a fresh cup steams on the desk');
+    if (bits.length) ctx.out(bits.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.');
+    ctx.out(pick(['you pull the blanket a little tighter.', 'you pull the blanket a little tighter. nowhere to be tonight.',
+      'you pull the blanket a little tighter and listen to the snow.'], ctx.rand), '1');
+    ctx.glance(8);
+  },
+};
+
 // The Rubik's Cube on the end table, by the snake plant. host.cube(action):
 // 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
 // 'state' answers { solved, moves, busy, eta }.
@@ -671,7 +702,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'gameboy', 'palette', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'gameboy', 'palette', 'cozy', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -713,4 +744,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, gameboy, palette, shuffle, solve, cube, refill, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, gameboy, palette, cozy, shuffle, solve, cube, refill, look, scene];
