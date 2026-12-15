@@ -94,3 +94,18 @@ the following seconds.
 | `open(url)` | — | Open a link in a new tab. |
 | `now()` | `Date` | The visitor's clock. |
 | `storage` | `{ get(k), set(k, v) }` | Persists small strings (localStorage); may be missing. |
+
+## The text adventure (`programs/adventure/`)
+
+`adventure` (also `adv`, `zork`, `quest`) is Cabin Quest, a short text
+adventure in the valley out of the window. The world is data, not code:
+`world.json` holds the rooms, items, rules, hints, endings and achievements,
+and `engine.js` interprets it (the format is described at the top of that
+file). `program.js` puts it on the screen: a status line, the transcript and a
+prompt. The command loads the world with a dynamic `import()`, so the build
+keeps it in a lazily run module and it is only built when the game starts.
+
+Some rules reach the scene through `host` effects (`host:aurora:true:30`,
+`host:ghostTrain`, `host:lamp:false`, `glance:6` …); a missing member is
+skipped silently. The game keeps an autosave, a save slot, achievements and
+endings found in `storage` (`cabinos.adventure.*`).

@@ -52,7 +52,9 @@ point** so the latest version can be opened in a browser locally.
 - `scene/controls.js`: the scene effects the OS can trigger (lamp and its colours, heater, town lights,
   fireworks, train, space station, shooting star, meteor shower, shuffling and solving the cube, snow, aurora, fog, avalanche, the moon's phase, morse code, party, ghost train, refilling the coffee).
 - `os/`: Cabin OS, the operating system on the CRT: a pure model with no DOM or
-  three.js (file system, shell, commands, `less`, snake). Its README is the
+  three.js (file system, shell, commands, `less`, snake, and `adventure`, a text
+  adventure whose world is data in `os/programs/adventure/world.json`, read by
+  `engine.js` and loaded only when the game starts). Its README is the
   contract between the OS, the renderer and the scene. `npm test` runs its tests.
 
 ### Useful URL parameters

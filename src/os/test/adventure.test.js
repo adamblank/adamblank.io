@@ -69,6 +69,10 @@ test('adventure: movement, look, take and drop, inventory, unknown words, darkne
   assert.match(run('xyzzy'), /Fool/);
   assert.match(run('dance'), /./);
   assert.equal(g.state.moves > 5, true);
+  assert.match(run('climb ladder'), /Sleeping Loft/);
+  assert.match(run('d. water plant'), /splash/);
+  assert.match(run('n. go to the hearth'), /The Hearth/);
+  assert.match(run('map'), /valley/);
   // Several commands at once.
   assert.match(run('n. s'), /At the Desk[\s\S]*The Hearth/);
   // The tunnel is dark without the lantern, and the grue moves you on.

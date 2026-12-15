@@ -50,7 +50,8 @@ const VERBS = {
   pull: ['pull', 'tug', 'yank', 'drag'],
   climb: ['climb', 'scale', 'clamber'],
   ring: ['ring', 'toll', 'chime', 'bong'],
-  sit: ['sit', 'sit down', 'sit at', 'sit on', 'sit in'],
+  sit: ['sit', 'sit down', 'sit at', 'sit on', 'sit in', 'rock'],
+  water: ['water'],
   stand: ['stand', 'stand up', 'get up'],
   sleep: ['sleep', 'nap', 'lie down', 'snooze', 'doze'],
   listen: ['listen', 'hear', 'listen to'],
@@ -67,7 +68,7 @@ const VERBS = {
   shuffle: ['shuffle', 'scramble', 'mix up', 'twist'],
   shake: ['shake', 'jiggle', 'rattle'],
   follow: ['follow', 'track', 'chase', 'pursue'],
-  board: ['board', 'ride', 'catch', 'get on', 'hop on', 'climb aboard', 'get in'],
+  board: ['board', 'ride', 'catch', 'get on', 'hop on', 'climb aboard', 'get in', 'enter'],
   step: ['step', 'shuffle left', 'sidestep'],
   chop: ['chop', 'split', 'cut', 'hack'],
   fix: ['fix', 'repair', 'mend', 'hammer', 'nail', 'stomp'],
@@ -156,8 +157,10 @@ export function parse(line) {
     const d = rest.filter(w => !ARTICLES.has(w) && w !== 'to');
     if (d.length === 1 && DIR_WORDS[d[0]]) return { verb: 'go', dir: DIR_WORDS[d[0]], words: d, rest: raw };
     if (verb === 'go' && !d.length) return { verb: 'go', dir: null, words: [], rest: '' };
+    if (verb === 'go') return { verb: 'go', dir: null, words: d, rest: d.join(' ') };
   }
   if (verb === 'climb' && !rest.length) return { verb: 'go', dir: 'u', words: [], rest: '' };
+  if (verb === 'board' && !rest.length && toks[0] === 'enter') return { verb: 'go', dir: 'in', words: [], rest: '' };
   if (verb === 'look' && rest.length) {           // "look north", "look up", "look at x"
     const d = rest.filter(w => !ARTICLES.has(w));
     if (d.length === 1 && DIR_WORDS[d[0]] && !['in', 'out'].includes(d[0])) return { verb: 'examine', o: null, oText: d[0], words: d, rest: d[0] };
@@ -498,7 +501,16 @@ export function createGame(raw, opts = {}) {
   }
 
   // ---- the verbs ----
-  function go(dir) {
+  function go(dir, where = '') {
+    if (!dir && where) {      // "go to town": a neighbouring place by name
+      const ws = where.split(' ').filter(w => !['to', 'the', 'into', 'towards', 'toward'].includes(w));
+      for (const [d, ex] of Object.entries(room().exits)) {
+        const o = pickExit(ex);
+        if (!o || (o.hide && !test(o.if))) continue;
+        const name = norm(T(world.rooms[o.to].name)) + ' ' + o.to;
+        if (ws.length && ws.every(w => name.split(' ').includes(w))) { go(d); return; }
+      }
+    }
     if (!dir) { say('Which way? (north, south, east, west, up, down, in, out)'); return; }
     const r = room();
     const ex = r.exits[dir] && pickExit(r.exits[dir]);
@@ -561,6 +573,7 @@ export function createGame(raw, opts = {}) {
       case 'attack': say(item.npc ? "Violence isn't the answer. Not in a cozy game." : `You punch ${nm}. ${cap(nm)} wins.`); return;
       case 'kiss': say(item.npc ? `${cap(nm)} looks deeply alarmed.` : `You kiss ${nm}. Nobody saw. Probably.`); return;
       case 'climb': say(`You can't climb ${nm}.`); return;
+      case 'water': say(item.npc ? `${cap(nm)} gives you a very wet look.` : `You give ${nm} a splash. It didn't need it, but it appreciates the thought.`); return;
       default: say(`You can't ${c.verb} ${nm}.`);
     }
   }
@@ -692,7 +705,7 @@ export function createGame(raw, opts = {}) {
   function turn(c) {
     if (c.verb === 'go') {
       if (tryRules({ ...c, o: null, rest: c.dir || '' })) return;
-      go(c.dir); return;
+      go(c.dir, c.rest); return;
     }
     const scope = visible();
     const ro = resolve(c.oText, scope), rw = resolve(c.wText, scope);
@@ -709,12 +722,14 @@ export function createGame(raw, opts = {}) {
       if (r.ambiguous) { say(`Which do you mean: ${list(r.ambiguous.map(i => itemName(i, true)))}?`); return; }
     }
     if (!c.o) {
+      if (c.verb === 'climb') { go('u'); return; }
       if (ro.scenery) {
         if (['examine', 'read', 'search', 'look'].includes(c.verb)) say(T(ro.scenery));
         else if (c.verb === 'take') say("That's part of the scenery.");
         else say(`You can't do much with the ${ro.word}.`);
         return;
       }
+      if (c.verb === 'water') { say("You give it a splash. It didn't need it, but it appreciates the thought."); return; }
       if (c.verb === 'examine' && (['up', 'sky'].includes(c.oText) || DIR_WORDS[c.oText])) { defaults(c); return; }
       if (c.verb === 'say' || c.verb === 'type' || c.verb === 'sudo' || c.verb === 'make' || c.verb === 'order' || c.verb === 'step') { bare(c) || say("You can't do that."); return; }
       if (!lit()) { say("It's too dark to see that."); return; }
