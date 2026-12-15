@@ -44,7 +44,7 @@ test('pipes and text tools', () => {
 
 test('commands are case-insensitive; unknown ones get a gentle hint', () => {
   const b = booted();
-  assert.equal(b.run('WHOAMI'), 'visitor');
+  assert.match(b.run('WHOAMI'), /^visitor\n/);
   assert.equal(b.run('Echo Hi'), 'Hi');
   assert.equal(b.run('frobnicate'), 'cabin: frobnicate: command not found');
   assert.match(b.run('blorp'), /command not found\ntype `help`/);
@@ -208,7 +208,7 @@ test('the teapot: curl and brew speak HTCPCP', () => {
   assert.match(b.run('uname -a'), /CabinOS/);
   const q = b.run('fortune');
   assert.ok(q.length > 0);
-  assert.match(b.run('vim'), /no editors/);
+  b.run('vim'); assert.equal(b.os._program.name, 'vi'); b.type(':q!'); b.key('Enter'); assert.equal(b.os._program, null);
   assert.equal(b.run('xyzzy'), 'nothing happens.');
 });
 

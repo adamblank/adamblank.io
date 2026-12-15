@@ -206,7 +206,10 @@ const whoami = {
   usage: 'whoami',
   man: 'Prints your user name. You are a visitor, and a kind one.',
   see: ['who', 'finger'],
-  run(ctx) { ctx.out('visitor'); },
+  run(ctx) {
+    ctx.out('visitor');
+    if (ctx.tty) ctx.out('(a visitor. welcome.)', '1');
+  },
 };
 
 const who = {
@@ -235,6 +238,7 @@ const finger = {
     ctx.out('Login: adam         Name: Adam Blank');
     ctx.out('Directory: /home/adam   Shell: /bin/sh');
     ctx.out('Last seen: out on the trail', '1');
+    ctx.out('GitHub: github.com/adamblank   (open github)', '1');
     ctx.out('Plan:', '3');
     for (const l of ctx.fs.read(ctx.fs.lookup('/home/adam/.plan')).split('\n')) ctx.out(l);
   },

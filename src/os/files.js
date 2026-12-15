@@ -113,6 +113,22 @@ export const HOSTS = [
   '# it speaks HTCPCP (RFC 2324). do not ask it for coffee.',
 ].join('\n');
 
+// /dev/random: a burst of line noise, with now and then a word that means something.
+const NOISE = '!"#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~';
+const WORDS = ['coffee', 'moose', 'snow', 'train', 'owl', 'lamp', 'xyzzy', 'hello', 'stars', 'pine', 'cabin', 'beets'];
+export function randomBytes(rand = Math.random, lines = 12, width = 40) {
+  const out = [];
+  for (let l = 0; l < lines; l++) {
+    let s = '';
+    while (s.length < width) {
+      if (rand() < 0.025) s += ' ' + WORDS[Math.floor(rand() * WORDS.length)] + ' ';
+      else s += NOISE[Math.floor(rand() * NOISE.length)];
+    }
+    out.push(s.slice(0, width));
+  }
+  return out.join('\n');
+}
+
 export const EMPTY_NOTE = 'nothing here yet; check back.';
 
 // The tree, as nested plain objects: a string or function is a file, an
@@ -125,6 +141,8 @@ export function systemTree({ trainLog }) {
       dir: {
         coffee: { file: 'still warm.' },
         null: { file: '' },
+        random: { file: () => randomBytes() },
+        urandom: { file: () => randomBytes() },
       },
     },
     etc: {

@@ -110,7 +110,9 @@ test('rm -rf / is dramatic, then fine', () => {
   assert.ok(!b.os._shell.busy);
   const text = b.os._shell.scrollback.map(l => l.t).join('\n');
   assert.match(text, /removed '\/bin/);
-  assert.match(text, /just kidding\. everything is fine\./);
+  assert.match(text, /just kidding\. everything's fine\. the plant's still there\./);
   assert.ok(b.os._fs.lookup('/home/adam/about.txt'));
-  assert.equal(b.run('sudo rm -rf /'), 'nice try.');
+  assert.equal(b.run('sudo rm -rf /'), 'okay. you asked for it.');
+  b.os._shell.flush();
+  assert.equal(b.run('sudo rm notes'), 'nice try.');
 });

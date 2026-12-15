@@ -83,7 +83,7 @@ const cat = {
     }
     for (const f of rest) {
       const t = readText(ctx, f, 'cat');
-      if (t !== null) lines.push(...t.split('\n'));
+      if (t) lines.push(...t.split('\n'));
     }
     lines.forEach((l, i) => ctx.out(flags.has('n') ? `${String(i + 1).padStart(4)}  ${l}` : l));
   },
@@ -202,7 +202,7 @@ const rm = {
   run(ctx) {
     const { flags, rest } = opts(ctx.args);
     const r = flags.has('r') || flags.has('R') || flags.has('recursive') || ctx.name === 'rmdir';
-    if (r && rest.some(p => ctx.fs.normalize(p) === '/' || p === '/*')) { doom(ctx); return; }
+    if (r && wipesRoot(['-r', ...rest], ctx.fs)) { doom(ctx); return; }
     if (!rest.length) { ctx.err('rm: remove what?'); return; }
     for (const p of rest) {
       const e = ctx.fs.remove(p, r);
@@ -211,19 +211,33 @@ const rm = {
   },
 };
 
-// rm -rf /: a dramatic fake deletion.
-function doom(ctx) {
-  const victims = [];
-  ctx.fs.walk(ctx.fs.root, (node, path) => { if (path !== '/') victims.push(path); });
+// `rm -r /` and friends: the arguments of an rm that would take everything.
+export function wipesRoot(args, fs) {
+  const { flags, rest } = opts(args);
+  const r = flags.has('r') || flags.has('R') || flags.has('recursive');
+  return r && rest.some(p => p === '/' || p === '/*' || (fs && fs.normalize(p) === '/'));
+}
+
+// rm -rf /: a slow, dramatic fake deletion of the whole disk, then the punchline.
+export function doom(ctx) {
   const steps = [];
-  const every = Math.max(1, Math.floor(victims.length / 24));
-  for (let i = 0; i < victims.length; i += every) steps.push({ t: `removed '${victims[i]}'`, a: '1', delay: 0.07 });
+  const top = ctx.fs.list(ctx.fs.root).map(n => '/' + n);
+  for (const dir of top) {
+    steps.push({ t: `removing ${dir}...`, a: '2', delay: 0.35 });
+    const node = ctx.fs.lookup(dir);
+    const inside = [];
+    ctx.fs.walk(node, (n, path) => { if (path !== dir) inside.push(path); });
+    const every = Math.max(1, Math.ceil(inside.length / 4));
+    for (let i = 0; i < inside.length; i += every) steps.push({ t: `removed '${inside[i]}'`, a: '1', delay: 0.06 });
+  }
   steps.push(
     { t: 'removing the woodstove...', delay: 0.5 },
     { t: 'removing the lake...', delay: 0.6 },
     { t: 'removing the stars...', delay: 0.6 },
-    { t: '', delay: 1.2 },
-    { t: 'just kidding. everything is fine.', a: '3', delay: 0.4 },
+    { t: 'removing the plant...', delay: 0.6 },
+    { t: 'rm: cannot remove the plant: it is too well loved', a: '1', delay: 0.5 },
+    { t: '', delay: 1 },
+    { t: "just kidding. everything's fine. the plant's still there.", a: '3', delay: 0.4 },
   );
   ctx.typeout(steps);
 }

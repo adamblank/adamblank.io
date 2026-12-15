@@ -5,6 +5,7 @@ import { refillCoffee } from './scene.js';
 import { wrapLine } from '../screen.js';
 import { createSnake } from '../programs/snake.js';
 import { teapot } from './teapot.js';
+import { doom, wipesRoot } from './files.js';
 
 const fortune = {
   name: 'fortune', category: 'fun', dir: '/usr/games',
@@ -117,6 +118,8 @@ function make(ctx, words, root) {
     if (!root) { ctx.err(`make: *** No rule to make target '${what}'.  Stop.`); ctx.out('(tea is the teapot\'s job. try `brew tea`.)', '1'); return; }
     ctx.out('okay. asking the teapot...'); teapot(ctx, 'tea'); return;
   }
+  if (what === 'love') { ctx.err("make: *** No rule to make target 'love'.  Not war?"); return; }
+  if (what === 'war') { ctx.err("make: *** No rule to make target 'war'.  Make love instead."); return; }
   if (what === 'sandwich') {
     if (!root) { ctx.err('what? make it yourself.'); return; }
     ctx.out('okay.');
@@ -146,6 +149,7 @@ const sudo = {
     const c = (cmd || '').toLowerCase();
     if (!c) { ctx.err('usage: sudo <command>'); return; }
     if (c === 'make') { make(ctx, rest, true); return; }
+    if (c === 'rm' && wipesRoot(rest)) { ctx.out('okay. you asked for it.'); doom(ctx); return; }
     if (c === 'rm' || c === 'reboot' || c === 'shutdown' || c === 'halt' || c === 'su' || c === 'sudo') { ctx.out('nice try.'); return; }
     ctx.err('visitor is not in the sudoers file. this incident will be reported (to the owl).');
   },
@@ -159,16 +163,4 @@ const xyzzy = {
   run(ctx) { ctx.out('nothing happens.'); },
 };
 
-const vi = {
-  name: 'vi', aliases: ['vim', 'emacs', 'nano', 'ed'], category: 'fun', hidden: true, dir: '/usr/local/bin',
-  summary: 'a text editor (or the lack of one)',
-  usage: 'vi [file]',
-  man: 'There are no editors in the cabin, only a pencil, which keeps the old argument from starting. Write files with echo:\n\necho hello > note.txt\necho more >> note.txt',
-  see: ['echo'],
-  run(ctx) {
-    ctx.out('no editors in the cabin, only a pencil.');
-    ctx.out('try: echo words > note.txt', '1');
-  },
-};
-
-export default [fortune, snake, owl, coffee, hello, makeCmd, sudo, xyzzy, vi];
+export default [fortune, snake, owl, coffee, hello, makeCmd, sudo, xyzzy];
