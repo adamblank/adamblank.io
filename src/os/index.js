@@ -226,11 +226,13 @@ export function createOS(host = {}) {
     else if (program) {
       const c = program.render(grid);
       if (c) cursor = { x: Math.min(cols - 1, c.x), y: c.y, on: !!c.on && blinkOn };
+      if (program.mode === 'off') mode = 'off';
     } else {
       const c = shell.render(grid, blinkOn);
       cursor = { x: Math.min(cols - 1, c.x), y: Math.min(rows - 1, Math.max(0, c.y)), on: c.on };
     }
     cached = grid.frame(mode, cursor);
+    if (mode === 'off') cached.off = program.off;
     frameVersion = version;
     return cached;
   }

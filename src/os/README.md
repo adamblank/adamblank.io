@@ -33,13 +33,21 @@ const os = createOS(host);
 
 ```js
 {
-  mode: 'text' | 'saver',   // 'saver': the renderer draws its own screensaver art and ignores the rest
+  mode: 'text' | 'saver' | 'off',   // 'saver': the renderer draws its own screensaver art and ignores the rest
+  off: 0..1,                // only with mode 'off', see below
   cols, rows,
   lines:  string[rows],     // each exactly `cols` characters (pad with spaces)
   attrs:  string[rows],     // same shape; one attribute character per cell (below)
   cursor: { x, y, on },     // `on` already accounts for blinking
 }
 ```
+
+Mode `'off'` is the CRT switching off (`shutdown`, `poweroff`, `halt`, `reboot`):
+`off` runs from 0 to 1 over about 0.9 s, and the renderer squashes the last
+picture it drew into a bright horizontal line (to about 0.45), shrinks the line
+to a dot (to 0.75), and fades the dot out; at 1 the glass is dark. The screen's
+glow on the room dims with it. The lines are blank; the OS boots again by itself
+a little later (or on a key).
 
 Attributes (amber phosphor): `'0'` blank/background, `'1'` dim, `'2'` normal,
 `'3'` bright, `'4'` inverse (amber block, dark glyph). Characters: printable

@@ -8,7 +8,7 @@ const ok = new Set(SPECIAL);
 for (let c = 32; c < 127; c++) ok.add(String.fromCharCode(c));
 
 function check(f, label) {
-  assert.ok(f.mode === 'text' || f.mode === 'saver', label);
+  assert.ok(['text', 'saver', 'off'].includes(f.mode), label);
   assert.equal(f.lines.length, f.rows, label);
   assert.equal(f.attrs.length, f.rows, label);
   f.lines.forEach((l, i) => {
@@ -25,7 +25,7 @@ const SCRIPT = [
   'help', 'q', 'ls -la /home/adam', 'cat /usr/share/quotes.txt', 'tree /', 'cat /usr/share/ascii/cabin.txt',
   'fortune | owl', 'scene', 'firework 3', 'echo ' + 'long '.repeat(40) + ' > long.txt', 'cat long.txt',
   'man snake', 'G', '/score', 'n', 'q', 'snake', 'ArrowUp', 'q', 'cd /usr/share/ascii', 'echo café ✓ — “quotes”',
-  'finger adam', 'uptime', 'rm -rf /',
+  'finger adam', 'uptime', 'rm -rf /', 'sl', 'x', 'top', 'q', 'vi', ':q!', 'Enter', 'yes', 'q', 'reboot',
 ];
 
 for (const [cols, rows] of [[16, 8], [60, 24], [48, 20]]) {

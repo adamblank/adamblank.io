@@ -150,7 +150,8 @@ const sudo = {
     if (!c) { ctx.err('usage: sudo <command>'); return; }
     if (c === 'make') { make(ctx, rest, true); return; }
     if (c === 'rm' && wipesRoot(rest)) { ctx.out('okay. you asked for it.'); doom(ctx); return; }
-    if (c === 'rm' || c === 'reboot' || c === 'shutdown' || c === 'halt' || c === 'su' || c === 'sudo') { ctx.out('nice try.'); return; }
+    if (['reboot', 'shutdown', 'halt', 'poweroff'].includes(c)) { const cmd = ctx.reg.get(c); cmd.run({ ...ctx, name: c, args: rest }); return; }
+    if (c === 'rm' || c === 'su' || c === 'sudo') { ctx.out('nice try.'); return; }
     ctx.err('visitor is not in the sudoers file. this incident will be reported (to the owl).');
   },
 };

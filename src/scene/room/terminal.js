@@ -179,10 +179,45 @@ export function createRenderer(canvas) {
 
   // Draw a frame. The caller only calls this when the frame changed or needsDraw() says so.
   function draw(fr, t) {
-    if (!fr || fr.mode === 'saver') { drawSaver(t); lastSaver = t; }
-    else { drawText(fr); lastSaver = -1; }
+    if (fr && fr.mode === 'off') {
+      if (!offFrom) {                      // keep the last picture, to squash it
+        offFrom = document.createElement('canvas');
+        offFrom.width = W; offFrom.height = H;
+        offFrom.getContext('2d').drawImage(canvas, 0, 0);
+      }
+      drawOff(fr.off ?? 1);
+      lastSaver = -1;
+    } else {
+      offFrom = null;
+      if (!fr || fr.mode === 'saver') { drawSaver(t); lastSaver = t; }
+      else { drawText(fr); lastSaver = -1; }
+    }
     finish();
     stale = false;
+  }
+
+  // Switching off: the picture squashes to a bright line, the line shrinks to a dot, the dot fades.
+  let offFrom = null;
+  function drawOff(p) {
+    g.fillStyle = '#090502'; g.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    if (p < 0.45) {
+      const k = p / 0.45, h = Math.max(1, Math.round(H * (1 - k) * (1 - k)));
+      const y = Math.round(cy - h / 2);
+      if (offFrom.width === W && offFrom.height === H) g.drawImage(offFrom, 0, y, W, h);
+      g.globalAlpha = Math.min(1, 0.15 + k * 0.85);
+      g.fillStyle = BRIGHT; g.fillRect(0, y, W, h);
+      g.globalAlpha = 1;
+    } else if (p < 0.75) {
+      const k = (p - 0.45) / 0.3, w = Math.max(2, Math.round(W * (1 - k) * (1 - k)));
+      g.fillStyle = GLOW; g.globalAlpha = 0.5; g.fillRect(Math.round(cx - w / 2), Math.round(cy) - 1, w, 3); g.globalAlpha = 1;
+      g.fillStyle = '#fff6e0'; g.fillRect(Math.round(cx - w / 2), Math.round(cy), w, 1);
+    } else if (p < 1) {
+      const k = (p - 0.75) / 0.25;
+      g.fillStyle = GLOW; g.globalAlpha = (1 - k) * 0.45; g.fillRect(Math.round(cx) - 2, Math.round(cy) - 1, 5, 3);
+      g.fillStyle = '#fff6e0'; g.globalAlpha = 1 - k; g.fillRect(Math.round(cx) - 1, Math.round(cy), 2, 1);
+      g.globalAlpha = 1;
+    }
   }
   // True after a resize, and every few hundred ms while the screensaver runs.
   const needsDraw = t => stale || (lastSaver >= 0 && (t - lastSaver > 0.22 || t < lastSaver));

@@ -167,3 +167,33 @@ test('top on a short screen keeps one header line and scrolls', () => {
   assert.notEqual(b.screen(), before);
   b.key('q');
 });
+
+test('shutdown: the screen switches off (mode off, 0 to 1), then boots again', () => {
+  const b = booted();
+  b.run('shutdown');
+  for (let i = 0; i < 8 && !b.os._program; i++) b.tick(0.3);
+  assert.match(text(b), /going down for poweroff NOW!/);
+  assert.equal(b.os._program.name, 'power');
+  let f = b.os.frame();
+  assert.equal(f.mode, 'off');
+  b.tick(0.1); b.tick(0.4);
+  f = b.os.frame();
+  assert.ok(f.off > 0 && f.off < 1, String(f.off));
+  b.tick(0.6);
+  assert.equal(b.os.frame().off, 1);
+  assert.ok(b.os.animating);
+  for (let i = 0; i < 12; i++) b.tick(0.3);
+  assert.equal(b.os._program, null);
+  assert.equal(b.os.frame().mode, 'text');
+  b.os._shell.flush();
+  assert.match(text(b), /CABIN OS 2\.0/);       // booted again
+  b.run('poweroff -h now');
+  b.os._shell.flush(); b.tick(0.1); b.tick(1);
+  assert.match(text(b), /poweroff NOW/);
+  assert.equal(b.os._program.name, 'power');
+  b.key('x');                                    // dark: any key is the power button
+  assert.equal(b.os._program, null);
+  assert.match(b.run('halt | cat'), /needs the screen/);
+  b.run('sudo reboot'); b.os._shell.flush();
+  assert.match(text(b), /going down for reboot/);
+});

@@ -4,6 +4,7 @@
 
 import { createLess } from '../programs/less.js';
 import { count } from './util.js';
+import { createPower } from '../programs/power.js';
 
 export const CATEGORIES = [
   ['scene', 'out the window'],
@@ -252,12 +253,36 @@ const saver = {
   run(ctx) { ctx.out('zzz...'); ctx.os.saverSoon(); },
 };
 
+// The CRT switches off (collapse to a line, then a dot) and boots again.
+function powerCycle(ctx, lines, dark) {
+  if (!ctx.tty) { ctx.err(`${ctx.name}: needs the screen`); return; }
+  const steps = lines.map((t, i) => ({ t, a: i ? '1' : '3', delay: i ? 0.25 : 0.1 }));
+  steps.push({ delay: 0.7, fn: () => ctx.os.launch(createPower({ dark, onDone: () => ctx.os.reboot() })) });
+  ctx.typeout(steps);
+}
+
 const reboot = {
   name: 'reboot', category: 'system',
   summary: 'switch it off and on again',
   usage: 'reboot',
-  man: 'Restarts the computer. Nothing is lost: your files and history stay.',
-  run(ctx) { ctx.os.reboot(); },
+  man: 'Restarts the computer: the picture collapses to a line and a dot, and it boots again. Nothing is lost: your files and history stay.',
+  see: ['shutdown'],
+  run(ctx) {
+    powerCycle(ctx, ['Broadcast message from visitor@cabin:', 'the system is going down for reboot NOW!'], 1.2);
+  },
+};
+
+const shutdown = {
+  name: 'shutdown', aliases: ['poweroff', 'halt'], category: 'system',
+  summary: 'switch the computer off',
+  usage: 'shutdown [-h now]',
+  man: "Switches the computer off, the old way: the picture collapses to a bright line, then a dot, which fades. After a moment's rest (or any key) it starts up again, because a cabin computer is never really off.\n\nshutdown\npoweroff\nhalt",
+  see: ['reboot', 'saver'],
+  run(ctx) {
+    if (ctx.args.includes('-c')) { ctx.err('shutdown: no shutdown scheduled. (the cabin never really sleeps.)'); return; }
+    const what = ctx.name === 'halt' ? 'halt' : 'poweroff';
+    powerCycle(ctx, ['Broadcast message from visitor@cabin:', `the system is going down for ${what} NOW!`, 'sending all processes the TERM signal... ok', 'saving the coffee... ok'], 3);
+  },
 };
 
 const sit = {
@@ -283,4 +308,4 @@ const exit = {
   },
 };
 
-export default [help, man, apropos, which, type, history, clear, date, uptime, uname, hostname, whoami, who, finger, saver, reboot, sit, exit];
+export default [help, man, apropos, which, type, history, clear, date, uptime, uname, hostname, whoami, who, finger, saver, reboot, shutdown, sit, exit];

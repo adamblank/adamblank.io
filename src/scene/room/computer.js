@@ -164,7 +164,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
   overlay.setAttribute('aria-hidden', 'true');
   stage.appendChild(overlay);
   const crt = createRenderer(overlay);
-  let lastKey = -10, rect = null, monitor = null, blink = 0, texel = 1, mode = 'saver';
+  let lastKey = -10, rect = null, monitor = null, blink = 0, texel = 1, mode = 'saver', offK = 0;
 
   // The standing console: the same OS in a small readable panel, so the visitor can
   // run scene commands without sitting down (and see the window while they play out).
@@ -346,7 +346,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
     // The OS owns the cursor blink and the screensaver.
     os.tick(t);
     // A very slight CRT flicker and the disk light.
-    screenLight.intensity = 2.2 + 0.08 * Math.sin(t * 23) + 0.06 * Math.sin(t * 7.3);
+    screenLight.intensity = (2.2 + 0.08 * Math.sin(t * 23) + 0.06 * Math.sin(t * 7.3)) * (1 - 0.9 * offK);
     blink = Math.max(0, blink - dt);
     diskMat.color.copy(blink > 0 && Math.floor(t * 30) % 2 === 0 ? DISK_ON : DISK_OFF);
   }
@@ -360,6 +360,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
       showConsole(false);
     }
     mode = fr.mode;
+    offK = fr.mode === 'off' ? fr.off ?? 1 : 0;   // switched off: the screen's glow on the room goes too
     crt.draw(fr, t);
     if (conOpen) con.draw(fr, t);
     announce(fr);
