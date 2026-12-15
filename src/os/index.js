@@ -67,6 +67,16 @@ export function createOS(host = {}) {
 
   const shell = createShell(sys);
 
+  // Boot checks read `label ...... ok`: a line ending in a status after dots (or plain " ok")
+  // is re-padded so every status lines up at BOOT_W columns, with at least three dots.
+  const BOOT_W = 28;
+  function dots(t) {
+    if (!/\s\.{2,}\s|\sok$/.test(t)) return t;
+    const m = t.match(/^(.*?\S)\s+(?:\.+\s+)?([^\s.]\S*)$/);
+    if (!m) return t;
+    const [, label, status] = m;
+    return `${label} ${'.'.repeat(Math.max(3, BOOT_W - label.length - status.length - 2))} ${status}`;
+  }
   // The last boot check is a different bit of cheek each time.
   const BOOT_LAST = [
     [['stoking the stove ... ok']],
@@ -135,7 +145,7 @@ export function createOS(host = {}) {
     [['p = np ............. hmm']],
     [['rounding pi to 3 .... ok']],
     [['proving 1 + 1 = 2 ... ok'], ['(took 379 pages)']],
-  ].map(lines => lines.map(([t, delay = 0.25]) => ({ t, a: '1', delay })));
+  ].map(lines => lines.map(([t, delay = 0.25]) => ({ t: dots(t), a: '1', delay })));
   const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
   function boot() {
@@ -144,8 +154,8 @@ export function createOS(host = {}) {
     for (let k = 64; k <= 640; k += 64) steps.push({ t: `memory check  ${String(k).padStart(4, '0')}K`, a: '1', delay: 0.06, replace: k > 64 });
     steps.push(
       { t: 'memory check  0640K ok', a: '1', delay: 0.1, replace: true },
-      { t: 'keyboard ............ ok', a: '1', delay: 0.18 },
-      { t: 'mounting /home ...... ok', a: '1', delay: 0.18 },
+      { t: dots('keyboard .. ok'), a: '1', delay: 0.18 },
+      { t: dots('mounting /home .. ok'), a: '1', delay: 0.18 },
       ...pick(BOOT_LAST, sys.rand),
       { t: '', delay: 0.3 },
       { t: 'CABIN OS 2.0', a: '3', delay: 0.1 },
