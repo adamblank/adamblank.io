@@ -1,4 +1,4 @@
-// The fun stuff: fortune, snake, owl, coffee, hello, and a few hidden things.
+// The fun stuff: fortune, snake, owl, coffee, hello, make, and a few hidden things (sudo).
 
 import { pick } from './util.js';
 import { refillCoffee } from './scene.js';
@@ -91,12 +91,59 @@ const hello = {
   },
 };
 
+// make, and the xkcd joke (#149): `make me a sandwich` / `sudo make me a sandwich`.
+// What to make: the words after `make`, without "me", "a", "cup of" and so on.
+const FILLER = new Set(['me', 'a', 'an', 'some', 'the', 'cup', 'of', 'mug', 'pot', 'fresh', 'hot', 'nice', 'please']);
+const COFFEE = new Set(['coffee', 'java', 'espresso', 'latte', 'cappuccino', 'americano', 'joe']);
+function target(words) {
+  return words.map(w => w.toLowerCase().replace(/[^a-z0-9-]/g, '')).filter(w => w && !FILLER.has(w)).join(' ');
+}
+
+function make(ctx, words, root) {
+  if (!words.length) { ctx.err('make: *** No targets specified and no makefile found.  Stop.'); return; }
+  const what = target(words) || words.join(' ');
+  if (COFFEE.has(what)) {
+    if (!root) { ctx.err(`make: *** No rule to make target '${what}'.  Stop.`); ctx.out('what? make it yourself.', '1'); return; }
+    ctx.out('okay.');
+    const lvl = ctx.call('coffee', 'level');
+    if (lvl.ok && typeof lvl.value === 'number' && lvl.value > 0.97) ctx.call('coffee', 'sip');   // so the top-up shows
+    const r = ctx.call('coffee', 'refill');
+    ctx.out(r.ok ? '(the mug fills to the brim. the steam curls up again.)' : "(the pot is empty, though. even root can't fix that.)", '1');
+    ctx.glance(3);
+    return;
+  }
+  if (what === 'sandwich') {
+    if (!root) { ctx.err('what? make it yourself.'); return; }
+    ctx.out('okay.');
+    ctx.out("(there's no bread in the cabin. it's the thought that counts.)", '1');
+    return;
+  }
+  ctx.err(`make: *** No rule to make target '${what}'.  Stop.`);
+}
+
+const makeCmd = {
+  name: 'make', category: 'fun',
+  summary: 'build something (there is no Makefile)',
+  usage: 'make [target]',
+  man: "Builds a target from the cabin's Makefile. There is no Makefile. You can ask nicely, but some targets need more authority than a visitor has.\n\nmake me a coffee\nmake me a sandwich",
+  see: ['coffee', 'refill'],
+  run(ctx) { make(ctx, ctx.args, false); },
+};
+
 const sudo = {
   name: 'sudo', category: 'fun', hidden: true, dir: '/usr/local/bin',
   summary: 'do something as the superuser',
   usage: 'sudo <command>',
-  man: 'Runs a command with the cabin owner\'s powers. In theory.',
-  run(ctx) { ctx.out('nice try.'); },
+  man: "Runs a command with the cabin owner's powers. In theory. In practice, the visitor is trusted with very little; but some requests, asked firmly enough, just work (see xkcd 149).",
+  see: ['make'],
+  run(ctx) {
+    const [cmd, ...rest] = ctx.args;
+    const c = (cmd || '').toLowerCase();
+    if (!c) { ctx.err('usage: sudo <command>'); return; }
+    if (c === 'make') { make(ctx, rest, true); return; }
+    if (c === 'rm' || c === 'reboot' || c === 'shutdown' || c === 'halt' || c === 'su' || c === 'sudo') { ctx.out('nice try.'); return; }
+    ctx.err('visitor is not in the sudoers file. this incident will be reported (to the owl).');
+  },
 };
 
 const xyzzy = {
@@ -119,4 +166,4 @@ const vi = {
   },
 };
 
-export default [fortune, snake, owl, coffee, hello, sudo, xyzzy, vi];
+export default [fortune, snake, owl, coffee, hello, makeCmd, sudo, xyzzy, vi];

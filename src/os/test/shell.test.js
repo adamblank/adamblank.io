@@ -161,7 +161,18 @@ test('open uses host.open', () => {
 
 test('small delights', () => {
   const b = booted();
-  assert.equal(b.run('sudo make me a sandwich'), 'nice try.');
+  assert.match(b.run('make me a sandwich'), /^what\? make it yourself\.$/);
+  assert.match(b.run('sudo make me a sandwich'), /^okay\.\n.*bread/);
+  assert.match(b.run('make me a coffee'), /No rule to make target 'coffee'[\s\S]*make it yourself/);
+  b.calls.length = 0;
+  assert.match(b.run('sudo make me a coffee'), /^okay\./);
+  assert.ok(b.calls.some(c => c[0] === 'coffee' && c[1] === 'refill'));
+  assert.match(b.run('sudo make me a cup of coffee'), /^okay\./);
+  assert.match(booted({ omit: ['coffee'] }).run('sudo make me a coffee'), /okay\.\n.*pot is empty/);
+  assert.match(b.run('make'), /No targets specified/);
+  assert.match(b.run('make love'), /No rule to make target 'love'/);
+  assert.match(b.run('sudo'), /usage: sudo/);
+  assert.match(b.run('sudo ls'), /not in the sudoers file/);
   assert.match(b.run('coffee'), /still warm/);
   assert.match(b.run('hello'), /hi there/);
   assert.match(b.run('owl say hoo'), /< hoo >/);
