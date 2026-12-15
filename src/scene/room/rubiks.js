@@ -23,7 +23,9 @@ const LIFT_TIME = 1.1, LAND_TIME = 1.2, HOLD_TIME = 0.35;
 const ease = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const easeOut = t => 1 - (1 - t) ** 3;
 
-export function buildRubiks({ THREE, toon, flat }, parent) {
+// `scramble`: a random function to scramble it with on load (a seeded one for the stills),
+// or nothing to start solved.
+export function buildRubiks({ THREE, toon, flat }, parent, scramble) {
   const anchor = new THREE.Group();          // resting place and turn on the table
   anchor.position.set(REST.x, 0, REST.z);
   anchor.rotation.y = REST.yaw;
@@ -137,7 +139,7 @@ export function buildRubiks({ THREE, toon, flat }, parent) {
   const queue = [];
   let turnTime = SHUFFLE_TURN, spin = 0, glow = 0, hop = 0;
   const tumble = new THREE.Quaternion(), tumbleFrom = new THREE.Quaternion(), tumbleTo = new THREE.Quaternion(), euler = new THREE.Euler();
-  const rand = Math.random;
+  let rand = Math.random;
 
   function startShuffle() {
     mode = 'shuffling'; queue.length = 0;
@@ -259,6 +261,12 @@ export function buildRubiks({ THREE, toon, flat }, parent) {
     return turns + extra + next;
   }
 
+  // Someone has been fidgeting with it: every load starts from a fresh scramble.
+  if (scramble) {
+    rand = scramble; startShuffle(); rand = Math.random;
+    for (const m of queue) { finishMove(m); record(m); }
+    queue.length = 0; mode = 'idle';
+  }
   write();
   return {
     update,
