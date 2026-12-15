@@ -104,5 +104,5 @@ export function buildChair(kit, parent) {
   for (const x of [-PX, PX]) for (const z of [0, 0.95]) {
     feet.push(chair.localToWorld(new THREE.Vector3(x, foot, z)));
   }
-  return { feet };
+  return { feet, frame: chair };
 }

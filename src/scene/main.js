@@ -182,6 +182,12 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const CUBE_SPOTS = {
     shelf: { x: table.position.x - 0.12, y: FLOOR_Y + 0.65 + 0.045, z: table.position.z + 0.2 },
     top: { x: table.position.x - 0.7, y: table.position.y, z: table.position.z + 0.36 },
+    // Phones can't see the end table, so the cube sits on the chair's seat (chair.js: seat top
+    // at SEAT + 0.125 in the chair's frame), towards its front-right corner.
+    chair: (() => {
+      const v = new THREE.Vector3(0.45, -1.72 + 0.125, 0.75).applyEuler(chair.frame.rotation).add(chair.frame.position);
+      return { x: v.x, y: v.y, z: v.z };
+    })(),
   };
   buildFloor(kitFor('floor'), part('floor'), chair, table);
   // The lamp dims the room's fill light and the unlit parts that have its light painted in.
@@ -244,12 +250,13 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     const lo = probe.set(s.x, s.y, s.z).project(cam.camera).clone();
     const hi = probe.set(s.x, s.y + 0.75, s.z).project(cam.camera);
     const fits = lo.y > -1 + pad && hi.y < 1 && Math.abs(lo.x) < 0.97;
-    const spot = fits ? 'shelf' : 'top';
+    const portrait = stage.clientWidth / stage.clientHeight <= 0.8;
+    const spot = portrait ? 'chair' : fits ? 'shelf' : 'top';
     if (spot === cubeSpot) return;
     cubeSpot = spot;
     const p = CUBE_SPOTS[spot];
-    rubiks.position.set(table.position.x, p.y, table.position.z);
-    cube.setRest(p.x - table.position.x, p.z - table.position.z);
+    rubiks.position.set(p.x, p.y, p.z);
+    cube.setRest(0, 0);
     rubiks.userData.spot = spot;
   }
   // The screen's texels match the scene's pixels; seated on a phone they grow a little
