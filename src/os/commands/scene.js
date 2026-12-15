@@ -186,11 +186,11 @@ const look = {
   name: 'look', aliases: ['glance'], category: 'scene',
   summary: 'lean back and look out the window',
   usage: 'look [seconds]',
-  man: 'Leans back from the screen and looks out of the window for a while (6 seconds, or as many as you say, up to 30). Any key brings you back.',
+  man: 'Looks out of the window for a while (6 seconds, or as many as you say, up to 30): seated, you lean back from the screen; standing, the console steps aside. Any key brings you back.',
   see: ['scene'],
   run(ctx) {
     const s = Math.min(30, Math.max(1, parseInt(ctx.args[0], 10) || 6));
-    const r = ctx.call('glance', s);
+    const r = ctx.has('look') ? ctx.call('look', s) : ctx.call('glance', s);
     if (!r.ok) { ctx.out('you look up from the screen. ' + pick(VIEWS, ctx.rand)); return; }
     ctx.out('you lean back and look out the window...');
     ctx.out(pick(VIEWS, ctx.rand), '1');

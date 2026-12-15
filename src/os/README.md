@@ -63,6 +63,7 @@ the following seconds.
 | `shootingStar()` | `boolean` | A shooting star, now. |
 | `glance(seconds)` | — | Lean back from the screen so the window is in view for a while (used after scene commands while seated). |
 | `sit()` | — | Sit down at the desk: the camera moves in until the screen fills the view, and the grid grows (`os.resize`). Clicking the monitor does the same. |
+| `look(seconds)` | — | The `look` command: like `glance` when seated; standing, the console steps aside for a while. Falls back to `glance` if missing. |
 | `stand()` | — | Leave the desk (`exit`). Escape (when `os.key` returns `false`), clicking outside the monitor and the screensaver also stand up. |
 | `open(url)` | — | Open a link in a new tab. |
 | `now()` | `Date` | The visitor's clock. |

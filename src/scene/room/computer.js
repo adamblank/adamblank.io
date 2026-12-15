@@ -201,6 +201,14 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
     termBtn?.setAttribute('aria-expanded', String(on));
     if (on) { os.wake(); applyGrid(); requestFrame(); }
   }
+  // `look` while standing: the console steps aside so the view is clear; any key brings it back.
+  let peekTimer = 0;
+  function peek(seconds) {
+    if (seat.seated() || !conOpen) return;
+    showConsole(false);
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => { if (mode === 'text') showConsole(true); }, seconds * 1000);
+  }
   termBtn?.addEventListener('click', () => {
     if (seat.seated()) seat.stand();
     const open = !conOpen;
@@ -224,6 +232,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
   }
   // One key press for the OS (src/os/README.md); returns whether the OS used it.
   function send(ev) {
+    clearTimeout(peekTimer);
     if (!seat.seated()) showConsole(true);
     os.wake();
     const used = os.key({ key: ev.key, ctrl: !!ev.ctrl, alt: !!ev.alt, shift: !!ev.shift, meta: !!ev.meta });
@@ -363,6 +372,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
     keysMoving: () => pressed > 0 || blink > 0 || os.animating,
     overlay,
     consoleEl,
+    peek,
     overlayRect: () => rect,
     focus: new THREE.Vector3(SCREEN.x, SCREEN.y, SCREEN.z),
   };
