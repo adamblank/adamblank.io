@@ -1,8 +1,9 @@
 // The night sky: a dithered gradient with a warm glow along the horizon, wispy
 // clouds low down, single-pixel stars, a few four-point sparkle stars, a
-// moon (a crescent, unless asked for another phase) with a faint halo, the odd shooting star and a satellite.
-// On request: a shooting star now (shoot) and a pass of the space station
-// (iss), a steady bright point with a blinking strobe.
+// moon (a crescent, unless asked for another phase) with a faint halo, the odd
+// shooting star and a satellite. On request: a shooting star now (shoot), a
+// meteor shower (shower), a pass of the space station (iss), a steady bright
+// point with a blinking strobe, and the moon's phase (moon).
 import { TPU, hex, mix, dstep, canvasLayer, layerTexture } from './paint.js';
 
 const v3 = n => { const [r, g, b] = hex(n); return `vec3(${(r / 255).toFixed(3)}, ${(g / 255).toFixed(3)}, ${(b / 255).toFixed(3)})`; };
@@ -200,14 +201,79 @@ export function buildSky(kit, parent) {
     return phase;
   }
 
-  // ---- Shooting star: a short streak with a fading tail, now and then.
-  const shooting = { t: -1, next: 9, fast: false };
+  // ---- Shooting stars: short streaks with fading tails, now and then, or on request;
+  // a meteor shower sends many from one radiant. A fixed pool of streaks drawn as one
+  // LineSegments (head bright, tail dim; the colour scales them out, as it's additive).
+  // Nothing allocated per frame; hidden while the sky is still.
+  const POOL = 16;
+  const streaks = Array.from({ length: POOL }, () => ({ t: -1, life: 0.8, x: 0, y: 0, vx: 0, vy: 0, len: 5, b: 1, warm: 0 }));
+  const sPos = new Float32Array(POOL * 6), sCol = new Float32Array(POOL * 6);
   const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 5, 2, 0], 3));
-  sg.setAttribute('color', new THREE.Float32BufferAttribute([1, 0.97, 0.88, 0.3, 0.25, 0.5], 3));
-  const streak = new THREE.Line(sg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, fog: false, blending: THREE.AdditiveBlending }));
+  const sPosA = new THREE.BufferAttribute(sPos, 3).setUsage(THREE.DynamicDrawUsage);
+  const sColA = new THREE.BufferAttribute(sCol, 3).setUsage(THREE.DynamicDrawUsage);
+  sg.setAttribute('position', sPosA); sg.setAttribute('color', sColA);
+  const streak = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, fog: false, blending: THREE.AdditiveBlending, depthWrite: false }));
   streak.visible = false;
+  streak.frustumCulled = false;
   parent.add(streak);
+  const shooting = { next: 9, live: 0 };
+  // A meteor shower: meteors fly out from a radiant high on the right, for a few seconds.
+  const RADIANT = { x: 58, y: 62 };
+  const shower = { left: 0, next: 0 };
+
+  // Launch one streak (head at x, y, moving at vx, vy). Returns false if the pool is full.
+  function launch(x, y, vx, vy, len, life, b = 1, warm = 0) {
+    const S = streaks.find(q => q.t < 0);
+    if (!S) return false;
+    Object.assign(S, { t: 0, x, y, vx, vy, len, life, b, warm });
+    shooting.live++;
+    streak.visible = true;
+    return true;
+  }
+  // The classic: down and to the left, quick.
+  function startShooting(fast) {
+    return launch(fast ? rr(-5, 40) : rr(-30, 60), fast ? rr(31, 37) : rr(32, 50), -30, -12, 5.4, 0.8);
+  }
+  function shoot() { return startShooting(true); }
+  function meteor() {
+    // Somewhere over the visible sky (in landscape the frame's top edge runs from about
+    // y 36 over the moon to 50 at the right), flying straight away from the radiant.
+    const x = rr(-42, 66), y = rr(21, 37) + Math.max(0, x) * 0.2 + (rand() < 0.25 ? rr(0, 14) : 0);
+    let dx = x - RADIANT.x, dy = y - RADIANT.y;
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const speed = rr(26, 44), life = rr(0.45, 0.9), bright = rand() < 0.2;
+    return launch(x, y, dx * speed, dy * speed, rr(4, 7.5) * (bright ? 1.4 : 1), life, bright ? 1.2 : rr(0.7, 0.95), rand() < 0.3 ? 1 : 0);
+  }
+  function startShower(seconds = 9) {
+    if (shower.left > 0) { shower.left = Math.max(shower.left, seconds); return 'busy'; }
+    shower.left = seconds; shower.next = 0;
+    return 'started';
+  }
+  function updateStreaks(dt) {
+    if (shower.left > 0) {
+      shower.left -= dt; shower.next -= dt;
+      // Thick in the middle of the shower, a few stragglers at the ends.
+      while (shower.next <= 0 && shower.left > 0) { meteor(); shower.next += rr(0.03, 0.16); }
+    }
+    if (!shooting.live) return;
+    for (let i = 0; i < POOL; i++) {
+      const S = streaks[i], o = i * 6;
+      if (S.t < 0) continue;
+      S.t += dt;
+      const k = S.t / S.life;
+      if (k >= 1) { S.t = -1; shooting.live--; for (let j = 0; j < 6; j++) sCol[o + j] = 0; continue; }
+      S.x += S.vx * dt; S.y += S.vy * dt;
+      const sp = Math.hypot(S.vx, S.vy) || 1, tail = S.len * Math.min(1, k * 3);
+      const f = Math.sin(Math.min(1, k) * Math.PI) * S.b;
+      sPos[o] = S.x; sPos[o + 1] = S.y; sPos[o + 2] = -121;
+      sPos[o + 3] = S.x - S.vx / sp * tail; sPos[o + 4] = S.y - S.vy / sp * tail; sPos[o + 5] = -121;
+      // Head: warm white (or a faint green for some); tail: a dim violet.
+      sCol[o] = f * (S.warm ? 0.75 : 1); sCol[o + 1] = f * 0.97; sCol[o + 2] = f * (S.warm ? 0.7 : 0.88);
+      sCol[o + 3] = f * 0.3; sCol[o + 4] = f * 0.25; sCol[o + 5] = f * 0.5;
+    }
+    sPosA.needsUpdate = true; sColA.needsUpdate = true;
+    if (!shooting.live) streak.visible = false;
+  }
 
   // ---- A satellite, a dim dot crossing the sky slowly.
   const satG = new THREE.BufferGeometry();
@@ -265,28 +331,13 @@ export function buildSky(kit, parent) {
     issU.strobe.value = (ph < 0.06 || (ph > 0.16 && ph < 0.22)) ? Math.min(1, rise * 1.5) * (1 - set) : 0;
   }
 
-  function startShooting(fast) {
-    shooting.t = 0; shooting.fast = fast; streak.visible = true;
-    streak.position.set(fast ? rr(-5, 40) : rr(-30, 60), fast ? rr(31, 37) : rr(32, 50), -121);
-  }
-  function shoot() {
-    if (shooting.t >= 0) return false;
-    startShooting(true);
-    return true;
-  }
-
   function update(t, dt) {
     starUniforms.time.value = t;
     clouds.position.x = -27 + Math.sin(t * 0.01) * 0.6;   // a barely-there drift
+    // Now and then a shooting star by itself (not during a shower).
     shooting.next -= dt;
-    if (shooting.next < 0 && shooting.t < 0) startShooting(false);
-    if (shooting.t >= 0) {
-      shooting.t += dt;
-      const k = shooting.t / 0.8;
-      streak.position.x -= dt * 30; streak.position.y -= dt * 12;
-      streak.material.opacity = Math.sin(Math.min(1, k) * Math.PI);
-      if (k >= 1) { shooting.t = -1; shooting.next = rr(14, 40); streak.visible = false; }
-    }
+    if (shooting.next < 0 && shower.left <= 0) { if (!shooting.live) startShooting(false); shooting.next = rr(14, 40); }
+    updateStreaks(dt);
     satState.next -= dt;
     if (satState.next < 0 && satState.t < 0 && iss.t < 0) { satState.t = 0; satState.y0 = rr(38, 52); satState.y1 = satState.y0 + rr(-8, 4); sat.visible = true; }
     if (satState.t >= 0) {
@@ -301,13 +352,15 @@ export function buildSky(kit, parent) {
   const PHASES = Object.keys(MOON_PHASES);
   return {
     update, shoot, iss: startISS,
+    // A meteor shower for some seconds: 'started', or 'busy' (one is on; it runs longer).
+    shower: startShower,
     // The moon: a phase name from MOON_PHASES, or 'next'. Returns the phase now showing.
     moon: phase => setMoon(phase === 'next' ? PHASES[(PHASES.indexOf(moonPhase) + 1) % PHASES.length] : phase),
     moonPhase: () => moonPhase,
     // 0 for the crescent (or less), up to 1 at full: for the light on the lake.
     moonlight: () => moonlight,
     // True while an on-demand sight is in the sky.
-    busy: () => iss.t >= 0 || shooting.t >= 0,
+    busy: () => iss.t >= 0 || shooting.live > 0 || shower.left > 0,
   };
 }
 

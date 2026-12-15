@@ -21,6 +21,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     train: rec('train', () => 'sent'),
     iss: rec('iss', () => 'passing'),
     shootingStar: rec('shootingStar', () => true),
+    meteorShower: rec('meteorShower', () => 'started'),
     snow: rec('snow', on => (snow = on === undefined ? !snow : on)),
     aurora: rec('aurora', on => (aurora = on === undefined ? !aurora : on)),
     moon: rec('moon', p => {

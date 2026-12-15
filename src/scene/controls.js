@@ -14,6 +14,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     train: () => kick(train.send()),
     iss: () => kick(sky.iss()),
     shootingStar: () => kick(sky.shoot()),
+    // Many shooting stars from one radiant, for some seconds: 'started' | 'busy'.
+    meteorShower: (seconds = 9) => kick(sky.shower(seconds)),
     // The Rubik's Cube: 'shuffle' | 'solve' | 'state' (see rubiks.js).
     cube: action => kick(cube.act(action)),
     // Weather: on/off, or undefined to toggle. Returns the new state.
@@ -32,6 +34,6 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
       || snow.busy() || aurora.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy() }),
   };
 }

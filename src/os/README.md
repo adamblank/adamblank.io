@@ -61,6 +61,7 @@ the following seconds.
 | `train()` | `'sent' \| 'busy'` | Sends the next train now (or says one is on the line). |
 | `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |
 | `shootingStar()` | `boolean` | A shooting star, now. |
+| `meteorShower(seconds = 9)` | `'started' \| 'busy'` | Many shooting stars from one radiant for that long; `'busy'` if one is already on (it runs on for at least `seconds` more). |
 | `snow(on)` | `boolean` | Snow falling past the window, same convention as `lamp`. While it snows, a drift builds up on the windowsill (about 45 s to full depth) and melts away over a minute after. Switched off, the flakes in the air fall out over a few seconds. |
 | `aurora(on, seconds)` | `boolean` | The northern lights behind the mountains (and faintly on the lake), same convention as `lamp`; fades in and out over a few seconds. With `seconds`, a show that fades out by itself after that long. |
 | `moon(phase)` | `string` | The moon's phase: `'new'`, `'waxing crescent'` (the default), `'first quarter'`, `'waxing gibbous'`, `'full'`, `'waning gibbous'`, `'last quarter'`, `'waning crescent'`, or `'next'`. With no argument it only answers. Returns the phase showing; an unknown name changes nothing. Fuller moons brighten the halo and the lake a little. |

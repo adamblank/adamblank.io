@@ -143,12 +143,33 @@ const shootingstar = {
   summary: 'a shooting star, right now',
   usage: 'shootingstar',
   man: 'Sends a shooting star across the sky. For making a wish, see `wish`.',
-  see: ['wish', 'iss'],
+  see: ['wish', 'meteor', 'iss'],
   run(ctx) {
     const r = ctx.call('shootingStar');
     if (!r.ok) { ctx.err('the sky is too cloudy for shooting stars.'); return; }
     ctx.out(r.value === false ? 'the sky is resting; try again in a moment.' : 'there! did you see it?');
     ctx.glance(4);
+  },
+};
+
+const meteor = {
+  name: 'meteor', aliases: ['meteors', 'perseids', 'geminids'], category: 'scene',
+  summary: 'a meteor shower, shooting stars everywhere',
+  usage: 'meteor [shower]',
+  man: 'Starts a meteor shower: for about nine seconds shooting stars streak out from one point high in the sky to the right, a few at a time, some bright, some barely there.\n\nmeteor\nmeteors\nmeteor shower\n\nPlenty to wish on. For just one, see `shootingstar`.',
+  see: ['shootingstar', 'wish', 'scene'],
+  run(ctx) {
+    const a = ctx.args.join(' ').toLowerCase();
+    if (a && a !== 'shower') { ctx.err(`${ctx.name}: usage: meteor [shower]`); return; }
+    const r = ctx.call('meteorShower', 9);
+    if (!r.ok) { ctx.err('too cloudy for meteors tonight. the sky owes you one.'); return; }
+    if (r.value === 'busy') ctx.out('the shower is still going. it will run a little longer.');
+    else {
+      ctx.out(pick(['a meteor shower! streaks of light, everywhere at once.', 'look up: the sky is raining stars.',
+        "here they come, one after another. don't blink."], ctx.rand));
+      ctx.out('(plenty to wish on.)', '1');
+    }
+    ctx.glance(10);
   },
 };
 
@@ -381,7 +402,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'snow', 'aurora', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -392,6 +413,7 @@ const scene = {
       ['train', 'train', '', 'train'],
       ['station', 'iss', '', 'iss'],
       ['stars', 'shootingStar', '', 'wish'],
+      ['meteors', 'meteorShower', '', 'meteor'],
       ['snow', 'snow', s.snow ? 'falling' : 'off', 'snow [on|off]'],
       ['aurora', 'aurora', s.aurora ? 'on' : 'off', 'aurora [on|off]'],
       ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
@@ -413,4 +435,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, snow, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, meteor, snow, aurora, moon, shuffle, solve, cube, look, scene];

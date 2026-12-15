@@ -91,6 +91,9 @@ const SCENE = [
   ['iss', 'iss', []],
   ['shootingstar', 'shootingStar', []],
   ['wish', 'shootingStar', []],
+  ['meteor', 'meteorShower', [9]],
+  ['meteors', 'meteorShower', [9]],
+  ['meteor shower', 'meteorShower', [9]],
   ['snow', 'snow', [undefined]],
   ['snow on', 'snow', [true]],
   ['flurries off', 'snow', [false]],
@@ -151,6 +154,14 @@ test('scene command answers and state', () => {
   assert.match(b.run('scene'), /town\s+dark/);
   assert.match(b.run('lamp sideways'), /on or off/);
   assert.match(b.run('firework lots'), /how many/);
+});
+
+test('meteor shower: busy, usage', () => {
+  const b = booted({ over: { meteorShower: () => 'busy' } });
+  assert.match(b.run('meteors'), /still going/);
+  assert.match(b.run('meteor storm'), /usage: meteor/);
+  assert.match(b.run('scene'), /meteors\s+meteor/);
+  assert.match(booted({ omit: ['meteorShower'] }).run('meteor'), /too cloudy/);
 });
 
 test('snow: toggles, reports and stops', () => {
