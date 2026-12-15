@@ -170,8 +170,21 @@ export function buildLamp(kit, parent, { calm = () => false } = {}) {
       c.setRGB(b0.r * cast.x, b0.g * cast.y, b0.b * cast.z);
     }
   }
+  // A hard flicker as the page loads: each step holds the lamp off (0) or on (1)
+  // for a fixed time, then it stays on.
+  const flick = { steps: null, step: 0.3, t: 0 };
+  function flicker(steps = [0, 1, 0, 1], step = 0.3) {
+    flick.steps = steps; flick.step = step; flick.t = 0;
+    sw.on = true; sw.settled = true; sw.level = steps[0];
+  }
   function update(t, dt = 0) {
-    if (!sw.settled) {
+    if (flick.steps) {
+      // Clamped: a slow (or oddly stamped) first frame shouldn't swallow or stall the flicker.
+      flick.t += Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
+      const i = Math.max(0, Math.floor(flick.t / flick.step));
+      if (i >= flick.steps.length) { flick.steps = null; sw.level = 1; }
+      else sw.level = flick.steps[i];
+    } else if (!sw.settled) {
       sw.age += dt;
       const p = Math.min(1, sw.age / 0.4), e = p * p * (3 - 2 * p);
       if (sw.on) {
@@ -185,12 +198,12 @@ export function buildLamp(kit, parent, { calm = () => false } = {}) {
     apply(t);
   }
   return {
-    update, light, setOn, attach, setColour, disco,
+    update, light, setOn, attach, setColour, disco, flicker,
     isOn: () => sw.on,
     colour: () => hue.set,
     colours: Object.keys(COLOURS),
     discoOn: () => hue.disco > 0,
     // True while the lamp is fading or changing colour.
-    busy: () => !sw.settled || hue.k < 1 || hue.disco > 0,
+    busy: () => !!flick.steps || !sw.settled || hue.k < 1 || hue.disco > 0,
   };
 }
