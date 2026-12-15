@@ -1,0 +1,688 @@
+{
+  "title": "Cabin Quest",
+  "start": "desk",
+  "flags": ["lamp_on"],
+  "intro": "*CABIN QUEST*\nAn interactive evening in the valley.\n\nIt is a snowy night. Your coffee has gone cold, the wood stove has gone out, and somewhere over the mountain the sky is thinking about doing something spectacular.\n\nType `help` for the verbs, `hint` when you're stuck.",
+  "help": [
+    "Type what you want to do, in a word or two:",
+    "  look (l), examine (x) thing, take/drop thing,",
+    "  inventory (i), n/s/e/w/up/down/in/out,",
+    "  open, read, light, wear, give X to Y, talk to Y,",
+    "  use X on Y, put X in Y, eat, drink, wait (z), again (g).",
+    "Also: hint, score, achievements, save, load, undo,",
+    "restart, quit. Several at once: take mug. s. e"
+  ],
+  "noexit": ["You can't go that way.", "There's no way through there.", "Snowdrifts and stubbornness block the way."],
+  "sky": [["at:summit", "Stars, more than you can count, and a faint green hush along the northern horizon."], "Stars over the mountain, and a {moon} moon."],
+  "map": "                [summit]\n                    |\n               [snowfield]\n                    |\n  loft      [hut]--[halt]==tunnel==[viaduct]\n   |          (train)               |\n desk-hearth-kitchen                 |\n        |                            |\n      porch--path--shore-------------+\n                     |\n  station--square--(lake road)\n             |  |\n        church  store",
+  "diagnose": "You are warm enough, curious, and in want of coffee.",
+  "see": {
+    "moon": "A {moon} moon, hanging over the mountain like it was put there on purpose.",
+    "stars|star|sky": "Stars over the mountain, thick as spilled sugar.",
+    "snow|snowflakes|drift|drifts": "Snow: soft, blue in the moonlight, and absolutely everywhere.",
+    "mountain|peak@!at:summit": "The big peak, snow-capped and silver, with a trail zigzagging up its shoulder.",
+    "aurora|northern lights@!at:summit": "Nothing yet. The best seat for that show is said to be the summit.",
+    "grue": "Grues live in the dark. You'd like to keep it that way.",
+    "bigfoot|sasquatch|yeti": "You look carefully. Nothing. Definitely nothing. A tree, probably. A tree that just moved."
+  },
+  "flavor": {
+    "cabin": [
+      "The stove pipe ticks as it cools.",
+      "Somewhere in the walls, the cabin creaks like it's settling in for the night.",
+      "A gust throws a handful of snow at the window."
+    ],
+    "out": [
+      "An owl asks who you are. You don't have a good answer.",
+      "Snow slides off a pine branch with a soft whump.",
+      "Far off, the 9:42 sounds its whistle.",
+      "Your breath hangs in the air like a speech bubble with nothing in it.",
+      "Something large moves between the trees. When you look, it's a tree.",
+      "A shooting star scratches a line across the sky."
+    ],
+    "town": [
+      "A snowplough grinds past the end of the street.",
+      "Someone in the tavern is singing \"Let It Snow\", slightly off key.",
+      "The church clock strikes the quarter, a little late, as usual."
+    ],
+    "mountain": [
+      "The wind sighs over the snow.",
+      "Ice cracks somewhere far below, like a gunshot in a library.",
+      "You hear a distant \"hoo-hoo\" that is almost, but not quite, an owl."
+    ]
+  },
+  "rooms": {
+    "desk": {
+      "name": "At the Desk",
+      "zone": "cabin",
+      "desc": [["lamp_on", "You're at the old wooden desk by the big window. A chunky CRT hums beside you, and the desk lamp throws a warm pool of light. A bookshelf stands at your elbow, a pothos trailing off the top, and under the desk a little tower heater ticks. Out of the window: the snowy mountain, the frozen lake, and the lights of the town. The rest of the cabin is south."], "You're at the old wooden desk by the big window, lit only by the CRT's amber glow and the snow-light from outside. A bookshelf stands at your elbow, a pothos trailing off the top, and under the desk a little tower heater ticks. The rest of the cabin is south."],
+      "exits": { "s": "hearth", "out": "hearth" },
+      "items": ["mug", "notebook", "crt", "desklamp", "heater", "box"],
+      "see": {
+        "window|glass|view|outside": "Snow on the mountain, a frozen lake, the church steeple in town, and the stone viaduct striding across the gorge into a tunnel. Somewhere out there, an adventure. Or at least a walk.",
+        "pothos|plant|vine": "A pothos, trailing off the top of the bookshelf. It has been slowly reaching for the lamp for three years.",
+        "desk|chair": "The desk is old, solid, and covered in mug rings like tree rings. You could sit at it.",
+        "town|lake|viaduct|church": "Down there, beyond the window. You'll have to go outside to get a closer look."
+      },
+      "listen": "The CRT's high whine, the heater's tick, and the hush of snow against the glass.",
+      "flavor": [
+        "The CRT's fan whirs, then thinks better of it.",
+        "A pothos leaf turns, very slowly, towards the lamp.",
+        "The cursor on the screen blinks at you, patiently."
+      ]
+    },
+    "hearth": {
+      "name": "The Hearth",
+      "zone": "cabin",
+      "desc": [["fire_lit", "The cabin's main room, warm now, with the wood stove crackling away and throwing orange light across the rug. A sagging armchair, an end table with a snake plant, and a ladder up to the loft. The desk is north, the kitchen east, and the front door opens west onto the porch."], "The cabin's main room. A cast-iron wood stove sits cold in the corner, next to a sagging armchair and an end table where a snake plant stands guard. A ladder climbs to the loft. The desk is north, the kitchen east, and the front door opens west onto the porch."],
+      "exits": { "n": "desk", "e": "kitchen", "u": "loft", "w": "porch", "out": "porch" },
+      "items": ["stove", "armchair", "snakeplant", "cube"],
+      "see": {
+        "ladder": "A sturdy wooden ladder up to the sleeping loft.",
+        "table|end table": "A small round end table. On it: the snake plant, and usually a Rubik's Cube.",
+        "rug": "A braided rag rug. You checked: no trapdoor under it. This isn't that kind of cabin.",
+        "door|front door": "The front door, west, out to the porch."
+      }
+    },
+    "kitchen": {
+      "name": "The Kitchen",
+      "zone": "cabin",
+      "desc": "A narrow galley kitchen that smells faintly of last week's chili. A drip coffee maker sits by the sink, its carafe empty and judging you. A round teapot squats on the back burner, looking pleased with itself. One of the drawers is slightly open. The hearth is west.",
+      "exits": { "w": "hearth", "out": "hearth" },
+      "items": ["coffeemaker", "teapot", "drawer"],
+      "see": {
+        "sink|tap|faucet": "A deep enamel sink. The water is ice cold and tastes of mountain.",
+        "carafe|pot": "The coffee maker's glass carafe. Empty, and conspicuously so.",
+        "fridge|refrigerator|chili": "You open the fridge. The chili looks back. You close the fridge."
+      }
+    },
+    "loft": {
+      "name": "The Sleeping Loft",
+      "zone": "cabin",
+      "desc": "A cozy loft under the eaves: a quilted bed, an old steamer trunk, and a brass telescope pointed up through a skylight full of stars. The ladder goes back down.",
+      "exits": { "d": "hearth" },
+      "items": ["bed", "trunk", "telescope"],
+      "see": { "skylight|eaves": "Snow on the glass at the edges, stars in the middle." }
+    },
+    "porch": {
+      "name": "The Front Porch",
+      "zone": "out",
+      "desc": "A covered porch with a rocking chair and a stack of split firewood under the eaves. One of the steps down is notoriously creaky. The cabin is east; a snowy path leads south, down towards the lake.",
+      "exits": { "e": "hearth", "in": "hearth", "s": "path", "d": "path" },
+      "items": ["snowshoes", "woodpile", "step", "rocker"],
+      "listen": "The creak of the rocking chair, moving by itself in the wind. Probably the wind.",
+      "see": { "nail": "A nail by the door, for hanging snowshoes on.", "path": "It winds down through the pines to the lake." }
+    },
+    "path": {
+      "name": "Snowy Path",
+      "zone": "out",
+      "desc": "A path trodden through knee-deep snow winds down the hillside between dark pines. Uphill (north), the cabin's windows glow; downhill (south), the frozen lake. Neat paw prints cross the path and wander back again.",
+      "exits": { "n": "porch", "u": "porch", "s": "shore", "d": "shore" },
+      "items": ["fox"],
+      "see": {
+        "pines|trees|forest|tree": "Tall black pines, each wearing a little snow hat.",
+        "prints|paw prints|tracks": "Fox prints, neat as stitching. They go everywhere and nowhere."
+      }
+    },
+    "shore": {
+      "name": "Lake Shore",
+      "zone": "out",
+      "desc": "The lake is frozen and dusted with snow, and a little wooden jetty runs out onto the ice. West, the lights of the town; east, the stone viaduct strides across the gorge. The path climbs back north to the cabin.",
+      "exits": { "n": "path", "u": "path", "w": "square", "e": "viaduct" },
+      "listen": "The ice booms and pings, deep under the snow. It sounds like whales playing laser tag.",
+      "see": {
+        "jetty|dock|pier": "A short wooden jetty, its end lost in snow. In summer you'd jump off it. Tonight, not so much.",
+        "lake|ice": "Thick, white, and singing to itself. Skating would be lovely. You have no skates.",
+        "town|lights": "Warm windows along the shore, and the church steeple above them. West.",
+        "viaduct|bridge|arches": "Tall stone arches marching across the gorge. East."
+      }
+    },
+    "square": {
+      "name": "Town Square",
+      "zone": "town",
+      "desc": "A little square with a towering Christmas tree strung with lights. The church is north, the general store south, and the railway station west. A steaming soup cart stands by the tree. The lake road runs back east.",
+      "exits": { "e": "shore", "n": "church", "s": "store", "w": "station" },
+      "items": ["soupman", "cart"],
+      "see": {
+        "tree|christmas tree|lights": "A huge spruce, lit from top to bottom. Somebody has put a tiny moose on the top instead of a star.",
+        "church|steeple": "Stone, small and stubborn, north of the square.",
+        "store|shop": "The general store, south. A sign: BEETS. BEANS. BAIT.",
+        "station": "The railway station, west, with a lamp over the door."
+      }
+    },
+    "store": {
+      "name": "General Store",
+      "zone": "town",
+      "desc": "Shelves of everything: rope, lamp oil, tinned beans, and beets, so many beets. Behind the counter a stern storekeeper in a mustard shirt guards a sack of coffee beans. A snow globe sits by the till, and on a dusty plinth marked NOT FOR SALE squats a peculiar machine. The door is north.",
+      "exits": { "n": "square", "out": "square" },
+      "items": ["storekeeper", "globe", "encabulator"],
+      "see": {
+        "beets|beet|shelves": "Beets: pickled, roasted, raw, and one in a tiny hat. The storekeeper is watching you look at the beets.",
+        "sack|coffee": "A burlap sack of dark-roast beans behind the counter. Out of reach. Guarded.",
+        "oil|rope|beans|tins": "Useful things, all priced in a currency you don't have."
+      }
+    },
+    "church": {
+      "name": "The Church",
+      "zone": "town",
+      "desc": "A small stone church, chilly and candlelit. Wooden pews, a wheezy pipe organ, and at the back a narrow oak door to the bell tower. The square is south.",
+      "exits": { "s": "square", "out": "square", "u": { "to": "belfry", "if": "tower_open", "no": "The bell tower door is locked. A small brass keyhole glints at you." } },
+      "items": ["organ", "towerdoor"],
+      "see": { "pews|pew|candles": "Pews worn smooth by a century of fidgeting. The candles gutter in a draft." }
+    },
+    "belfry": {
+      "name": "The Belfry",
+      "zone": "town",
+      "desc": [["!moose_gone", "A windy perch at the top of the tower. A great bronze bell hangs from an oak beam. Below, the whole valley: the lake, your cabin's warm windows, the viaduct... and on the viaduct, a moose, standing exactly where you'd want to walk."], "A windy perch at the top of the tower. A great bronze bell hangs from an oak beam. Below, the whole valley: the lake, your cabin's warm windows, the viaduct, and the tunnel's black mouth."],
+      "exits": { "d": "church" },
+      "items": ["bell"],
+      "see": { "valley|view|cabin|viaduct": "The view from up here is a postcard. A cold postcard." }
+    },
+    "station": {
+      "name": "Railway Station",
+      "zone": "town",
+      "desc": "A tidy little station: a ticket window, a pot-bellied stove, a timetable on the wall, and a single platform beside the line. The square is east.",
+      "exits": { "e": "square", "out": "square", "in": { "to": "carriage", "if": "has:ticket", "no": "There's no train in, and you've no ticket anyway.", "hide": true } },
+      "items": ["stationmaster", "timetable"],
+      "see": { "stove": "The station stove is roaring. The stationmaster keeps his feet on it.", "platform|line|track": "One platform, one line, one direction at a time." }
+    },
+    "carriage": {
+      "name": "Aboard the 9:42",
+      "zone": "train",
+      "desc": "A warm wooden carriage, all brass lamps and velvet seats, smelling of coal smoke and oranges. The frosted window shows the valley sliding past.",
+      "exits": { "out": [{ "to": "halt", "when": "ride_up" }, { "to": "station" }] }
+    },
+    "viaduct": {
+      "name": "The Viaduct",
+      "zone": "out",
+      "desc": "You're on the narrow walkway beside the track, high on the stone viaduct. Far below, the gorge is a ribbon of ice. East, the line vanishes into the black mouth of a tunnel; west, the lake shore.",
+      "exits": { "w": "shore", "e": { "to": "tunnel", "if": "moose_gone", "no": "The moose is in the way. You suggest it moves. It suggests, by not moving, that you don't." } },
+      "items": ["moose"],
+      "see": { "gorge|ice|river": "A long, long way down. You hold the rail.", "tunnel": "A black arch in the mountainside. It looks like it breathes." }
+    },
+    "tunnel": {
+      "name": "The Tunnel",
+      "zone": "dark",
+      "dark": true,
+      "darkDesc": "It is pitch dark. You are likely to be eaten by a grue. Daylight (well, moonlight) is back west.",
+      "desc": "Inside the mountain the air is still and tastes of soot. Your lantern light slides over old brick. Halfway along, an abandoned side platform hides in an alcove under a sign that reads NOWHERE. The tunnel runs on east to the far side; the viaduct is back west.",
+      "exits": { "w": "viaduct", "e": "halt" },
+      "items": [],
+      "see": { "platform|sign|alcove|nowhere": "A short stone platform, a bench, a dead gas lamp, and the sign: NOWHERE. Timetable: 13:13. The paint on that one is fresher than it should be." },
+      "listen": "Dripping water. And, very faintly, very far off, a whistle that no living engine makes."
+    },
+    "halt": {
+      "name": "Pinecrest Halt",
+      "zone": "mountain",
+      "desc": "A one-bench halt on the far side of the mountain, a single lamp burning on a post. The tunnel mouth yawns west. A trail sign points up the slope: SUMMIT 2 MI. HERMIT 0.5 MI (KNOCK FIRST).",
+      "exits": { "w": "tunnel", "in": "tunnel", "u": "hut", "n": "hut" },
+      "see": { "sign|trail sign": "SUMMIT 2 MI. HERMIT 0.5 MI (KNOCK FIRST). Someone has added, in pencil: AND GARY.", "lamp|post|bench": "A lamp, a bench, a lot of snow." }
+    },
+    "hut": {
+      "name": "Hermit's Hut",
+      "zone": "mountain",
+      "desc": "A crooked log hut on the trail, chimney puffing. By the door stands an enormous pair of boots, far bigger than any person's. The trail goes down to the halt and up towards the snowfield.",
+      "exits": { "d": "halt", "s": "halt", "u": { "to": "snowfield", "if": "has:snowshoes", "no": "Above the hut the snow is waist deep. Two steps and you're swimming. You'd need snowshoes." } },
+      "items": ["hermit"],
+      "see": { "boots|boot": "Size 31, at a guess. Lined with fur. Possibly their own fur.", "hut|chimney": "It leans downhill, like it's thinking of leaving." }
+    },
+    "snowfield": {
+      "name": "The Snowfield",
+      "zone": "mountain",
+      "desc": "A vast slope of blue-white snow under the stars. Your snowshoes creak with every step. Enormous footprints wander across the field and vanish behind a boulder. The ridge climbs on up to the summit; the hut is below.",
+      "exits": { "d": "hut", "u": { "to": "summit", "if": "has:hat", "no": "The wind off the ridge bites straight through you. Your ears would freeze off. (The hermit says his did, in '09.) You need a hat." } },
+      "items": ["footprints"],
+      "see": { "boulder|rock": "A big boulder. Behind it: more snow, and the distinct feeling that something just left." }
+    },
+    "summit": {
+      "name": "The Summit",
+      "zone": "mountain",
+      "desc": "The top of the mountain, or of this bit of the world. A cairn of stones with a tin box in it, and the whole sky, enormous and close. Far, far below, one tiny window glows: yours.",
+      "exits": { "d": "snowfield" },
+      "items": ["cairn"],
+      "sky": "Stars, and a faint green hush along the northern horizon, like the sky is clearing its throat."
+    }
+  },
+  "items": {
+    "mug": {
+      "name": "Java mug", "words": ["mug", "java mug", "cup", "coffee", "java"],
+      "here": [["at:desk", "Your Java mug sits on the desk."], "Your Java mug is here."],
+      "desc": [["mug_fresh", "Your Java mug, the one with the little steaming-cup logo, full of fresh hot coffee. Perfect."], "Your Java mug, the one with the little steaming-cup logo. Down to the cold, gritty dregs."],
+      "inv": [["mug_fresh", "the Java mug (fresh coffee)"], "the Java mug (cold dregs)"]
+    },
+    "notebook": {
+      "name": "Moleskine notebook", "words": ["notebook", "moleskine", "book", "notes", "pages", "page"],
+      "here": [["at:desk", "A battered Moleskine notebook lies open by the keyboard."], "A Moleskine notebook is here."],
+      "desc": "A battered black Moleskine, its elastic long gone. It's full of your handwriting. You could read it."
+    },
+    "crt": {
+      "name": "CRT", "a": "the", "words": ["crt", "computer", "screen", "monitor", "terminal", "keyboard", "cabin os", "prompt"], "fixed": "It weighs about as much as a small moose. It's staying.", "quiet": true,
+      "desc": "The CRT glows amber. On the screen, a tiny cabin desk; on the desk, a tiny CRT; on that screen, a tinier prompt. You look away before you get dizzy."
+    },
+    "desklamp": {
+      "name": "desk lamp", "words": ["lamp", "desk lamp", "light", "bulb"], "fixed": "The lamp likes it where it is.", "quiet": true,
+      "desc": [["lamp_on", "An old green-shaded desk lamp, warm and on."], "An old green-shaded desk lamp, switched off."]
+    },
+    "heater": {
+      "name": "tower heater", "words": ["heater", "space heater", "tower heater", "radiator"], "fixed": "It's plugged in, and it's warm. Leave it be.", "quiet": true,
+      "desc": [["heater_on", "A little tower heater under the desk, glowing and swivelling like a lighthouse for your ankles."], "A little tower heater under the desk, switched off."]
+    },
+    "box": {
+      "name": "puzzle box", "words": ["box", "puzzle box", "bookshelf", "shelf", "shelves", "recess", "books"], "fixed": "It's fixed to the shelf. Puzzles usually are.", "quiet": true,
+      "desc": [["box_open", "The puzzle box on the bookshelf, open now, the solved cube sitting snugly in its lid."], "On the bookshelf, among the paperbacks, a wooden puzzle box. Its lid has a cube-shaped recess, and a note burnt into the wood: SOLVE ME FIRST."]
+    },
+    "cube": {
+      "name": "Rubik's Cube", "words": ["cube", "rubiks cube", "rubik", "rubiks", "puzzle"],
+      "here": [["at:hearth", "A Rubik's Cube sits on the end table, under the snake plant's leaves."], "A Rubik's Cube is here."],
+      "desc": [["cube_solved", "A Rubik's Cube, every face one colour. Very satisfying."], "A Rubik's Cube, thoroughly scrambled. Somebody (you) gave up halfway through a face."]
+    },
+    "stove": {
+      "name": "wood stove", "words": ["stove", "wood stove", "fire", "fireplace", "hearth"], "fixed": "It's cast iron and bolted down. It's also very heavy.", "quiet": true,
+      "desc": [["fire_lit", "The stove is crackling happily, its window full of dancing orange."], "A cast-iron wood stove, cold and empty. It needs firewood, and something to light it with."]
+    },
+    "armchair": {
+      "name": "armchair", "words": ["armchair", "chair", "cushions", "cushion", "seat"], "fixed": "You'd need a friend and a better back.", "quiet": true,
+      "desc": "A sagging armchair, its cushions deep enough to lose a remote control in. Or several."
+    },
+    "snakeplant": {
+      "name": "snake plant", "words": ["snake plant", "plant", "sansevieria", "leaves"], "fixed": "It has roots. And opinions.", "quiet": true,
+      "desc": "A snake plant: indestructible, upright, faintly judgmental. It is guarding the Rubik's Cube, or perhaps the other way around."
+    },
+    "dundie": {
+      "name": "Dundie award", "words": ["dundie", "award", "trophy", "statuette"],
+      "desc": "A little gold-plastic trophy of a man in a suit. The plaque reads: WORLD'S OKAYEST VISITOR. It has genuine value. To someone."
+    },
+    "coffeemaker": {
+      "name": "coffee maker", "words": ["coffee maker", "maker", "machine", "coffeemaker", "drip", "brewer"], "fixed": "It's plugged in and set in its ways.", "quiet": true,
+      "desc": [["coffee_made", "The coffee maker has done its work: the carafe is full of fresh, hot, glorious coffee."], ["beans_in", "The coffee maker is loaded with beans and water, waiting for you to switch it on."], "A drip coffee maker. It has water. It has a filter. It does not have any coffee beans."]
+    },
+    "teapot": {
+      "name": "teapot", "words": ["teapot", "tea pot", "pot", "kettle"], "fixed": "The teapot refuses to be moved. It is short, and stout, and stubborn.", "quiet": true,
+      "desc": "A round brown teapot, short and stout. Here is its handle, here is its spout. It has a small brass plate: HTCPCP/1.0 COMPLIANT."
+    },
+    "drawer": {
+      "name": "drawer", "words": ["drawer", "drawers", "counter"], "fixed": true, "quiet": true,
+      "desc": [["matches_found", "The kitchen drawer: string, a takeout menu, a spoon from 1987."], "A kitchen drawer, slightly open."]
+    },
+    "matches": {
+      "name": "box of matches", "words": ["matches", "match", "matchbox", "box of matches"],
+      "desc": "A little box of strike-anywhere matches. Plenty left."
+    },
+    "bed": {
+      "name": "bed", "words": ["bed", "quilt", "pillow"], "fixed": "It's a bed. It stays where beds stay.", "quiet": true,
+      "desc": "A quilted bed under the slope of the roof. It looks extremely tempting."
+    },
+    "trunk": {
+      "name": "steamer trunk", "words": ["trunk", "steamer trunk", "chest"], "fixed": "It's full of somebody's grandmother's things. Heavy things.", "quiet": true,
+      "desc": [["trunk_open", "The old steamer trunk, open: moth-eaten sweaters and a smell of cedar."], "An old steamer trunk with travel stickers: ZERMATT, BANFF, SCRANTON. The lid is shut but not locked."]
+    },
+    "lantern": {
+      "name": "brass lantern", "words": ["lantern", "brass lantern", "lamp oil"], "light": "lantern_lit",
+      "desc": [["lantern_lit", "A brass lantern, burning with a steady yellow flame."], "A brass oil lantern, full of oil, unlit."],
+      "inv": [["lantern_lit", "a brass lantern (lit)"], "a brass lantern"]
+    },
+    "telescope": {
+      "name": "telescope", "words": ["telescope", "scope", "brass telescope", "eyepiece"], "fixed": "It's bolted to the floor so it doesn't wander off.", "quiet": true,
+      "desc": "A brass telescope on a tripod, pointing up through the skylight. You could look through it."
+    },
+    "snowshoes": {
+      "name": "pair of snowshoes", "words": ["snowshoes", "snowshoe", "shoes", "pair of snowshoes"],
+      "here": [["at:porch", "A pair of old snowshoes hangs on a nail by the door."], "A pair of snowshoes lies here."],
+      "desc": "Old-fashioned wood and rawhide snowshoes, like tennis racquets for your feet."
+    },
+    "woodpile": {
+      "name": "stack of firewood", "words": ["woodpile", "stack", "logs", "log", "wood pile", "pile", "stack of firewood"], "fixed": "You can't carry the whole stack. Take a log or two.", "quiet": true,
+      "desc": "A neat stack of split birch and pine, under the porch roof."
+    },
+    "firewood": {
+      "name": "armful of firewood", "words": ["firewood", "wood", "armful", "logs", "log", "kindling"],
+      "desc": "An armful of split logs and kindling. Dry and ready."
+    },
+    "step": {
+      "name": "creaky step", "words": ["step", "creaky step", "steps", "stair", "board"], "fixed": "It's nailed down. Mostly.", "quiet": true,
+      "desc": [["dollar_found", "The creaky step, still loose where you lifted it."], "The third step down. It creaks in a slightly different key from the others, and one end of the board sits a little proud."]
+    },
+    "dollar": {
+      "name": "silver dollar", "words": ["dollar", "silver dollar", "coin", "money", "silver"],
+      "desc": "A heavy old silver dollar, dated 1913. Lucky, probably."
+    },
+    "rocker": {
+      "name": "rocking chair", "words": ["rocking chair", "rocker", "chair"], "fixed": "It belongs on the porch, rocking.", "quiet": true,
+      "desc": "A weathered rocking chair, rocking very slightly. In the wind. Definitely the wind."
+    },
+    "fox": {
+      "name": "fox", "npc": true, "words": ["fox", "red fox", "vixen"],
+      "here": "A red fox sits in the snow, watching you with polite suspicion.",
+      "desc": "A small red fox with a white-tipped tail and an expression that says it knows something you don't.",
+      "chat": ["The fox tilts its head. \"Ring-ding-ding-ding-dingeringeding?\" it does not say.", "The fox yawns, showing a lot of teeth, then glances meaningfully up the path towards the porch.", "The fox looks at you like you've forgotten something obvious."]
+    },
+    "soupman": {
+      "name": "soup man", "npc": true, "words": ["soup man", "man", "chef", "cook", "owner", "vendor", "soup nazi"],
+      "here": "Behind the soup cart, a mustachioed soup man stirs his pot and glares at the queue of nobody.",
+      "desc": "A fierce man with a fierce moustache and a ladle he holds like a sceptre. His soup is said to be extraordinary. His rules are said to be absolute."
+    },
+    "cart": {
+      "name": "soup cart", "words": ["cart", "soup cart", "sign", "pot", "menu"], "fixed": "The soup man would end you.", "quiet": true,
+      "desc": "A steaming cart: mulligatawny, crab bisque, and something with beets. A hand-painted sign is nailed to it.",
+      "read": "The sign reads: 1. ORDER. 2. STEP TO THE LEFT. 3. NO SMALL TALK."
+    },
+    "soup": {
+      "name": "cup of soup", "words": ["soup", "cup of soup", "mulligatawny", "bisque"],
+      "desc": "A paper cup of mulligatawny, still steaming. It smells incredible. It's not for you, though; you can tell somehow."
+    },
+    "storekeeper": {
+      "name": "storekeeper", "npc": true, "words": ["storekeeper", "shopkeeper", "keeper", "clerk", "man", "dwight"],
+      "here": "The storekeeper stands behind the counter, arms folded, watching you with the intensity of a hawk that sells beets.",
+      "desc": "Glasses, mustard shirt, centre-parted hair, and a name badge reading ASSISTANT (TO THE) STOREKEEPER.",
+      "chat": [
+        "\"Bears. Beets. Battlestar Galactica. What do you want?\"",
+        "\"Coffee beans? Not for sale. For trade. I accept only items of genuine value. A Dundie, for example. Not that you would have one.\"",
+        "\"Fact: snow is just water that has made better choices.\"",
+        "\"That machine? The Retro Encabulator. Do not touch it. I don't know what it does, and neither does anyone.\""
+      ]
+    },
+    "beans": {
+      "name": "bag of coffee beans", "words": ["beans", "coffee beans", "bag", "bag of beans", "sack"],
+      "desc": "A paper bag of dark-roast beans. It smells like happiness with a slight smoky finish."
+    },
+    "globe": {
+      "name": "snow globe", "words": ["globe", "snow globe", "snowglobe"], "fixed": "\"That is for display,\" says the storekeeper. \"You may shake it. Once. Gently.\"", "quiet": true,
+      "desc": "A snow globe with a tiny cabin inside, a tiny lake, a tiny mountain. It looks a lot like the valley. It looks exactly like the valley."
+    },
+    "encabulator": {
+      "name": "Retro Encabulator", "a": "the", "words": ["encabulator", "retro encabulator", "turbo encabulator", "machine", "plinth", "bearings"], "fixed": "\"Do NOT,\" says the storekeeper.", "quiet": true,
+      "desc": "A brass machine with a base plate of prefabulated amulite, surmounted by a malleable logarithmic casing. Six hydrocoptic marzlevanes are fitted to the ambifacient lunar waneshaft. It has a switch."
+    },
+    "organ": {
+      "name": "pipe organ", "words": ["organ", "pipe organ", "pipes", "keys"], "fixed": "It's built into the church. It IS the church, practically.", "quiet": true,
+      "desc": "A wheezy old pipe organ. Middle C has been missing since 1974."
+    },
+    "towerdoor": {
+      "name": "tower door", "words": ["door", "tower door", "oak door", "keyhole", "lock", "bell tower", "tower"], "fixed": true, "quiet": true,
+      "desc": [["tower_open", "The bell tower door stands open; narrow stairs wind up."], "A narrow oak door to the bell tower, locked. The keyhole is small and brass."]
+    },
+    "key": {
+      "name": "brass key", "words": ["key", "brass key", "little key"],
+      "desc": "A small brass key, warm from the box. Its tag reads: TOWER."
+    },
+    "bell": {
+      "name": "bronze bell", "words": ["bell", "bronze bell", "rope", "bell rope"], "fixed": "It weighs about a ton. Literally.", "quiet": true,
+      "desc": "A great bronze bell, green with age, its rope coiled below it. Cast into the rim: I WAKE THE VALLEY."
+    },
+    "stationmaster": {
+      "name": "stationmaster", "npc": true, "words": ["stationmaster", "station master", "master", "man", "guard", "official"],
+      "here": "The stationmaster peers at you over half-moon glasses from behind the ticket window.",
+      "desc": "A neat old man in a peaked cap, with a pocket watch he consults like scripture."
+    },
+    "timetable": {
+      "name": "timetable", "words": ["timetable", "schedule", "times", "board"], "fixed": "It's screwed to the wall, for exactly this reason.", "quiet": true,
+      "desc": "A timetable behind glass. You could read it.",
+      "read": "VALLEY LINE. Departures for Pinecrest Halt, via the viaduct and the tunnel: *9:42*. (Returning on request.) Fare: one silver dollar, return.\nAt the bottom, in faded red: The 13:13 (discontinued, 1913)."
+    },
+    "ticket": {
+      "name": "return ticket", "words": ["ticket", "return ticket", "fare"],
+      "desc": "A stiff card ticket: VALLEY LINE. PINECREST HALT, RETURN. 9:42. Punched with a tiny moose."
+    },
+    "letter": {
+      "name": "old letter", "words": ["letter", "envelope", "old letter", "mail"],
+      "desc": "A yellowed envelope, sealed with wax and addressed in copperplate: To the Conductor of the 13:13, Platform Nowhere. Postmarked 1913.",
+      "read": "It's sealed, and not addressed to you. You do have principles. Mostly."
+    },
+    "moose": {
+      "name": "moose", "npc": true, "words": ["moose", "elk", "beast", "animal"],
+      "here": "A moose stands squarely in the middle of the walkway, chewing thoughtfully. It shows no sign of moving. Ever.",
+      "desc": "Seven feet of moose, most of it legs and the rest of it attitude. It has a bit of snow on its nose and absolutely no plans to move.",
+      "push": "You push the moose. The moose leans back. You lose.",
+      "chat": ["The moose regards you. You regard the moose. Neither of you blinks.", "\"Mmmrrrf,\" says the moose, which you take to mean \"I was here first.\"", "The moose looks over your shoulder, towards the church tower in town, as if waiting for something."]
+    },
+    "conductor": {
+      "name": "ghostly conductor", "npc": true, "words": ["conductor", "ghost", "ghostly conductor", "spirit", "train", "ghost train"],
+      "here": "A pale, see-through conductor stands on the platform beside a pale, see-through train, holding out a gloved hand.",
+      "desc": "A conductor in an old-fashioned uniform, faintly blue-green and entirely see-through. His pocket watch says 13:13. It has said 13:13 for a long time.",
+      "chat": ["\"Tickets, please,\" he says, though his voice comes from very far away. \"Or... post. Has anything come for me?\"", "\"The 13:13 is never late,\" he sighs. \"We are, however, extremely early for the next century.\""]
+    },
+    "hermit": {
+      "name": "hermit", "npc": true, "words": ["hermit", "old man", "man", "beard"],
+      "here": "The hermit sits on his doorstep, wrapped in three blankets, and waves you over.",
+      "desc": "An old man with a beard you could lose a squirrel in, shivering under his blankets. His nose is bright red with cold.",
+      "chat": [
+        "\"Evening! Don't mind the boots. They're Gary's. My roommate. You'll not see him; he's shy.\"",
+        "\"Summit, is it? Cold up there. My ears froze off in '09. Grew back, mostly. I'd lend you my hat, but I'm half frozen myself. Now, if a body brought me something hot...\"",
+        "\"Here's one for you: what's the answer? To life, the universe, everything?\"",
+        "\"The 9:42 brings me my post. Mostly beet catalogues.\""
+      ]
+    },
+    "hat": {
+      "name": "knitted hat", "words": ["hat", "knitted hat", "toque", "beanie", "cap", "earflaps"],
+      "desc": "A huge knitted hat with ear flaps and a pompom, faintly smelling of woodsmoke and, oddly, of wet dog."
+    },
+    "footprints": {
+      "name": "footprints", "a": "", "words": ["footprints", "prints", "tracks", "footprint", "bigfoot"], "fixed": "You can't take footprints. Believe me, people have tried.", "quiet": true,
+      "desc": "Huge footprints, fourteen inches if they're an inch, with five long toes. They lead off across the snow towards a boulder."
+    },
+    "cairn": {
+      "name": "cairn", "words": ["cairn", "stones", "tin", "tin box", "logbook", "log book", "book"], "fixed": "Leave it for the next climber.", "quiet": true,
+      "desc": "A cairn of stones with a battered tin box in it, holding a summit logbook and a stub of pencil.",
+      "read": "The summit logbook. A few entries:\n  'Made it! Worth it. - J.'\n  'Learn the names of the stars over the lake. - A.B.'\n  'Bigfoot was here.' (Big muddy thumbprint.)\n  'I DECLARE... SUMMIT! - M.S.'"
+    }
+  },
+  "rules": [
+    { "v": "xyzzy", "at": "desk", "say": "Nothing happens.\n...though out of the window, over the mountain, one star winks at you.", "do": ["host:winkStar", "ach:xyzzy"] },
+    { "v": "plugh", "at": "hut", "say": "The hermit nods gravely. \"Plugh to you too.\"" },
+
+    { "v": ["examine", "read", "use", "type", "play", "on"], "o": "crt", "t": ["adventure", "cabin quest", "zork", "quest", "adv"], "say": "You type `adventure` into the CRT. On the screen, a tiny you sits at a tiny desk, typing `adventure` into a tiny CRT. You stop before the universe folds in half.", "do": ["ach:recursion"] },
+    { "v": ["type", "play"], "at": "desk", "t": ["adventure", "cabin quest", "zork", "quest", "adv", "game"], "say": "You're already playing it. On the screen, a tiny you sits at a tiny desk, playing it too. Recursion is a dangerous hobby.", "do": ["ach:recursion"] },
+    { "v": "type", "at": "desk", "t": ["ls", "help", "ls a", "whoami", "pwd"], "say": "You tap at the CRT's keyboard. The screen answers: `adventure`. Just that. Because that is where you are." },
+    { "v": ["type", "use", "on"], "o": "crt", "say": "You tap a few keys. `visitor@cabin:~$ ls` ... it lists a file called `adventure`. You're already in it. Best not to think about it.", "do": ["ach:recursion"] },
+    { "v": "type", "at": "desk", "say": "You tap away at the keyboard. The screen replies: `command not found`, and then, smaller: `(you're already in the game.)`" },
+    { "v": "sudo", "t": ["make me a coffee", "make me coffee", "make coffee", "make me a sandwich"], "if": "at:kitchen beans_in|has:beans", "say": "Okay.\nThe coffee maker leaps into action with the eagerness of a machine that knows who's root.", "do": ["del:beans", "set:beans_in", "set:coffee_made", "score:5:coffee", "ach:sudo"], "else": "Okay. ...but there are no coffee beans here, and not even root can fix that." },
+    { "v": "make", "t": ["me a coffee", "me coffee", "me a sandwich"], "say": "What? Make it yourself." },
+    { "v": ["make", "put", "pour", "use", "fill"], "w": "teapot", "say": "The teapot rattles its lid. *418: I'm a teapot.* It refuses to brew coffee, on principle and by RFC.", "do": ["ach:teapot"] },
+    { "v": ["make", "use", "on"], "o": "teapot", "say": "The teapot rattles its lid and steams smugly: *418: I'm a teapot.* It will make tea. It will not make coffee. It wants to be very clear about that.", "do": ["ach:teapot"] },
+    { "v": "make", "t": ["tea", "tea in teapot", "some tea", "cup of tea"], "at": "kitchen", "say": "The teapot brews itself a perfect cup of Earl Grey, hot, and then drinks it. Teapots are like that." },
+    { "v": ["make", "on", "use"], "o": "coffeemaker", "if": "beans_in", "say": "The coffee maker gurgles, sputters and fills the cabin with the smell of fresh coffee. The carafe fills up, hot and dark.", "do": ["set:coffee_made", "score:5:coffee"], "else": "The coffee maker hums hopefully, then sighs. No beans." },
+    { "v": "make", "t": ["coffee", "some coffee", "cup of coffee", "fresh coffee", "a coffee", "pot of coffee"], "at": "kitchen", "if": "beans_in|has:beans", "say": "You tip the beans into the coffee maker and switch it on. It gurgles, sputters, and fills the cabin with the smell of fresh coffee.", "do": ["del:beans", "set:beans_in", "set:coffee_made", "score:5:coffee"], "else": "You'd need coffee beans. The coffee maker has everything else." },
+    { "v": "make", "t": ["coffee", "some coffee", "a coffee", "cup of coffee"], "say": [["has:beans", "The coffee maker is in the kitchen."], "The coffee maker is in the kitchen. Also, you'd need beans."] },
+    { "v": ["put", "use", "give", "pour"], "o": "beans", "w": "coffeemaker", "say": "You pour the beans into the coffee maker's hopper. It looks happier already. Now switch it on.", "do": ["del:beans", "set:beans_in"] },
+    { "v": ["fill", "pour", "put", "use"], "o": ["mug", "coffeemaker"], "w": ["coffeemaker", "mug"], "if": "coffee_made", "say": "You pour a steaming cup of fresh coffee into the Java mug. The cold dregs never stood a chance.", "do": ["set:mug_fresh", "host:coffee:refill"], "else": "There's no fresh coffee to pour. The carafe is empty." },
+    { "v": ["fill", "pour"], "o": "mug", "if": "coffee_made has:mug at:kitchen", "say": "You pour a steaming cup of fresh coffee into the Java mug.", "do": ["set:mug_fresh", "host:coffee:refill"], "else": [["!at:kitchen", "The coffee is made in the kitchen."], "There's no fresh coffee to pour yet. The coffee maker needs beans."] },
+    { "v": "drink", "o": "mug", "if": "mug_fresh at:desk fire_lit lamp_on", "say": "You sit down at the desk and take a long, hot sip.", "do": ["host:coffee:sip", "host:lamp:true", "host:heater:true", "glance:6", "end:cozy"] },
+    { "v": "drink", "o": "mug", "if": "mug_fresh", "say": "*sip* Perfect. Hot, strong, and somehow still the best cup you've ever had. You'd enjoy it even more at the desk, with the fire going.", "do": ["host:coffee:sip"] },
+    { "v": "drink", "o": "mug", "say": "You sip the cold dregs. Bleh. Gritty and sad. You need fresh coffee, which means beans.", "do": ["host:coffee:sip"] },
+    { "v": "drink", "t": ["coffee", "tea"], "say": "You'd need it in a mug first." },
+
+    { "v": "sit", "at": "desk", "if": "mug_fresh has:mug fire_lit lamp_on", "say": "You sink into the desk chair with your fresh coffee.", "do": ["host:lamp:true", "host:heater:true", "glance:6", "end:cozy"] },
+    { "v": "sit", "at": "desk", "say": [["!mug_fresh", "You sit at the desk. It's nice, but your coffee is cold dregs. A fresh cup would make this perfect."], ["!fire_lit", "You sit at the desk with your coffee. It's a little chilly, though: the wood stove in the hearth is cold."], ["!lamp_on", "You sit in the dark with your coffee. The lamp would help."], "You sit at the desk. You should bring your coffee over."] },
+    { "v": "sit", "at": "hearth", "say": "You sink into the armchair. It nearly swallows you. Something small and hard digs into your back." },
+    { "v": "sit", "at": "porch", "say": [["step_fixed", "You rock in the rocking chair for a while. Creak. Creak. Creak. The step, for once, says nothing."], "You rock in the rocking chair for a while. Creak. Creak. Creak. The step answers: creeeak."] },
+    { "v": "sleep", "at": "loft", "say": "You lie down on the quilt. Just for a moment... You dream of a fox tapping on a creaky step, a moose afraid of bells, and green fire over the mountain. Then you wake, oddly refreshed." },
+    { "v": ["sit", "sleep"], "o": "bed", "say": "You lie down on the quilt. Just for a moment... You dream of a fox tapping on a creaky step, a moose afraid of bells, and green fire over the mountain. Then you wake, oddly refreshed." },
+    { "v": "sit", "o": ["armchair"], "say": "You sink into the armchair. It nearly swallows you. Something small and hard digs into your back." },
+    { "v": "sit", "o": "rocker", "say": "You rock in the rocking chair for a while. Creak. Creak. Creak." },
+
+    { "v": ["on", "light", "use", "push", "pull"], "o": "desklamp", "if": "!lamp_on", "say": "Click. The lamp blooms warm again.", "do": ["set:lamp_on", "host:lamp:true"], "else": "It's already on." },
+    { "v": "off", "o": "desklamp", "if": "lamp_on", "say": "Click. The desk goes dark, save for the CRT's glow. Moodier. Less cozy.", "do": ["clr:lamp_on", "host:lamp:false"], "else": "It's already off." },
+    { "v": ["on", "use"], "o": "heater", "if": "!heater_on", "say": "The heater clicks on and starts swivelling, warming your ankles one at a time.", "do": ["set:heater_on", "host:heater:true"], "else": "It's already on and doing its best." },
+    { "v": "off", "o": "heater", "say": "The heater clicks off and sulks.", "do": ["clr:heater_on", "host:heater:false"] },
+
+    { "v": "read", "o": "notebook", "id": "notebook", "loop": true, "seq": [
+      { "say": "You flip the Moleskine open. Page one, a to-do list:\n  - fix the creaky step on the porch (again)\n  - beans!! (the store only TRADES. bring the Dundie?)\n  - where IS the Dundie. check the armchair.\n(`read notebook` again to turn the page.)" },
+      { "say": "Page two, a scribbled algorithm and a doodle of a cube:\n  'R U R' U', repeat until serene. SERENITY NOW.'\nYou feel you could solve a Rubik's Cube now. Probably.", "do": ["set:knows_alg", "score:3:alg"] },
+      { "say": "Page three: 'The 9:42 waits for no one. Fare: one silver dollar. I hid my lucky dollar somewhere CREAKY so I wouldn't spend it. Genius.'" },
+      { "say": "Page four, in shaky pencil: 'The aurora is best from the summit. Take snowshoes. Take a HAT. The hermit knits them but he's always cold, poor guy. Soup?'" },
+      { "say": "Page five, a sketch of a moose: 'The moose on the viaduct is scared of exactly one thing: the church bell. (Key's in the puzzle box. Box wants the cube solved.)'" },
+      { "say": "The last page: 'xyzzy' (underlined three times), and a smudged phone number for someone called Bob Vance, Vance Refrigeration." }
+    ] },
+
+    { "v": ["solve", "use", "play", "fix"], "o": "cube", "if": "knows_alg", "say": "R U R' U'. R U R' U'. The colours shuffle and click home, one face, two faces, all six. Solved! Serenity now achieved.", "do": ["set:cube_solved", "host:cube:solve", "score:7:cube", "ach:cubist"], "else": "You twist the cube this way and that. After a while it's somehow more scrambled than when you started. Maybe you wrote the moves down somewhere?" },
+    { "v": "shuffle", "o": "cube", "say": "You give the cube a good scramble. Chaos restored.", "do": ["clr:cube_solved", "host:cube:shuffle"] },
+    { "v": ["put", "use", "insert"], "o": "cube", "w": "box", "if": "cube_solved !box_open", "say": "The solved cube drops into the recess with a satisfying click. Gears whirr inside the box, the lid springs up, and there, on a velvet cushion, sits a small brass key. You take it.", "do": ["del:cube", "set:box_open", "get:key", "score:5:key"], "else": [["box_open", "The box is already open."], "The cube fits the recess, but nothing happens. The note burnt into the lid says SOLVE ME FIRST. Meaning the cube, you suspect."] },
+    { "v": ["open", "search", "push", "pull"], "o": "box", "if": "!box_open", "say": "It won't open. There's a cube-shaped recess in the lid and a note: SOLVE ME FIRST." },
+
+    { "v": ["search", "push", "pull", "examine"], "o": "armchair", "if": "!dundie_found", "say": "You dig down between the cushions: two pens, a remote, a petrified Dorito and... a small gold trophy. A Dundie award!", "do": ["set:dundie_found", "get:dundie", "score:5:dundie"] },
+    { "v": ["search"], "o": "armchair", "say": "More crumbs. You've had the good stuff already." },
+    { "v": "search", "at": "hearth", "t": [""], "if": "!dundie_found", "say": "The armchair cushions look like they've swallowed a few things." },
+
+    { "v": ["light", "on", "use"], "o": ["stove", "matches"], "w": [null, "stove"], "at": "hearth", "if": "has:matches wood_in !fire_lit", "say": "You strike a match and coax the kindling until the logs catch. Soon the stove is roaring and the whole cabin turns golden and warm.", "do": ["set:fire_lit", "score:10:fire"] },
+    { "v": ["light", "on", "use"], "o": ["stove", "matches", "firewood"], "w": [null, "stove", "matches", "firewood"], "at": "hearth", "if": "has:matches has:firewood !fire_lit", "say": "You stack the firewood in the stove, strike a match, and coax the kindling until the logs catch. Soon the stove is roaring and the whole cabin turns golden and warm.", "do": ["del:firewood", "set:fire_lit", "score:10:fire"], "else": [["fire_lit", "The fire is already going nicely."], ["!has:firewood", "The stove is empty. You'll need firewood (there's a stack on the porch)."], "You need something to light it with."] },
+    { "v": ["put", "use"], "o": "firewood", "w": "stove", "if": "!fire_lit", "say": "You stack the firewood in the stove. Now you just need to light it.", "do": ["del:firewood", "set:wood_in"] },
+    { "v": ["off"], "o": "stove", "say": "It's too nice a fire to put out." },
+
+    { "v": ["open", "search", "pull"], "o": "drawer", "if": "!matches_found", "say": "You pull the drawer open: string, a takeout menu, a spoon from 1987, and a box of matches. You take the matches.", "do": ["set:matches_found", "get:matches", "score:2:matches"] },
+    { "v": ["open", "search", "pull", "close"], "o": "drawer", "say": "Just string, a takeout menu and that spoon." },
+
+    { "v": ["open", "search"], "o": "trunk", "if": "!trunk_open", "say": "The lid creaks up. Under some moth-eaten sweaters lies a brass lantern, full of oil. You take it.", "do": ["set:trunk_open", "get:lantern", "score:3:lantern"] },
+    { "v": ["open", "search"], "o": "trunk", "say": "Sweaters, cedar, and a single mitten with no partner. Nothing else." },
+    { "v": ["light", "on", "use"], "o": ["lantern", "matches"], "w": [null, "lantern", "matches"], "if": "has:lantern has:matches !lantern_lit", "say": "You strike a match and touch it to the wick. The lantern burns with a steady yellow flame.", "do": ["set:lantern_lit", "score:2:lit"], "else": [["lantern_lit", "It's already lit."], "You need a match to light it."] },
+    { "v": "off", "o": "lantern", "say": "You turn the wick down until the flame goes out.", "do": ["clr:lantern_lit"] },
+    { "v": ["light", "use"], "o": "matches", "say": "You strike a match. It flares, smells wonderful, and burns your fingers. You'd do better lighting something with it." },
+
+    { "v": ["examine", "use", "look"], "o": "telescope", "say": "You squint through the eyepiece. The moon swims into view: a {moon} moon, every crater sharp. You nudge the dial and the moon shifts a phase as you watch. Panning down, you see a light in a crooked hut halfway up the mountain, and beside it, for one second, something very tall and very hairy. Then just a tree.", "do": ["host:moon:next", "score:2:telescope", "ach:stargazer"] },
+
+    { "v": "take", "o": "woodpile", "t": ["", "wood", "firewood", "log", "logs"], "say": "You take an armful of firewood from the stack.", "if": "!has:firewood", "do": ["get:firewood"], "else": "You already have an armful." },
+    { "v": "take", "t": ["firewood", "wood", "log", "logs", "kindling", "armful"], "at": "porch", "if": "!has:firewood", "say": "You take an armful of firewood from the stack.", "do": ["get:firewood"], "else": "You already have an armful." },
+    { "v": ["chop", "split"], "at": "porch", "say": "The firewood is already split. Someone was very diligent. Possibly you, in a past life." },
+    { "v": ["search", "pull", "open", "examine", "push"], "o": "step", "if": "!dollar_found", "say": "You crouch and work the loose end of the board up. Underneath, glinting in the snow-light: a silver dollar! Your lucky dollar. You take it.", "do": ["set:dollar_found", "get:dollar", "score:5:dollar"] },
+    { "v": ["fix", "push", "jump"], "o": "step", "if": "dollar_found !step_fixed", "say": "You stamp the board back down, hard, twice. It settles with a satisfied thunk. For the first time in years, it doesn't creak. Somewhere, a to-do list gets one item shorter.", "do": ["set:step_fixed", "score:3:step", "ach:handyman"], "else": [["step_fixed", "It's fixed. It doesn't even creak in a minor key any more."], "You stamp on it. CREEEAK. Something about the board seems loose, though."] },
+    { "v": ["take", "wear"], "o": "snowshoes", "if": "in:snowshoes:porch", "say": "You lift the snowshoes off their nail and tuck them under your arm. You'll strap them on when you need them.", "do": ["get:snowshoes"] },
+
+    { "v": ["follow"], "o": "fox", "if": "!fox_led", "say": "The fox trots uphill without looking back. You follow it to the porch, where it sits beside the creaky step, taps it twice with a paw, and gives you a look. Then it's off into the pines, back to its path.", "do": ["set:fox_led", "go:porch"], "else": "The fox has shown you all it's going to. It's a fox, not a tour guide." },
+    { "v": ["pet", "give", "feed"], "o": "fox", "say": "The fox considers you, then allows exactly one pat on the head before stepping back with great dignity. You have made a friend. A small, suspicious friend.", "do": ["ach:foxfriend"] },
+    { "v": "give", "o": "soup", "w": "fox", "say": "The fox sniffs the soup and gives you a look that clearly says: no soup for me." },
+
+    { "v": ["talk", "say"], "o": "soupman", "say": "\"NO SMALL TALK!\" He points his ladle at the sign. \"You want soup, you order soup!\"" },
+    { "v": ["order", "buy", "take"], "o": ["cart", "soupman", "soup"], "at": "square", "if": "!has:soup", "say": "He ladles a cup of mulligatawny without a word and holds it out across the cart. He's staring at your feet.", "do": ["set:soup_offered"] },
+    { "v": ["order", "buy", "say", "take"], "t": ["soup", "mulligatawny", "bisque", "crab bisque", "the soup", "some soup", "one soup", "cup of soup", "soup please"], "at": "square", "if": "!has:soup !soup_offered", "say": "He ladles a cup of mulligatawny without a word and holds it out across the cart. He's staring at your feet.", "do": ["set:soup_offered"], "else": [["has:soup", "\"One soup per customer!\""], "He's still holding the cup out. Still staring at your feet. The sign, you recall, has a step two."] },
+    { "v": "step", "at": "square", "t": ["left", "to left", "to the left", "aside", ""], "if": "soup_offered", "say": "You step smartly to the left. The soup man nods once, almost respectfully, and hands over the cup. You've got soup!", "do": ["clr:soup_offered", "get:soup", "score:5:soup", "ach:soup"], "else": "You step to the left. The soup man narrows his eyes. You haven't ordered anything." },
+    { "v": "go", "t": ["w", "left"], "at": "square", "if": "soup_offered", "say": "You step to the left. The soup man nods once, almost respectfully, and hands over the cup. You've got soup!", "do": ["clr:soup_offered", "get:soup", "score:5:soup", "ach:soup"] },
+    { "v": ["go", "take", "talk", "say", "look", "examine", "wait"], "at": "square", "if": "soup_offered", "say": "\"NO SOUP FOR YOU!\" He snatches the cup back. \"Come back... one minute!\" (The sign: order, then step to the left.)", "do": ["clr:soup_offered"] },
+    { "v": ["eat", "drink"], "o": "soup", "say": "You raise it to your lips... and stop. Somebody up the mountain needs this more than you do. You can feel it." },
+
+    { "v": ["give", "show", "trade"], "o": "dundie", "w": "storekeeper", "say": "The storekeeper's eyes go wide. \"Is that... a Dundie?\" He snatches it, polishes it on his shirt and places it reverently on the shelf beside a beet. \"Fair trade. Take the beans. Do not tell anyone I was emotional.\"", "do": ["del:dundie", "get:beans", "score:10:beans"] },
+    { "v": ["buy", "take", "order"], "o": "beans", "say": "\"Not for sale,\" says the storekeeper. \"For trade. Items of genuine value only.\"" },
+    { "v": ["buy", "take", "order"], "t": ["beans", "coffee", "coffee beans", "sack", "bag of beans"], "at": "store", "say": "\"Not for sale,\" says the storekeeper. \"For trade. Items of genuine value only. A Dundie, for example.\"" },
+    { "v": ["shake", "use", "take", "push"], "o": "globe", "say": "You give the snow globe a gentle shake. Snow swirls around the tiny cabin... and outside the store window, real snow begins to fall over the valley. The storekeeper gives you a long, slow look.", "do": ["host:snow:true:40", "glance:5", "score:2:globe", "ach:snowglobe"] },
+    { "v": ["on", "use", "push", "pull", "start"], "o": "encabulator", "say": "You flick the switch. The Retro Encabulator spins up with a hum: the spurving bearings align, the panametric fan tilts, the lotus-o-delta winding goes reciprocating dingle-arm... It produces precisely nothing, very impressively, and then stops. The storekeeper is breathing heavily.", "do": ["ach:encabulator"] },
+
+    { "v": ["play", "use", "push"], "o": "organ", "say": "You play the opening of Bach's Toccata in D minor. Da-da-DAAA, da-da-da-da-DAAA. Without middle C it's more of a Toccata in D Approximately, but it echoes nicely." },
+    { "v": ["open", "unlock", "use"], "o": ["towerdoor", "key"], "w": [null, "key", "towerdoor"], "at": "church", "if": "has:key !tower_open", "say": "The brass key turns with a satisfying clunk, and the tower door swings open. Narrow stairs wind up into the dark.", "do": ["set:tower_open", "score:5:tower"], "else": [["tower_open", "It's already open."], "It's locked. The keyhole is small and brass."] },
+    { "v": "go", "at": "church", "t": ["u"], "if": "has:key !tower_open", "say": "You unlock the tower door with the brass key and climb the narrow stairs.", "do": ["set:tower_open", "score:5:tower", "go:belfry"] },
+    { "v": ["ring", "pull", "use", "push"], "o": "bell", "if": "!moose_gone", "say": "You haul on the rope. BONG. BONG. BONG. The bell's voice rolls across the valley, rattling windows and knocking snow off roofs. Down in town, people throw open their doors and start a party. And out on the viaduct the moose jumps, turns, and lollops off into the trees, deeply offended.", "do": ["set:moose_gone", "del:moose", "host:party:true:25", "glance:6", "score:10:bell", "ach:bellringer"] },
+    { "v": ["ring", "pull", "use", "push"], "o": "bell", "say": "BONG. The valley cheers again. The town's party gets a second wind.", "do": ["host:party:true:15"] },
+
+    { "v": "talk", "o": "stationmaster", "id": "stationmaster", "seq": [
+      "\"Evening. The 9:42 leaves at 9:42. Every night. Whatever the clock says.\" He taps his watch. \"Fare's one silver dollar, return. Over the viaduct, through the tunnel, to Pinecrest Halt. Trail to the summit starts there.\"",
+      { "say": "\"The 13:13? Bless you, it hasn't run since 1913. Folk say it still stops in the tunnel, at the old platform, for anyone who's got business aboard.\" He rummages under the counter. \"Speaking of which, this has been in lost property for a hundred years. Addressed to the conductor. You look like someone with business. Take it.\" He hands you an old letter.", "do": ["get:letter", "score:3:letter"] },
+      "\"Mind the moose on the viaduct. It only listens to the church bell.\"",
+      "\"The 9:42 waits for no one. Except me. I'm the one who blows the whistle.\""
+    ] },
+    { "v": ["give", "buy", "trade", "show"], "o": ["dollar", "ticket"], "w": [null, "stationmaster"], "at": "station", "if": "has:dollar", "say": "You slide the silver dollar under the window. The stationmaster bites it, nods, and punches you a return ticket with a tiny moose-shaped hole. \"The 9:42 is in whenever you're ready. Just board.\"", "do": ["del:dollar", "get:ticket", "score:5:ticket"], "else": [["has:ticket", "You already have a ticket."], "\"One silver dollar,\" says the stationmaster. \"No dollar, no ride.\""] },
+    { "v": ["buy", "order"], "t": ["ticket", "a ticket", "return ticket", "fare"], "at": "station", "if": "has:dollar", "say": "You slide the silver dollar under the window. The stationmaster bites it, nods, and punches you a return ticket with a tiny moose-shaped hole. \"The 9:42 is in whenever you're ready. Just board.\"", "do": ["del:dollar", "get:ticket", "score:5:ticket"], "else": [["has:ticket", "You already have a ticket."], "\"One silver dollar,\" says the stationmaster. \"No dollar, no ride.\""] },
+    { "v": ["board", "wait", "go"], "t": ["", "train", "the train", "942", "9 42", "in", "carriage"], "at": "station", "if": "has:ticket", "say": "At 9:42 exactly (the clock gives up arguing) the little train hisses in. You climb aboard and the stationmaster blows his whistle.", "do": ["set:ride_up", "host:train", "go:carriage"], "else": "No ticket, no train. The stationmaster taps the timetable." },
+    { "v": ["board", "wait"], "t": ["", "train", "the train", "942", "9 42", "carriage"], "at": "halt", "if": "has:ticket", "say": "You wave down the return train. It hisses up to the halt, and you climb aboard.", "do": ["clr:ride_up", "host:train", "go:carriage"], "else": "The trains stop here on request, for people with tickets." },
+    { "v": "enter", "at": "carriage", "if": "ride_up", "say": "The train pulls out of town, past the lake and the Christmas tree, then out over the viaduct: the gorge drops away below the window. (The moose, if it's there, does not get out of the way of a train. It simply isn't where the train is.) Then the roar of the tunnel, dark... and out the far side. \"Pinecrest Halt!\"", "do": ["score:3:ride"] },
+    { "v": "enter", "at": "carriage", "if": "!ride_up", "say": "The train backs through the tunnel and over the viaduct, the valley's lights spread out below. \"Town! All change!\"" },
+
+    { "v": ["push", "pull", "attack"], "o": "moose", "say": "\"Mmmrrrf.\" The moose does not move. It glances towards the church tower, though." },
+    { "v": ["give", "feed"], "o": "*", "w": "moose", "say": "The moose sniffs it, sneezes on you, and goes back to chewing nothing in particular." },
+    { "v": "yell", "at": "viaduct", "say": "You shout at the moose. It has heard worse, from bigger moose. It glances towards the church tower in town, though, as if that's the only noise it respects." },
+
+    { "v": "wait", "at": "tunnel", "if": "lit has:letter !here:conductor", "say": "You wait on the old platform. The lantern flickers. The air turns cold, then colder. A whistle, no longer far off. Then pale light floods the tunnel, and a pale, see-through train glides out of nowhere and stops at Platform Nowhere without a sound. A ghostly conductor steps down and holds out his hand.", "do": ["put:conductor:tunnel"] },
+    { "v": "wait", "at": "tunnel", "if": "lit !has:letter", "say": "You wait on the old platform. Somewhere, very far off, a whistle that no living engine makes. Nothing comes. Perhaps the 13:13 only stops for people with business aboard." },
+    { "v": ["give", "show"], "o": "letter", "w": "conductor", "say": "The conductor takes the letter with trembling, see-through fingers, breaks the wax, and reads. \"She said yes,\" he whispers. \"A hundred years, and she said yes.\" He smiles for the first time in a century and punches a ticket for you out of thin air. \"All aboard! One last run.\"", "do": ["del:letter", "host:ghostTrain", "glance:12", "end:ghost"] },
+    { "v": ["board"], "at": "tunnel", "if": "here:conductor", "say": "\"Not without business aboard,\" says the conductor, gently, and glances at your pocket. \"Has anything come for me?\"" },
+
+    { "v": ["give"], "o": "soup", "w": "hermit", "say": "The hermit wraps both hands around the cup and drinks it in one long, steaming gulp. \"Mulligatawny! From the soup fella? He never serves me, ever since the incident.\" He pulls the knitted hat off his own head and plonks it on yours. \"Here. Gary knits me a new one every week anyway.\"", "do": ["del:soup", "get:hat", "score:5:hat", "set:wearing_hat"] },
+    { "v": ["say", "answer", "type"], "t": ["42", "forty two", "fortytwo", "the answer is 42"], "at": "hut", "say": "The hermit slaps his knee. \"Forty-two! I knew it. Gary owes me a fish.\"", "do": ["score:3:answer", "ach:answer"] },
+    { "v": ["say", "answer"], "t": ["42", "forty two"], "say": "Forty-two. Somewhere up the mountain, a hermit nods without knowing why." },
+    { "v": ["knock"], "at": "hut", "say": "Knock knock. \"Come in! Well, don't, there's no room. Gary's in. Just talk to me out here.\"" },
+    { "v": ["wear"], "o": "hat", "say": "You pull the knitted hat down over your ears. Warm, if faintly doggy.", "do": ["set:wearing_hat"] },
+    { "v": ["wear"], "o": "snowshoes", "say": "You strap on the snowshoes, walk like a duck for a few steps, and unstrap them again. Better to carry them until you need them. You'll put them on automatically, like a pro." },
+    { "v": "enter", "at": "snowfield", "once": true, "id": "snowfield", "say": "You strap on the snowshoes and set off across the snow. Each step sinks a little, holds, and creaks.", "do": ["score:5:snowfield"] },
+    { "v": "follow", "o": "footprints", "id": "bigfoot", "seq": [
+      "You follow the footprints to the boulder. Behind it: more footprints, heading away. Fresh. Steaming, almost.",
+      "You follow them further. They lead to a tree. Something is behind the tree. You creep round. It's another tree.",
+      { "say": "You follow the prints until they simply stop, in the middle of the open snow, as if whoever made them took off like a startled pheasant. Far away, someone chuckles, deep and friendly. You never quite see him. Nobody ever does.", "do": ["ach:bigfoot"] },
+      "The footprints go round in a big circle back to you. You've been following yourself. Or he has."
+    ] },
+    { "v": ["yell", "sing"], "at": "snowfield", "say": "You let loose a magnificent yodel. It echoes off the peak... and the peak answers with a rumble. Away up the far slope, a whole snowfield lets go and pours down into the trees in a great white cloud. Oops. Nobody hurt, except the snowfield's dignity.", "do": ["host:avalanche", "glance:7", "ach:avalanche"] },
+    { "v": "enter", "at": "summit", "say": "The air is very still. The sky seems to be holding its breath. (Perhaps you should wait.)", "do": ["score:5:summit"] },
+    { "v": ["wait", "examine", "sit"], "at": "summit", "t": ["", "up", "sky", "aurora", "northern lights", "north", "stars"], "say": "You sit on the cairn and wait. The green hush on the horizon brightens, lifts, unfolds... and then the whole sky is moving: curtains of green and violet light rippling over the peaks, so close it feels like you could hear them. Down in the valley, a little window glows: your desk, your lamp, your cold coffee. You've never minded cold coffee less.", "do": ["host:aurora:true:30", "glance:12", "end:aurora"] },
+    { "v": ["write", "sign", "use"], "o": "cairn", "say": "You sign the logbook: 'Made it. The coffee was cold. Worth it.'", "do": ["ach:logbook"] }
+  ],
+  "hints": [
+    { "if": "at:square soup_offered", "say": "Read the sign again: order, then *step to the left*." },
+    { "if": "at:square !has:soup !has:hat", "say": "The soup man has rules: read the sign on his cart. Order soup, then do *exactly* what step two says. And no small talk." },
+    { "if": "at:summit", "say": "Nothing to do but *wait*, and look up." },
+    { "if": "at:tunnel !lit", "say": "It's dark. You need a light: the lantern from the loft trunk, lit with a match." },
+    { "if": "at:tunnel has:letter !here:conductor", "say": "The old platform. The 13:13 stops here for people with business aboard. You have a letter... try *waiting*." },
+    { "if": "at:tunnel here:conductor has:letter", "say": "Give the conductor his letter." },
+    { "if": "at:viaduct here:moose", "say": "The moose won't budge for you. Something loud might shift it: the church bell, say. (Or skip the walk: the train goes over the moose's head, more or less.)" },
+    { "if": "at:hut !has:hat has:soup", "say": "The hermit's freezing. Give him the soup." },
+    { "if": "at:hut !has:hat", "say": "The hermit's freezing, and he has a hat. Bring him something hot from town. The soup cart in the square, perhaps." },
+    { "if": "at:hut !has:snowshoes", "say": "The snow above is waist deep. There's a pair of snowshoes on the cabin porch." },
+    { "if": "at:snowfield !has:hat", "say": "It's too cold on the ridge without a hat. The hermit has one." },
+    { "if": "at:station !has:ticket has:dollar", "say": "Buy a ticket: give the dollar to the stationmaster." },
+    { "if": "at:station has:ticket", "say": "*Board the train* (or just wait for the 9:42)." },
+    { "if": "at:station !has:letter !gone:letter", "say": "Talk to the stationmaster a couple of times. He knows things." },
+    { "if": "at:church !tower_open has:key", "say": "Unlock the tower door with the brass key." },
+    { "if": "at:church !tower_open", "say": "The bell tower is locked; the key is somewhere in your cabin. (The puzzle box on the bookshelf.)" },
+    { "if": "at:belfry", "say": "Ring the bell!" },
+    { "if": "at:store has:dundie", "say": "Give the Dundie to the storekeeper." },
+    { "if": "at:store !gone:beans !has:beans", "say": "The storekeeper only trades. He'd do anything for a Dundie award. There's one lost in your armchair at home." },
+    { "if": "at:porch !dollar_found", "say": "That creaky step: look under it." },
+    { "if": "at:path !fox_led", "say": "The fox seems to want to show you something. Follow it." },
+    { "if": "at:loft !trunk_open", "say": "Old trunks hold old things. Open it." },
+    { "if": "at:kitchen !matches_found", "say": "That drawer's open a crack. Open it." },
+    { "if": "at:kitchen coffee_made !mug_fresh has:mug", "say": "Fill the mug with coffee." },
+    { "if": "at:kitchen coffee_made !mug_fresh", "say": "Fresh coffee! Bring your Java mug from the desk and fill it." },
+    { "if": "at:kitchen has:beans", "say": "Make coffee (or ask nicely: sudo make me a coffee)." },
+    { "if": "at:hearth !dundie_found", "say": "Armchairs swallow things. Search it." },
+    { "if": "at:hearth !fire_lit has:firewood has:matches", "say": "Light the stove." },
+    { "if": "has:cube knows_alg !cube_solved", "say": "You know the moves now. Solve the cube." },
+    { "if": "has:cube cube_solved !box_open", "say": "Put the solved cube in the puzzle box on the bookshelf by the desk." },
+    { "if": "at:desk mug_fresh fire_lit lamp_on", "say": "Everything's ready. Sit down and enjoy your coffee." },
+    { "if": "at:desk !knows_alg", "say": "Start with the notebook on the desk: *read* it, a few times. It's full of your own good advice." },
+    { "if": "!dundie_found", "say": "Your coffee's cold. Beans come from the general store in town, but the storekeeper only trades, and he collects Dundies. Search the armchair in the hearth." },
+    { "if": "!has:beans !beans_in", "say": "Take the Dundie to the general store in town (west along the lake shore, then south) and trade it for beans." },
+    { "if": "!coffee_made", "say": "Back to the kitchen with the beans: make coffee." },
+    { "if": "!mug_fresh", "say": "Fill your Java mug at the kitchen's coffee maker." },
+    { "if": "!fire_lit !matches_found", "say": "The stove needs lighting: matches in the kitchen drawer, firewood on the porch." },
+    { "if": "!fire_lit", "say": "Light the stove in the hearth: firewood from the porch, a match from the kitchen." },
+    { "if": "!ended_cozy", "say": "Bring your fresh coffee to the desk, and sit." },
+    { "if": "!has:hat", "say": "For the aurora, climb to the summit. You'll need snowshoes, a hat (the hermit's), and a way across the mountain: the train, or the tunnel." }
+  ],
+  "endings": {
+    "cozy": {
+      "title": "A Cozy Night In",
+      "text": "The coffee is perfect. The stove ticks and glows, the lamp makes its warm circle, and the snow keeps falling past the window, unhurried. The CRT hums. Somewhere out there, a fox, a moose, a hermit and his roommate are all getting on with their nights. You have nowhere to be, and that is exactly where you are."
+    },
+    "aurora": {
+      "title": "The Lights Over the Mountain",
+      "text": "You stay until your toes complain, and then a while longer. Later, much later, you'll try to describe it to someone and give up halfway, and they'll nod like they understand. They won't. You had to be there. You were."
+    },
+    "ghost": {
+      "title": "The Last Run of the 13:13",
+      "text": "The ghost train carries you out of the tunnel and across the viaduct, pale as moonlight, the whole valley spread out below the window. Then it swings round and glides back towards the mountain, carrying a conductor who is finally, after a hundred years, going home. At the tunnel mouth he tips his cap, you step down, and the train, and he, and the whole pale glow of it, fade into the dark like breath on a window. On the seat beside you: a ticket, punched with a heart."
+    }
+  },
+  "achievements": {
+    "sudo": { "title": "Okay.", "text": "sudo make me a coffee." },
+    "teapot": { "title": "418", "text": "Asked a teapot for coffee." },
+    "recursion": { "title": "Turtles All the Way Down", "text": "Played the game inside the game." },
+    "xyzzy": { "title": "Magic Word", "text": "Said xyzzy at the desk, and a star winked." },
+    "cubist": { "title": "Serenity Now", "text": "Solved the Rubik's Cube." },
+    "handyman": { "title": "Plan Completed", "text": "Fixed the creaky step at last." },
+    "foxfriend": { "title": "Fantastic", "text": "Patted the fox." },
+    "soup": { "title": "Soup For You", "text": "Got soup from the soup man." },
+    "snowglobe": { "title": "Let It Snow", "text": "Shook the snow globe; the valley followed." },
+    "encabulator": { "title": "Prefabulated", "text": "Switched on the Retro Encabulator." },
+    "bellringer": { "title": "I Wake the Valley", "text": "Rang the church bell." },
+    "stargazer": { "title": "Stargazer", "text": "Looked at the moon through the telescope." },
+    "answer": { "title": "Don't Panic", "text": "Told the hermit the answer." },
+    "bigfoot": { "title": "Almost Had Him", "text": "Followed the footprints all the way." },
+    "avalanche": { "title": "Yodel-ay-hee-oops", "text": "Yodelled on the snowfield." },
+    "logbook": { "title": "Was Here", "text": "Signed the summit logbook." },
+    "grue": { "title": "Not Eaten", "text": "Lingered in the dark a bit too long." },
+    "cartographer": { "title": "Cartographer", "text": "Visited every place in the valley." }
+  }
+}

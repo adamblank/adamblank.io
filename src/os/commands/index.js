@@ -13,9 +13,10 @@ import unix from './unix.js';
 import procs from './procs.js';
 import display from './display.js';
 import secrets from './secrets.js';
+import adventure from './adventure.js';
 
 export function createRegistry() {
-  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot, ...unix, ...procs, ...display, ...secrets];
+  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot, ...unix, ...procs, ...display, ...secrets, ...adventure];
   const byName = new Map();
   for (const c of list) {
     byName.set(c.name, c);

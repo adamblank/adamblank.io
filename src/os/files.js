@@ -139,6 +139,20 @@ export const SECRET = [
   '  cat /var/log/train.log',
 ].join('\n');
 
+// A postcard in the visitor's home: the way into the text adventure.
+export const POSTCARD = [
+  'GREETINGS FROM THE VALLEY',
+  '',
+  'Wish you were here! The lake is frozen, the',
+  'soup man is in a mood, and there is a moose on',
+  'the viaduct who will not move for anybody.',
+  '',
+  'You could come and see for yourself: type',
+  '`adventure`. Bring a hat.',
+  '',
+  '  - the fox',
+].join('\n');
+
 export const EMPTY_NOTE = 'nothing here yet; check back.';
 
 // The tree, as nested plain objects: a string or function is a file, an
@@ -177,7 +191,7 @@ export function systemTree({ trainLog }) {
         },
         visitor: {
           owner: 'visitor',
-          dir: { 'readme.txt': { file: VISITOR_README }, '.secret': { file: SECRET } },
+          dir: { 'readme.txt': { file: VISITOR_README }, 'postcard.txt': { file: POSTCARD }, '.secret': { file: SECRET } },
         },
       },
     },
