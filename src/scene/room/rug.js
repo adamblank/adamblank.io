@@ -28,7 +28,7 @@ export function paintRug(g, cx, cy) {
       [16, wine], [17, flax], [19, blue], [21, navy]]) {
       rect(0, 0, 124 - inset, 66 - inset, color);
     }
-    for (let y = 0; y < 65; y += 3) rect(124, y, 6, 2, '#a27860');
+    for (let y = 0; y < 65; y += 8) rect(124, y, 6, 5, '#a27860');
     for (let i = 0; i <= 6; i++) {
       const petals = i % 2 ? blue : '#9d5945';
       flower(9 + i * 17, 56, petals, flax);
@@ -67,4 +67,17 @@ export function paintRug(g, cx, cy) {
     rect(0, 0, 5, 4, wine);
   }
   g.restore();
+
+  // At the low camera angle a screen pixel spans roughly three to four rows
+  // of stitches. Average along that axis once, leaving the columns, floorboards
+  // and nearest-neighbour pixel scaling sharp.
+  const x = cx - 130, y = cy - 66;
+  const rug = g.getImageData(x, y - 2, 260, 136);
+  const pixels = rug.data, row = rug.width * 4;
+  const source = pixels.slice();
+  for (let i = 2 * row; i < pixels.length - 2 * row; i++) {
+    pixels[i] = (source[i - 2 * row] + 2 * source[i - row] + 2 * source[i]
+      + 2 * source[i + row] + source[i + 2 * row]) / 8;
+  }
+  g.putImageData(rug, x, y - 2);
 }
