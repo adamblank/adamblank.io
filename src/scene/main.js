@@ -151,12 +151,15 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const snakePlant = part('snake-plant');
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
-  // The cube sits on the end table's lower shelf, under the snake plant (see end-table.js:
-  // the shelf is centred 0.65 above the floor, 0.09 thick).
+  // The cube lives on the end table's lower shelf, under the snake plant, when the framing
+  // shows that shelf (tall windows); otherwise on the tabletop beside the pot. See placeCube.
+  // (end-table.js: the shelf is centred 0.65 above the floor and 0.09 thick.)
   const rubiks = part('rubiks');
-  rubiks.position.copy(table.position);
-  rubiks.position.y = FLOOR_Y + 0.65 + 0.045;
   const cube = buildRubiks(kitFor('rubiks'), rubiks);
+  const CUBE_SPOTS = {
+    shelf: { x: table.position.x - 0.12, y: FLOOR_Y + 0.65 + 0.045, z: table.position.z + 0.2 },
+    top: { x: table.position.x - 0.7, y: table.position.y, z: table.position.z + 0.36 },
+  };
   buildFloor(kitFor('floor'), part('floor'), chair, table);
   // The lamp dims the room's fill light and the unlit parts that have its light painted in.
   const baked = [];
@@ -204,8 +207,26 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     cam.frame(W, H, portrait);
     outside.updateMatrixWorld();
     aimFireworks();
+    placeCube();
     placeScreen();
     requestFrame();
+  }
+  // Shelf if the whole cube (and its float while solving) is on screen standing up, clear of
+  // the corner buttons; otherwise the tabletop. Only decided from the standing view.
+  let cubeSpot = '';
+  function placeCube() {
+    if (cam.seatAmount() !== 0 && cubeSpot) return;
+    const s = CUBE_SPOTS.shelf, pad = 64 / stage.clientHeight * 2;   // ~64 CSS px for the buttons
+    const lo = probe.set(s.x, s.y, s.z).project(cam.camera).clone();
+    const hi = probe.set(s.x, s.y + 0.75, s.z).project(cam.camera);
+    const fits = lo.y > -1 + pad && hi.y < 1 && Math.abs(lo.x) < 0.97;
+    const spot = fits ? 'shelf' : 'top';
+    if (spot === cubeSpot) return;
+    cubeSpot = spot;
+    const p = CUBE_SPOTS[spot];
+    rubiks.position.set(table.position.x, p.y, table.position.z);
+    cube.setRest(p.x - table.position.x, p.z - table.position.z);
+    rubiks.userData.spot = spot;
   }
   // The screen's texels match the scene's pixels; seated on a phone they grow a little
   // (to whole device pixels), so the text stays readable. At rest the screen's canvas

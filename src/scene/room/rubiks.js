@@ -7,7 +7,7 @@
 
 const SIZE = 0.28;                // edge of the whole cube
 const C = SIZE / 3;               // one cubie
-const REST = { x: -0.12, z: 0.2, yaw: 0.42 };   // on the table's lower shelf, between the legs
+const REST = { x: -0.7, z: 0.36, yaw: 0.42 };   // where it sits in the group; main.js moves it (shelf or tabletop)
 const LIFT = SIZE * 1.35;         // how far the solving cube floats above the table
 const SHADOW = 0.6, BRIGHT = 1.25; // shadow opacity at rest; sticker brightness (lifts them off the night)
 // Faces: outward axis (0 x, 1 y, 2 z) and sign, and the sticker colour.
@@ -276,5 +276,7 @@ export function buildRubiks({ THREE, toon, flat }, parent) {
       return action === 'shuffle' ? 'shuffling' : queue.length ? 'solving' : 'solved';
     },
     busy: () => mode !== 'idle' || glow > 0 || hop > 0,
+    // Where it rests, in the group's space (the group's origin is the surface it sits on).
+    setRest(x, z) { anchor.position.x = x; anchor.position.z = z; },
   };
 }
