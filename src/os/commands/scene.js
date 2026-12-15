@@ -55,8 +55,8 @@ const town = {
   name: 'town', aliases: ['townlights'], category: 'scene',
   summary: "the lakeside town's windows, on or off",
   usage: 'town [on|off]',
-  man: 'Lights or darkens the windows of the little town across the lake (and their reflections in the water). With no argument it toggles.\n\ntown on\ntown off\n\nSee also `blackout`, and `morse` to make them blink a message.',
-  see: ['blackout', 'morse', 'lamp', 'scene'],
+  man: 'Lights or darkens the windows of the little town across the lake (and their reflections in the water). With no argument it toggles.\n\ntown on\ntown off\n\nSee also `blackout`, `party`, and `morse` to make them blink a message.',
+  see: ['blackout', 'morse', 'party', 'lamp', 'scene'],
   run(ctx) {
     const want = onOff(ctx.args[0]);
     if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: town [on|off])`); return; }
@@ -96,6 +96,33 @@ const morse = {
     if (text !== asked) ctx.out(asked.length > MORSE_MAX ? `(the wire takes ${MORSE_MAX} characters at most.)` : "(skipped what morse can't spell.)", '1');
     const secs = v && v.seconds ? v.seconds : 8;
     ctx.glance(Math.min(30, Math.ceil(secs) + 1));
+  },
+};
+
+const PARTY = 30;   // seconds of a party with no argument
+
+const party = {
+  name: 'party', aliases: ['fiesta', 'celebrate'], category: 'scene',
+  summary: 'the town across the lake throws a party',
+  usage: 'party [on|off]',
+  man: `The town across the lake throws a party: its windows swap their warm glow for reds, greens, golds and blues, stepping from house to house so the colours ripple along the shore, and the lake mirrors every one.\n\nparty       a ${PARTY}-second party, then back to the usual glow\nparty on    until you say so\nparty off   everyone goes home\n\nTry it with \`firework 5\`.`,
+  see: ['town', 'firework', 'scene'],
+  run(ctx) {
+    const a = ctx.args[0];
+    const want = a === undefined ? true : onOff(a);
+    if (want === 'bad' || want === undefined) { ctx.err(`${ctx.name}: on or off? (usage: party [on|off])`); return; }
+    const timed = a === undefined;
+    const r = timed ? ctx.call('party', true, PARTY) : ctx.call('party', want);
+    if (!r.ok) { ctx.err('the town has an early night planned. no party.'); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want;
+    ctx.scene.party = on && !timed;
+    if (!on) ctx.out('the music stops, the colours fade, and the town goes back to its warm glow.');
+    else {
+      ctx.out(pick(['the town is throwing a party! every window changes colour.', 'red, green, gold, blue: the windows across the lake start to dance.',
+        'somebody across the lake found the party lights.'], ctx.rand));
+      if (timed) ctx.out(`(a ${PARTY}-second party. \`party on\` keeps it going.)`, '1');
+    }
+    ctx.glance(on ? 7 : 4);
   },
 };
 
@@ -467,7 +494,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -475,6 +502,7 @@ const scene = {
       ['heater', 'heater', s.heater ? 'on' : 'off', 'heater [on|off]'],
       ['town', 'townLights', s.town ? 'lit' : 'dark', 'town [on|off]'],
       ['morse', 'morse', '', 'morse <message>'],
+      ['party', 'party', s.party ? 'on' : 'off', 'party [on|off]'],
       ['fireworks', 'firework', '', 'firework [n]'],
       ['train', 'train', '', 'train'],
       ['station', 'iss', '', 'iss'],
@@ -503,4 +531,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];

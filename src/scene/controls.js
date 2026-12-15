@@ -27,6 +27,9 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     // The town's windows blink a message in morse code ('sos' by default; up to 24 characters,
     // unsupported ones dropped): { text, code, seconds } as sent, or 'busy' while one is going.
     morse: message => kick(morse.send(message)),
+    // The town throws a party: its windows cycle through festive colours, house by house,
+    // and the lake follows. Same convention as fog; with seconds, it winds down by itself.
+    party: (on, seconds) => kick(lake.setParty(pick(lake.partyOn(), on), seconds)),
     // Fog over the lake and the viaduct; with seconds, it lifts by itself after that long.
     fog: (on, seconds) => kick(mist.setFog(pick(mist.fogOn(), on), seconds)),
     // The moon: a phase name ('new' … 'waning crescent', see sky.js), 'next', or nothing
@@ -41,6 +44,6 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
       || snow.busy() || aurora.busy() || mist.busy() || avalanche.busy() || morse.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive(), avalanche: avalanche.busy(), morse: morse.busy() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive(), avalanche: avalanche.busy(), morse: morse.busy(), party: lake.partyOn() }),
   };
 }

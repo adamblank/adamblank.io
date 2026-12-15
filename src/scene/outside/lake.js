@@ -5,6 +5,8 @@
 // back house by house in a quick ripple along the shore. The water also carries
 // a few coloured streaks for fireworks (fireworkLights, set by fireworks.js).
 // setSignal forces every window lit or dark at once, for morse code (morse.js).
+// setParty turns the windows festive: colours stepping house by house, rippling
+// along the shore, and the reflections follow.
 import { TPU, hex, mix, profile, wander, canvasLayer, layerMesh } from './paint.js';
 import { glow } from './sky.js';
 
@@ -87,8 +89,17 @@ export function buildLake(kit, parent) {
   // ripple also plays while the scene is paused). Each house's turn comes by
   // its place along the shore, with a little jitter.
   const lightState = `
-    uniform float townAge, townOn, signal;
+    uniform float townAge, townOn, signal, partyAge, partyOn, partyT;
     float h(float n){ return fract(sin(n) * 43758.5453); }
+    float sweepDelay(float x){ return 0.05 + clamp((x + 2.0) / 48.0, 0.0, 1.0) * ${RIPPLE.toFixed(2)} + 0.12 * h(floor(x * 0.6) + 3.0); }
+    bool partying(float x){ return (partyAge >= sweepDelay(x)) == (partyOn > 0.5); }
+    // Party colours: red, green, gold, blue, pink, in steps that run along the shore
+    // (about one house per step), each block changing twice a second.
+    vec3 partyC(float x){
+      float i = mod(floor(partyT * 2.0 - floor(x / 1.6)), 5.0);
+      return i < 1.0 ? vec3(1.0, 0.24, 0.2) : i < 2.0 ? vec3(0.3, 0.95, 0.38) : i < 3.0 ? vec3(1.0, 0.78, 0.22)
+        : i < 4.0 ? vec3(0.32, 0.56, 1.0) : vec3(1.0, 0.36, 0.8);
+    }
     bool isOff(float phase){
       if (signal >= 0.0) return false;
       float slot = floor((time + phase * 7.0) / 23.0);
@@ -97,11 +108,12 @@ export function buildLake(kit, parent) {
     bool townDark(float x, float phase){
       if (phase < 0.0) return false;
       if (signal >= 0.0) return signal < 0.5;
-      float delay = 0.05 + clamp((x + 2.0) / 48.0, 0.0, 1.0) * ${RIPPLE.toFixed(2)} + 0.12 * h(floor(x * 0.6) + 3.0);
-      return (townAge >= delay) != (townOn > 0.5);
+      return (townAge >= sweepDelay(x)) != (townOn > 0.5);
     }`;
   // signal: -1 normal; 0 or 1 forces every window dark or lit (morse.js blinks it).
-  const shared = { time: { value: 0 }, townAge: { value: 1e4 }, townOn: { value: 1 }, signal: { value: -1 } };
+  // partyAge/partyOn: the festive colours sweep in and out like the switch; partyT is their clock.
+  const shared = { time: { value: 0 }, townAge: { value: 1e4 }, townOn: { value: 1 }, signal: { value: -1 },
+    partyAge: { value: 1e4 }, partyOn: { value: 0 }, partyT: { value: 0 } };
   const town = { on: true, age: 1e4 };
   // The painted panes (and doors) darken with their lights.
   {
@@ -110,11 +122,15 @@ export function buildLake(kit, parent) {
     const v = c => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
     const ox = townMesh.position.x;
     townMesh.material.onBeforeCompile = sh => {
-      sh.uniforms.townAge = shared.townAge; sh.uniforms.townOn = shared.townOn; sh.uniforms.time = shared.time; sh.uniforms.signal = shared.signal;
+      sh.uniforms.townAge = shared.townAge; sh.uniforms.townOn = shared.townOn; sh.uniforms.time = shared.time;
+      for (const k of ['signal', 'partyAge', 'partyOn', 'partyT']) sh.uniforms[k] = shared[k];
       sh.vertexShader = 'varying float vTX;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vTX = position.x + ${ox.toFixed(3)};`);
       sh.fragmentShader = 'varying float vTX;\nuniform float time;\n' + lightState + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        if (distance(diffuseColor.rgb, ${v(win)}) < 0.03 && townDark(vTX, 0.0)) diffuseColor.rgb = ${v(dark)};`);
+        if (distance(diffuseColor.rgb, ${v(win)}) < 0.03) {
+          if (townDark(vTX, 0.0)) diffuseColor.rgb = ${v(dark)};
+          else if (partying(vTX)) diffuseColor.rgb = partyC(vTX) * 0.45;
+        }`);
     };
   }
   {
@@ -129,15 +145,16 @@ export function buildLake(kit, parent) {
         ${lightState}
         void main(){
           float fl = h(floor(time * 9.0) + phase) * step(0.7, fract(phase * 3.3));
-          vC = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.68, 0.36), fl);
-          if (phase < 0.0) vC = vec3(1.0, 0.92, 0.7);
+          vC = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.68, 0.36), fl) * vec3(1., 0.64, 0.36);
+          if (phase < 0.0) vC = vec3(1.0, 0.92, 0.7) * vec3(1., 0.64, 0.36);
+          else if (partying(position.x)) vC = partyC(position.x) * 0.45;
           gl_PointSize = 7.0;
           gl_Position = isOff(phase) || townDark(position.x, phase) ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       fragmentShader: `varying vec3 vC; void main(){
         float d = length(gl_PointCoord - 0.5) * 7.0;
         float intensity = d < 0.75 ? 1.0 : d < 1.6 ? 0.22 : d < 2.6 ? 0.08 : 0.0;
-        gl_FragColor = vec4(vC * vec3(1., 0.64, 0.36), intensity);
+        gl_FragColor = vec4(vC, intensity);
       }`,
     })));
     // A warm haze over the town.
@@ -191,7 +208,7 @@ export function buildLake(kit, parent) {
   const fwPos = Array.from({ length: FW }, () => new THREE.Vector4(0, SHORE_Z + 1, 30, 0));
   const fwCol = Array.from({ length: FW }, () => new THREE.Vector3(1, 1, 1));
   const lakeMat = new THREE.ShaderMaterial({
-    uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, signal: shared.signal, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol },
+    uniforms: { ...shared, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol },
       aurora: { value: new THREE.Vector2(0, 0) }, moonlight: { value: 0 } }, fog: false,
     vertexShader: `varying vec2 water; varying float skew;
       void main(){
@@ -245,7 +262,7 @@ export function buildLake(kit, parent) {
           float r = h(row * 3.1 + L.w * 17.0 + slot + float(i));
           float w = 0.18 * (0.3 + r) * (1.0 + t * 0.6);
           if (dx < w && r > 0.25 + t * 0.4) {
-            c = mix(c, vec3(1.0, 0.61, 0.32), (1.0 - t) * 0.85);
+            c = mix(c, L.w >= 0.0 && partying(L.x) ? partyC(L.x) * 0.9 : vec3(1.0, 0.61, 0.32), (1.0 - t) * 0.85);
           }
         }
         // Fireworks: wider, broken streaks in the burst's colour.
@@ -280,8 +297,23 @@ export function buildLake(kit, parent) {
     shared.townOn.value = on ? 1 : 0;
     return on;
   }
+  // Party: on/off; with seconds, it winds down by itself after that long.
+  const party = { on: false, left: Infinity };
+  function setParty(on, seconds) {
+    party.left = on && seconds > 0 ? seconds : Infinity;
+    if (on === party.on) return on;
+    party.on = on;
+    shared.partyOn.value = on ? 1 : 0;
+    shared.partyAge.value = 0;
+    return on;
+  }
+  // Still sweeping, or a timed party still running (a party left on freezes while paused).
+  function partyBusy() { return shared.partyAge.value < RIPPLE + 0.3 || (party.on && party.left < Infinity); }
   function update(t, dt = 0) {
     shared.time.value = t;
+    if (party.left < Infinity && (party.left -= dt) <= 0) setParty(false);
+    if (shared.partyAge.value < 1e4) shared.partyAge.value += dt;
+    if (party.on || shared.partyAge.value < RIPPLE + 0.3) shared.partyT.value += dt;
     if (town.age < 1e4) town.age += dt;
     shared.townAge.value = town.age;
     const sweep = Math.min(1, town.age / (RIPPLE + 0.2));
@@ -301,9 +333,11 @@ export function buildLake(kit, parent) {
   // Every window at once: 1 lit, 0 dark, -1 back to normal (see morse.js).
   function setSignal(v) { shared.signal.value = v; }
   return {
-    update, setTown, setAurora, setMoonlight, setSignal,
+    update, setTown, setAurora, setMoonlight, setSignal, setParty,
+    partyOn: () => party.on,
+    partyBusy,
     townOn: () => town.on,
-    busy: () => town.age < RIPPLE + 0.3,
+    busy: () => town.age < RIPPLE + 0.3 || partyBusy(),
     fireworkLights: { pos: fwPos, col: fwCol },
   };
 }

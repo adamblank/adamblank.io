@@ -105,6 +105,9 @@ const SCENE = [
   ['morse', 'morse', ['sos']],
   ['morse Hello  World', 'morse', ['hello world']],
   ['sos', 'morse', ['sos']],
+  ['party', 'party', [true, 30]],
+  ['party on', 'party', [true]],
+  ['fiesta off', 'party', [false]],
   ['fog', 'fog', [undefined]],
   ['fog on', 'fog', [true]],
   ['haze off', 'fog', [false]],
@@ -182,6 +185,19 @@ test('morse: prints the code, notes what it skipped, waits its turn', () => {
   assert.match(b.run('man morse | cat'), /dash/);
   assert.match(booted({ over: { morse: () => 'busy' } }).run('morse'), /still signalling/);
   assert.match(booted({ omit: ['morse'] }).run('morse'), /switchboard/);
+});
+
+test('party: timed by default, on until off', () => {
+  const b = booted();
+  assert.match(b.run('scene'), /party\s+off\s+party \[on\|off\]/);
+  assert.match(b.run('party'), /30-second/);
+  assert.match(b.run('scene'), /party\s+off/);
+  b.run('party on');
+  assert.match(b.run('scene'), /party\s+on/);
+  assert.match(b.run('party off'), /goes home|warm glow/);
+  assert.match(b.run('party sideways'), /on or off/);
+  assert.match(b.run('man party | cat'), /ripple/);
+  assert.match(booted({ omit: ['party'] }).run('party'), /early night/);
 });
 
 test('fog: rolls in and lifts', () => {

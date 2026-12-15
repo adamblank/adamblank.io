@@ -11,7 +11,7 @@ export function fakeStorage(init = {}) {
 export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
   const calls = [];
   const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
-  let lamp = true, heat = true, town = true, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
+  let lamp = true, heat = true, town = true, party = false, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
   const PHASES = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'];
   const host = {
     lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
@@ -23,6 +23,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     shootingStar: rec('shootingStar', () => true),
     meteorShower: rec('meteorShower', () => 'started'),
     avalanche: rec('avalanche', () => 'started'),
+    party: rec('party', on => (party = on === undefined ? !party : on)),
     morse: rec('morse', (m = 'sos') => {
       const text = m.replace(/[^a-z0-9 .?]/g, '').slice(0, 24);
       return { text, code: text ? '... --- ...' : '', seconds: 6.6 };
