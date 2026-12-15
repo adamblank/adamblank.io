@@ -84,6 +84,20 @@ export function createOS(host = {}) {
     [['counting the stars ... 3'], ['4... 5... ....... ok']],
     [['asking bears nicely . ok']],
     [['finding the remote .. ok']],
+    [['turbo encabulator ... ok']],
+    [['prefabulating amulite ok']],
+    [['aligning the', 0.15], ['  spurving bearings . ok']],
+    [['serenity now ........ ok']],
+    [['ordering soup ...'], ['no soup for you!', 0.6], ['next! .............. ok']],
+    [['yada yada yada ...... ok']],
+    [['the cake ........... lie'], ['continuing anyway .. ok']],
+    [['blowing on cartridge  ok']],
+    [['it\'s dangerous to go', 0.15], ['alone. take this ... ok']],
+    [['tasting the coffee .. ok']],
+    [['smelling the pine ... ok']],
+    [['petting the dog ..... ok']],
+    [['feeling feelings .... ok']],
+    [['whistling a tune .... ok']],
   ].map(lines => lines.map(([t, delay = 0.25]) => ({ t, a: '1', delay })));
   const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
