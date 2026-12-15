@@ -133,6 +133,10 @@ const SCENE = [
   ['mix', 'cube', ['shuffle']],
   ['solve', 'cube', ['solve']],
   ['cube solve', 'cube', ['solve']],
+  ['refill', 'coffee', ['refill']],
+  ['pour', 'coffee', ['refill']],
+  ['more coffee', 'coffee', ['refill']],
+  ['coffee refill', 'coffee', ['refill']],
   ['look', 'glance', [6]],
   ['glance 10', 'glance', [10]],
 ];
@@ -231,6 +235,20 @@ test('lamp colours and disco', () => {
   assert.match(b.run('man lamp | cat'), /disco/);
   assert.match(booted({ omit: ['lampColor'] }).run('lamp color blue'), /only does amber/);
   assert.match(booted({ omit: ['lampDisco'] }).run('lamp disco'), /one colour/);
+});
+
+test('coffee: sips, then refills; more coffee', () => {
+  const b = booted();
+  assert.match(b.run('scene'), /coffee\s+hot\s+refill/);
+  assert.match(b.run('refill'), /already full/);
+  assert.match(b.run('coffee'), /\*sip\* still warm/);
+  const outs = [1, 2, 3, 4].map(() => b.run('coffee'));
+  assert.ok(outs.some(o => /pour|glug|fresh/.test(o)), 'a refill once it has gone down');
+  assert.ok(b.calls.some(c => c[0] === 'coffee' && c[1] === 'sip'));
+  assert.match(b.run('man refill | cat'), /quarter of an hour/);
+  assert.match(b.run('more /etc/motd | head -1'), /./);
+  assert.match(booted({ omit: ['coffee'] }).run('coffee'), /still warm/);
+  assert.match(booted({ omit: ['coffee'] }).run('refill'), /pot is empty/);
 });
 
 test('fog: rolls in and lifts', () => {

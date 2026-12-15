@@ -1,6 +1,7 @@
 // The fun stuff: fortune, snake, owl, coffee, hello, and a few hidden things.
 
 import { pick } from './util.js';
+import { refillCoffee } from './scene.js';
 import { wrapLine } from '../screen.js';
 import { createSnake } from '../programs/snake.js';
 
@@ -61,9 +62,17 @@ const owl = {
 const coffee = {
   name: 'coffee', category: 'fun',
   summary: 'a sip of coffee',
-  usage: 'coffee',
-  man: 'Takes a sip from the mug on the desk. It is always still warm. (See also /dev/coffee.)',
+  usage: 'coffee [refill]',
+  man: "Takes a sip from the Java mug on the desk. It is always still warm. Once it has gone down a bit, `coffee` pours you a fresh one instead (so does `coffee refill`, or see `refill`). (See also /dev/coffee.)",
+  see: ['refill'],
   run(ctx) {
+    if (ctx.has('coffee')) {
+      const a = (ctx.args[0] || '').toLowerCase();
+      if (['refill', 'more', 'pour'].includes(a)) { refillCoffee(ctx); return; }
+      const r = ctx.call('coffee', 'level');
+      if (r.ok && typeof r.value === 'number' && r.value < 0.9) { refillCoffee(ctx); return; }
+      ctx.call('coffee', 'sip');
+    }
     ctx.os.sips = (ctx.os.sips || 0) + 1;
     const n = ctx.os.sips;
     ctx.out(n < 4 ? '*sip* still warm.' : n < 7 ? '*sip* still warm. how is it still warm?' : '*sip* ...maybe that\'s enough coffee for tonight.');

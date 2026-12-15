@@ -1,6 +1,10 @@
 // Things on the desk besides the computer and lamp: a steaming Java mug
 // on a coaster, two stacked hardcover books, and a leather notebook with a fountain
 // pen. Static parts are merged into as few meshes as possible.
+//
+// The coffee is its own small mesh so it can move: it goes down slowly while the
+// page is open (full to a thin layer in about fifteen minutes, the steam thinning
+// as it goes and stopping near the bottom), and coffee('refill') tops it back up.
 import { DESK_Y } from '../layout.js';
 import { batch } from './batch.js';
 
@@ -59,16 +63,25 @@ export function buildDeskItems(kit, parent) {
   items.cyl(0.18, 0.18, 0.02, 12, 0xd9cdb6, MX, Y + 0.05, MZ);                          // mug base
   // The coffee sits a little below a thick white lip, so the rim reads against the wood behind.
   const TOP = Y + 0.04 + MH, LIP = 0.15, DROP = 0.045;
-  items.cyl(LIP, LIP, 0.01, 12, 0x3a1e10, MX, TOP - DROP, MZ);                             // coffee
   items.cyl(0.2, 0.2, 0.025, 14, 0xf6efe2, MX, TOP - 0.012, MZ, 0, 0, 0, true);            // rim band
   items.geo(new THREE.RingGeometry(LIP, 0.2, 14), 0xfff8ea, MX, TOP + 0.001, MZ, -Math.PI / 2); // lip
-  // The mug's inner wall above the coffee: an open cylinder turned inside out (winding reversed).
-  const wall = new THREE.CylinderGeometry(LIP, LIP, DROP, 14, 1, true);
-  const ix = wall.index.array;
-  for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; }
-  const nm = wall.attributes.normal.array;
-  for (let i = 0; i < nm.length; i++) nm[i] = -nm[i];
-  items.geo(wall, 0xd8c9ad, MX, TOP - DROP / 2, MZ);
+  // The mug's inner wall: open cylinders turned inside out (winding reversed), from the lip
+  // down to the bottom, in bands that darken with depth, with a faint stain at the brim line;
+  // the coffee hides what's below it. Seen from the room the mouth is a few pixels tall, so the
+  // coffee only goes down as far as still shows: at its lowest a thin crescent at the back.
+  const innerWall = (y0, y1, color) => {
+    const wall = new THREE.CylinderGeometry(LIP, LIP, y1 - y0, 14, 1, true);
+    const ix = wall.index.array;
+    for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; }
+    const nm = wall.attributes.normal.array;
+    for (let i = 0; i < nm.length; i++) nm[i] = -nm[i];
+    items.geo(wall, color, MX, (y0 + y1) / 2, MZ);
+  };
+  const FULL = TOP - DROP, EMPTY = FULL - 0.03;   // the coffee's surface, full and nearly empty
+  innerWall(FULL, TOP, 0xd8c9ad);
+  innerWall(FULL - 0.008, FULL, 0xa8865c);
+  innerWall(FULL - 0.05, FULL - 0.008, 0xc6b597);
+  innerWall(Y + 0.07, FULL - 0.05, 0xa89678);
   items.geo(new THREE.TorusGeometry(0.1, 0.03, 5, 10, Math.PI * 1.3), 0xefe5d3, MX + 0.2, Y + 0.25, MZ, 0, 0, -Math.PI * 0.65 + 0.0);
 
   // ---- Books: green below, yellow above, bound in cloth with raised spine bands.
@@ -124,6 +137,28 @@ export function buildDeskItems(kit, parent) {
   items.setParent(null);
   parent.add(items.mesh(vc));
 
+  // ---- The coffee: a dark disc that moves down the mug as it's drunk.
+  const cb = batch();
+  cb.cyl(LIP, LIP, 0.01, 12, 0x3a1e10, MX, FULL, MZ);
+  const coffee = cb.mesh(vc);
+  parent.add(coffee);
+  const DRAIN = 15 * 60;                        // seconds from full to a thin layer
+  const cup = { level: 1, from: 1, fill: 1, puff: 0 };   // fill < 1 while a refill is pouring
+  function setLevel(k) { cup.level = Math.max(0, Math.min(1, k)); coffee.position.y = (EMPTY - FULL) * (1 - cup.level); }
+  // 'refill': top it up ('refilling', or 'full' if it nearly is); 'sip': a little lower;
+  // 'level': how full, 0 (a thin layer) to 1.
+  function act(action) {
+    if (action === 'refill') {
+      if (cup.level > 0.97 && cup.fill >= 1) return 'full';
+      cup.from = cup.level; cup.fill = 0;
+      return 'refilling';
+    }
+    if (action === 'sip') { if (cup.fill >= 1) setLevel(cup.level - 0.05); return +cup.level.toFixed(2); }
+    if (action === 'level') return +cup.level.toFixed(2);
+    return 'bad';
+  }
+  const REFILL = 1.5;
+
   // ---- Steam: two thin strands that curl as they rise, drawn as one ribbon mesh.
   const ROWS = 18, STRANDS = 2, STEAM_Y0 = Y + 0.5, STEAM_H = 0.96;
   const pos = new Float32Array(STRANDS * ROWS * 2 * 3), col = new Float32Array(STRANDS * ROWS * 2 * 4), idx = [];
@@ -138,7 +173,21 @@ export function buildDeskItems(kit, parent) {
   steam.frustumCulled = false;
   parent.add(steam);
 
-  function update(t) {
+  function update(t, dt = 0) {
+    if (cup.fill < 1) {
+      cup.fill = Math.min(1, cup.fill + dt / REFILL);
+      const e = cup.fill * cup.fill * (3 - 2 * cup.fill);
+      setLevel(cup.from + (1 - cup.from) * e);
+      cup.puff = Math.sin(cup.fill * Math.PI);
+    } else {
+      if (cup.level > 0) setLevel(cup.level - dt / DRAIN);
+      cup.puff = Math.max(0, cup.puff - dt);
+    }
+    // Steam thins as the coffee goes down and stops when it's nearly gone; a refill puffs it back.
+    const heat = Math.min(1, Math.max(0, (cup.level - 0.08) / 0.55));
+    const strength = heat * heat * (3 - 2 * heat) * (1 + 0.6 * cup.puff);
+    steam.visible = strength > 0.01;
+    if (!steam.visible) return;
     for (let s = 0; s < STRANDS; s++) {
       const ph = s * 2.1, x0 = MX + (s ? 0.07 : -0.05);
       for (let r = 0; r < ROWS; r++) {
@@ -148,12 +197,16 @@ export function buildDeskItems(kit, parent) {
         const y = STEAM_Y0 + k * STEAM_H, z = MZ + 0.02;
         pos[i * 3] = x0 + sway - w; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
         pos[i * 3 + 3] = x0 + sway + w; pos[i * 3 + 4] = y; pos[i * 3 + 5] = z;
-        const a = Math.sin(Math.min(1, k) * Math.PI) * 0.55 * (0.8 + 0.2 * Math.sin(t * 2 + k * 5 + ph));
+        const a = Math.min(0.8, Math.sin(Math.min(1, k) * Math.PI) * 0.55 * (0.8 + 0.2 * Math.sin(t * 2 + k * 5 + ph)) * strength);
         for (let v = 0; v < 2; v++) { const o = (i + v) * 4; col[o] = 1; col[o + 1] = 0.75; col[o + 2] = 0.62; col[o + 3] = a; }
       }
     }
     sg.attributes.position.needsUpdate = true; sg.attributes.color.needsUpdate = true;
   }
   update(0);
-  return { update };
+  return {
+    update, coffee: act,
+    // True while a refill is pouring (or its steam still puffing).
+    busy: () => cup.fill < 1 || cup.puff > 0,
+  };
 }

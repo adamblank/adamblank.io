@@ -4,6 +4,7 @@
 import { columns } from '../screen.js';
 import { opts, readText } from './util.js';
 import { createLess } from '../programs/less.js';
+import { refillCoffee } from './scene.js';
 
 const label = (name, node) => name + (node.type === 'dir' && name !== '.' && name !== '..' ? '/' : '');
 
@@ -95,6 +96,7 @@ const less = {
   man: 'Shows a file (or piped text) a screen at a time.\n\nup/down, j/k        a line\nspace, PageDown     a page forward\nb, PageUp           a page back\ng / G               top / bottom\n/word               search; n and N find the next and previous\nq                   quit',
   see: ['cat', 'man'],
   run(ctx) {
+    if (ctx.name === 'more' && ctx.args.length === 1 && ctx.args[0].toLowerCase() === 'coffee') { refillCoffee(ctx); return; }
     let text, title;
     if (ctx.args[0]) {
       text = readText(ctx, ctx.args[0], 'less');

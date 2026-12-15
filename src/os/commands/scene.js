@@ -516,6 +516,32 @@ const cube = {
   },
 };
 
+// The Java mug on the desk: the coffee goes down slowly while you're here.
+// host.coffee('refill') answers 'refilling' | 'full'; 'level' and 'sip' answer 0..1.
+export function refillCoffee(ctx) {
+  const r = ctx.call('coffee', 'refill');
+  if (!r.ok) { ctx.err('the pot is empty. the kettle is thinking about it.'); return; }
+  if (r.value === 'full') ctx.out("it's already full to the brim. drink up first.");
+  else ctx.out(pick(['you pour a fresh cup. the steam curls up again.', 'glug, glug, glug. full to the brim, and hot.',
+    'a fresh pour. the whole cabin smells of coffee.'], ctx.rand));
+  ctx.glance(3);
+}
+
+const refill = {
+  name: 'refill', aliases: ['pour', 'topup'], category: 'scene',
+  summary: 'top up the coffee in the Java mug',
+  usage: 'refill',
+  man: "Tops up the Java mug on the desk. The coffee rises back to just under the white lip and the steam puffs up again.\n\nrefill\npour\nmore coffee\ncoffee      a sip, or a refill once it's gone down a bit\n\nThe coffee goes down slowly while you're here: in about a quarter of an hour it's down to the dregs, and the steam has stopped.",
+  see: ['coffee', 'lamp', 'scene'],
+  run(ctx) { refillCoffee(ctx); },
+};
+
+function coffeeWord(ctx) {
+  const r = ctx.call('coffee', 'level');
+  if (!r.ok || typeof r.value !== 'number') return '';
+  return r.value > 0.75 ? 'hot' : r.value > 0.3 ? 'half' : 'dregs';
+}
+
 const VIEWS = [
   'the lake is still. a light flickers in town.',
   'snow on the peaks, catching the starlight.',
@@ -560,7 +586,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -583,6 +609,7 @@ const scene = {
       ['mountain', 'avalanche', '', 'avalanche'],
       ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
+      ['coffee', 'coffee', coffeeWord(ctx), 'refill'],
       ['window', 'glance', '', 'look'],
     ];
     ctx.out('from this desk you can change:', '3');
@@ -600,4 +627,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, refill, look, scene];
