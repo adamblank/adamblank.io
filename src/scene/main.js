@@ -17,9 +17,10 @@
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, chair.js, end-table.js, snake-plant.js
-//   camera.js       framing (the camera holds still)
+//   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, town lights,
 //                   fireworks, train, space station, shooting star)
+//   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
 import { kitFor } from './kit.js';
@@ -43,6 +44,7 @@ import { buildDeskItems } from './room/desk-items.js';
 import { buildEndTable } from './room/end-table.js';
 import { buildSnakePlant } from './room/snake-plant.js';
 import { buildChair } from './room/chair.js';
+import { createOS } from '../os/index.js';
 
 // onEvent(name, data): news from the scene, e.g. ('train', { dir: 'down' }).
 // Returns the scene controls (see controls.js), or nothing if WebGL failed.
@@ -51,6 +53,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const pauseBtn = document.getElementById('pause');
   const levelBtn = document.getElementById('level');
   const typingInput = document.getElementById('typing');
+  const liveRegion = document.getElementById('crt-live');
 
   const canvas = document.createElement('canvas');
   canvas.className = 'scene';
@@ -84,6 +87,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const emit = (name, data) => {
     if (params.has('debug')) events.push([name, data]);
     try { onEvent?.(name, data); } catch (e) { console.warn(e); }
+    cabinOS.notify(name, data);        // e.g. the train log in /var/log
   };
   const train = buildTrain(kitFor('train'), outside, mountains, { onEvent: emit });
   const fireworks = buildFireworks(kitFor('fireworks'), outside, { water: lake.fireworkLights });
@@ -94,7 +98,46 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const desk = buildDesk(kitFor('desk'), part('desk'), room);
   const bookshelf = buildBookshelf(kitFor('bookshelf'), part('bookshelf'), room);
   const plants = buildPlants(kitFor('plants'), part('plants'));
-  const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, requestFrame, now });
+  // ---- The OS on the CRT, and sitting down at it. The OS reaches the scene through
+  // `host` (src/os/README.md); sit, stand and glance are the camera's part of it.
+  const host = {
+    open: url => window.open(url, '_blank', 'noopener'),
+    now: () => new Date(),
+    storage: {   // read when the OS starts, so it must be here from the beginning
+      get: k => { try { return localStorage.getItem('cabin-os:' + k); } catch { return null; } },
+      set: (k, v) => { try { localStorage.setItem('cabin-os:' + k, v); } catch { /* private mode */ } },
+    },
+  };
+  const cabinOS = createOS(host);
+  let seated = false, glanceTimer = 0;
+  const jumpCut = () => reducedMotion.matches;
+  function moveTo(on) { cam.setSeat(on, jumpCut()); placeScreen(); requestFrame(); }
+  function setSeated(on) {
+    clearTimeout(glanceTimer); glanceTimer = 0;
+    if (on !== seated) {
+      seated = on;
+      document.body.classList.toggle('seated', on);   // fades the name and links out
+      if (!on) typingInput.blur();
+    }
+    moveTo(on);
+  }
+  Object.assign(host, {
+    sit: () => setSeated(true),
+    stand: () => setSeated(false),
+    // Lean back so the window is in view for a while, then return to the screen.
+    glance(seconds = 3) {
+      if (!seated) return;
+      clearTimeout(glanceTimer);
+      moveTo(false);
+      glanceTimer = setTimeout(() => { glanceTimer = 0; if (seated) moveTo(true); }, (seconds + (jumpCut() ? 0 : 0.8)) * 1000);
+    },
+  });
+  const seat = {
+    seated: () => seated, sit: host.sit, stand: host.stand,
+    unglance() { if (glanceTimer) { clearTimeout(glanceTimer); glanceTimer = 0; moveTo(true); } },
+  };
+  const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, liveRegion, requestFrame, now, os: cabinOS, seat });
+  cam.setFocus(computer.focus);
   const lamp = buildLamp(kitFor('lamp'), part('lamp'));
   const deskItems = buildDeskItems(kitFor('deskitems'), part('deskitems'));
   const chair = buildChair(kitFor('chair'), part('chair'));
@@ -119,6 +162,9 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   lamp.attach({ fill, baked });
   const parts = [sky, mountains, lake, mist, train, fireworks, room, desk, bookshelf, plants, computer, lamp, deskItems, chair];
   const controls = createControls({ lamp, lake, sky, train, fireworks, requestFrame });
+  // The scene commands the OS can call (the rest of its host is above).
+  const { lamp: lampCtl, townLights, firework, train: sendTrain, iss, shootingStar } = controls;
+  Object.assign(host, { lamp: lampCtl, townLights, firework, train: sendTrain, iss, shootingStar });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();
@@ -147,11 +193,20 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     cam.frame(W, H, portrait);
     outside.updateMatrixWorld();
     aimFireworks();
-    computer.place(cam.camera, W, H, pixel);
+    placeScreen();
     requestFrame();
+  }
+  // The screen's texels match the scene's pixels; seated on a phone they grow a little
+  // (to whole device pixels), so the text stays readable. At rest the screen's canvas
+  // (and the OS's text grid) is sized to fit; while the camera moves or glances it keeps its size.
+  const seatTexel = () => (pixel > 1 ? pixel : Math.round(devicePixelRatio * 1.7) / devicePixelRatio || 2);
+  function placeScreen() {
+    const a = cam.seatAmount();
+    computer.place(cam.camera, W, H, pixel, a === 1 ? seatTexel() : a === 0 && !seated ? pixel : 0);
   }
 
   function update(t, dt) {
+    if (cam.step()) placeScreen();
     for (const p of parts) p.update?.(t, dt);
   }
   function draw() {
@@ -173,7 +228,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
       fxStamp = fx ? stamp : 0;
       update(clock, dt);
       draw();
-      if (controls.active()) requestFrame();
+      if (controls.active() || cam.moving()) requestFrame();
       else if (computer.keysMoving()) setTimeout(requestFrame, 60);
     });
   }

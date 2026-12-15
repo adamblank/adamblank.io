@@ -1,14 +1,14 @@
 // The computer: a late-90s beige desktop. A base unit, a CRT with a chamfered bezel
 // shell and a deep tapered back, and a low wedge keyboard whose keys are drawn into a
 // small texture (a key is only a render pixel or two tall, so boxes would just alias).
-// The terminal text is drawn on a separate 2D canvas laid exactly over the 3D glass,
-// so it stays crisp; this module positions it and feeds it keystrokes. Everything
+// The OS's screen is drawn on a separate 2D canvas laid exactly over the 3D glass,
+// so it stays crisp; this module positions it and feeds the OS keystrokes. Everything
 // stays in front of the window jamb (z > -0.5 where x < -2.15).
 import { DESK_Y } from '../layout.js';
-import { createTerminal } from './terminal.js';
+import { createRenderer } from './terminal.js';
 import { batch } from './batch.js';
 
-export function buildComputer(kit, parent, { stage, typingInput, requestFrame, now }) {
+export function buildComputer(kit, parent, { stage, typingInput, liveRegion, requestFrame, now, os, seat }) {
   const { THREE, toon, flat, canvasTex } = kit;
   const vc = toon(0xffffff, { vertexColors: true });
   const BEIGE = 0xd9cdb2, LIGHT = 0xebe2cb, SIDE = 0xc4b696, DARK = 0xa99b7c, DEEP = 0x7d6e54, SLOT = 0x3a2e20;
@@ -158,60 +158,120 @@ export function buildComputer(kit, parent, { stage, typingInput, requestFrame, n
   const SHIFTED = { '~': '`', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9', ')': '0', _: '-', '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'", '<': ',', '>': '.', '?': '/' };
   let pressed = 0;                                  // how many keys are currently down
 
-  // The terminal canvas, laid over the screen.
+  // The OS's screen: a canvas laid over the glass, drawn by the renderer.
   const overlay = document.createElement('canvas');
   overlay.className = 'screen';
   overlay.setAttribute('aria-hidden', 'true');
   stage.appendChild(overlay);
-  const term = createTerminal(overlay);
-  let lastKey = -10, rect = null, blink = 0;
+  const crt = createRenderer(overlay);
+  let lastKey = -10, rect = null, monitor = null, blink = 0, texel = 1, mode = 'saver';
 
   function press(i) {
     if (i === undefined) return;
     if (keyDown[i] <= 0) pressed++;
     keyDown[i] = 0.14; drawKey(i); kbTex.needsUpdate = true;
   }
-  function pressKey(name) {
+  function pressKey(name, ctrl) {
     const base = name.length === 1 ? (SHIFTED[name] || name.toUpperCase()) : name;
     press(keyIndex.get(base));
     if (name.length === 1 && /[A-Z!@#$%^&*()_+{}|:"<>?~]/.test(name)) press(keyIndex.get('Shift'));
+    if (ctrl) press(keyIndex.get('Ctrl'));
     blink = 0.12;
   }
-  const typeChar = ch => { term.type(ch); pressKey(ch); lastKey = now(); requestFrame(); };
-  const backspace = () => { term.backspace(); pressKey('Backspace'); lastKey = now(); requestFrame(); };
-  const enter = () => { term.enter(); pressKey('Enter'); lastKey = now(); requestFrame(); };
+  // One key press for the OS (src/os/README.md); returns whether the OS used it.
+  function send(ev) {
+    os.wake();
+    const used = os.key({ key: ev.key, ctrl: !!ev.ctrl, alt: !!ev.alt, shift: !!ev.shift, meta: !!ev.meta });
+    pressKey(ev.key, ev.ctrl); lastKey = now(); requestFrame();
+    return used;
+  }
 
+  // Keys. Standing, the tiny screen takes printable keys, Backspace and Enter, and leaves
+  // Tab and the arrows to the page. Seated, the OS also gets the navigation keys, Escape
+  // (which stands up when the OS has no use for it) and Ctrl+C / Ctrl+L.
+  const SEATED_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
     if (t && t !== document.body && t !== typingInput && t.matches('a, button, input, textarea, select, [contenteditable]')) return;
-    if (e.key === 'Backspace') { backspace(); e.preventDefault(); return; }
-    if (e.key === 'Enter') { enter(); e.preventDefault(); return; }
+    if (e.isComposing) return;
+    const ev = { key: e.key, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey };
+    if (seat.seated()) {
+      seat.unglance();
+      if (e.metaKey || e.altKey) return;
+      if (e.ctrlKey) { if (/^[cl]$/i.test(e.key)) { e.preventDefault(); send(ev); } return; }
+      if (e.key === 'Escape') { e.preventDefault(); if (!send(ev)) seat.stand(); return; }
+      if (SEATED_KEYS.has(e.key)) { e.preventDefault(); send(ev); return; }
+    } else if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Backspace' || e.key === 'Enter') { e.preventDefault(); send(ev); return; }
     if (t === typingInput) return;            // printable keys arrive through beforeinput
-    if (e.key.length === 1) { typeChar(e.key); if (e.key === ' ') e.preventDefault(); }
+    if (e.key.length === 1) { send(ev); if (e.key === ' ') e.preventDefault(); }
   });
+  // The hidden input: soft keyboards and input methods.
   typingInput.addEventListener('beforeinput', e => {
-    if (e.inputType === 'insertText' && e.data) [...e.data].forEach(typeChar);
-    else if (e.inputType === 'deleteContentBackward') backspace();
-    else if (e.inputType === 'insertLineBreak') enter();
+    if (e.inputType === 'insertText' && e.data) [...e.data].forEach(key => send({ key }));
+    else if (e.inputType === 'deleteContentBackward') send({ key: 'Backspace' });
+    else if (e.inputType === 'insertLineBreak') send({ key: 'Enter' });
     e.preventDefault();
   });
-  // On touch screens, tapping the monitor brings up the keyboard.
-  overlay.addEventListener('pointerdown', e => { e.preventDefault(); term.wake(); typingInput.focus({ preventScroll: true }); requestFrame(); });
 
-  // Lay the terminal canvas over the projected screen corners, snapped to the pixel grid.
-  function place(camera, W, H, pixel) {
-    const corners = [[-1, 1], [1, 1], [-1, -1]].map(([sx, sy]) => {
-      const v = new THREE.Vector3(SCREEN.x + sx * SCREEN.w / 2 * 0.94, SCREEN.y + sy * SCREEN.h / 2 * 0.92, SCREEN.z + 0.01).project(camera);
-      return [Math.round((v.x + 1) / 2 * W) * pixel, Math.round((1 - v.y) / 2 * H) * pixel];
-    });
-    const [tl, tr, bl] = corners;
-    term.resize(Math.round(Math.hypot(tr[0] - tl[0], tr[1] - tl[1]) / pixel), Math.round(Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) / pixel));
-    const [SW, SH] = term.size();
-    const a = (tr[0] - tl[0]) / SW, bb = (tr[1] - tl[1]) / SW, c = (bl[0] - tl[0]) / SH, d = (bl[1] - tl[1]) / SH;
+  // Pointer: clicking or tapping the monitor sits down (and brings up a soft keyboard);
+  // clicking anywhere else in the room stands up. Seated, a swipe on the screen is an arrow key.
+  const inMonitor = e => monitor && e.clientX >= monitor.x0 && e.clientX <= monitor.x1 && e.clientY >= monitor.y0 && e.clientY <= monitor.y1;
+  let swipe = null;
+  stage.addEventListener('pointerdown', e => {
+    const onScreen = e.target === overlay, hit = onScreen || inMonitor(e);
+    if (seat.seated() && !hit) { seat.stand(); return; }
+    if (!hit) return;
+    e.preventDefault();
+    os.wake();
+    typingInput.focus({ preventScroll: true });
+    if (!seat.seated()) seat.sit(); else seat.unglance();
+    swipe = onScreen && e.pointerType !== 'mouse' ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    requestFrame();
+  });
+  overlay.addEventListener('pointerup', e => {
+    if (!swipe || swipe.id !== e.pointerId || !seat.seated()) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    send({ key: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp') });
+  });
+
+  // Seated, the last few lines of output are mirrored for screen readers, at most about once a second.
+  let liveNext = '', liveTimer = 0;
+  function announce(fr) {
+    if (!liveRegion || !seat.seated() || fr.mode !== 'text') return;
+    liveNext = fr.lines.filter((l, i) => i !== fr.cursor?.y && l.trim()).slice(-3).map(l => l.trim()).join('\n');
+    if (!liveTimer) liveTimer = setTimeout(() => { liveTimer = 0; if (liveRegion.textContent !== liveNext) liveRegion.textContent = liveNext; }, 900);
+  }
+
+  const project = (camera, W, H, pixel, x, y, z) => {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return [Math.round((v.x + 1) / 2 * W) * pixel, Math.round((1 - v.y) / 2 * H) * pixel];
+  };
+  // Lay the screen canvas over the projected glass, snapped to the pixel grid. `tex` is the
+  // size of a screen texel in CSS pixels: given when the camera is at rest, it sizes the canvas
+  // (and so the OS's text grid); left out while the camera moves, the canvas just scales.
+  function place(camera, W, H, pixel, tex) {
+    const [tl, tr, bl] = [[-1, 1], [1, 1], [-1, -1]].map(([sx, sy]) =>
+      project(camera, W, H, pixel, SCREEN.x + sx * SCREEN.w / 2 * 0.94, SCREEN.y + sy * SCREEN.h / 2 * 0.92, SCREEN.z + 0.01));
+    if (tex) {
+      const g = crt.resize(Math.round(Math.hypot(tr[0] - tl[0], tr[1] - tl[1]) / tex), Math.round(Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) / tex));
+      os.resize(g.cols, g.rows);
+      texel = tex;
+    }
+    const [SW, SH] = crt.size();
+    let a = (tr[0] - tl[0]) / SW, bb = (tr[1] - tl[1]) / SW, c = (bl[0] - tl[0]) / SH, d = (bl[1] - tl[1]) / SH;
+    if (tex && Math.abs(bb) < 1e-6 && Math.abs(c) < 1e-6) { a = d = tex; }    // square on: whole texels
     overlay.style.width = SW + 'px'; overlay.style.height = SH + 'px';
     overlay.style.transform = `matrix(${a},${bb},${c},${d},${tl[0]},${tl[1]})`;
-    rect = { x: tl[0] / pixel, y: tl[1] / pixel, w: (tr[0] - tl[0]) / pixel, h: (bl[1] - tl[1]) / pixel };
+    // A big screen shrunk into the room view (glancing out of the window, standing up) is smoothed, not aliased.
+    overlay.style.imageRendering = Math.hypot(a, bb) < texel * 0.9 ? 'auto' : '';
+    rect = { x: tl[0] / pixel, y: tl[1] / pixel, w: SW * a / pixel, h: SH * d / pixel };
+    // The whole monitor front, for clicks.
+    const pts = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => project(camera, W, H, pixel, MX + sx * BW / 2, CY + sy * BH / 2, ZF));
+    const sr = stage.getBoundingClientRect();
+    monitor = { x0: sr.left + Math.min(...pts.map(p => p[0])), x1: sr.left + Math.max(...pts.map(p => p[0])), y0: sr.top + Math.min(...pts.map(p => p[1])), y1: sr.top + Math.max(...pts.map(p => p[1])) };
   }
 
   function update(t, dt) {
@@ -221,21 +281,31 @@ export function buildComputer(kit, parent, { stage, typingInput, requestFrame, n
         if (keyDown[i] > 0) { keyDown[i] -= dt; if (keyDown[i] <= 0) { pressed--; drawKey(i); kbTex.needsUpdate = true; } }
       }
     }
-    // The cursor blinks; it stays solid while typing. The terminal also owns the screensaver.
-    term.setCursor((t - lastKey) < 0.6 || Math.floor(t * 1.8) % 2 === 0);
-    term.tick(t, lastKey);
+    // The OS owns the cursor blink and the screensaver.
+    os.tick(t);
     // A very slight CRT flicker and the disk light.
     screenLight.intensity = 2.2 + 0.08 * Math.sin(t * 23) + 0.06 * Math.sin(t * 7.3);
     blink = Math.max(0, blink - dt);
     diskMat.color.copy(blink > 0 && Math.floor(t * 30) % 2 === 0 ? DISK_ON : DISK_OFF);
   }
+  // Redraw the screen only when the OS's frame changed (or the screensaver moves on).
+  function draw() {
+    const t = now();
+    if (!os.dirty && !crt.needsDraw(t)) return;
+    const fr = os.frame();
+    if (fr.mode === 'saver' && mode !== 'saver' && seat.seated()) seat.stand();   // dozing off sends the visitor back to the room
+    mode = fr.mode;
+    crt.draw(fr, t);
+    announce(fr);
+  }
 
   return {
     update,
     place,
-    draw: () => term.draw(),
-    keysMoving: () => pressed > 0 || blink > 0 || term.animating(),
+    draw,
+    keysMoving: () => pressed > 0 || blink > 0 || os.animating,
     overlay,
     overlayRect: () => rect,
+    focus: new THREE.Vector3(SCREEN.x, SCREEN.y, SCREEN.z),
   };
 }

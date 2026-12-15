@@ -61,7 +61,8 @@ the following seconds.
 | `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |
 | `shootingStar()` | `boolean` | A shooting star, now. |
 | `glance(seconds)` | — | Lean back from the screen so the window is in view for a while (used after scene commands while seated). |
-| `stand()` | — | Leave the desk (`exit`). |
+| `sit()` | — | Sit down at the desk: the camera moves in until the screen fills the view, and the grid grows (`os.resize`). Clicking the monitor does the same. |
+| `stand()` | — | Leave the desk (`exit`). Escape (when `os.key` returns `false`), clicking outside the monitor and the screensaver also stand up. |
 | `open(url)` | — | Open a link in a new tab. |
 | `now()` | `Date` | The visitor's clock. |
 | `storage` | `{ get(k), set(k, v) }` | Persists small strings (localStorage); may be missing. |
