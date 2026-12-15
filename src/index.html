@@ -64,7 +64,7 @@
   .stage canvas.console.open { opacity: 1; visibility: visible; transform: none; }
   @media (max-aspect-ratio: 4/5) {
     /* Phones: under the name, above where the soft keyboard comes up. */
-    .stage canvas.console { left: 50%; bottom: auto; top: 7.6rem; transform: translate(-50%, -.6rem); }
+    .stage canvas.console { left: 50%; bottom: auto; top: calc(7.6rem + 5vh); transform: translate(-50%, -.6rem); }
     .stage canvas.console.open { transform: translate(-50%, 0); }
   }
   @media (prefers-reduced-motion: reduce) { .stage canvas.console { transition: none; } }
@@ -145,7 +145,7 @@
     .panel {
       left: 0; right: 0; top: 0;
       width: auto;
-      padding: max(1.6rem, env(safe-area-inset-top)) 1.5rem 0;
+      padding: calc(max(1.6rem, env(safe-area-inset-top)) + 5vh) 1.5rem 0;
       text-align: center;
     }
     h1 { font-size: clamp(2.4rem, 12vw, 3.6rem); margin-bottom: .3em; }
