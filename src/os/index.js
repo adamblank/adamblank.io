@@ -79,7 +79,7 @@ export function createOS(host = {}) {
   }
   // The last boot check is a different bit of cheek each time.
   const BOOT_LAST = [
-    [['stoking the stove ... ok']],
+    [['warming the heater .. ok']],
     [['revving the engines . ok']],
     [['prepping the dundies  ok']],
     [['dividing by zero ...'], ['dbsnf... err', 0.6], ['never mind ........ ok']],

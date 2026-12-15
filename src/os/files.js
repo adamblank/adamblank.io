@@ -62,8 +62,7 @@ export const ASCII = {
 };
 
 export const MOTD = [
-  'Welcome to the cabin. The stove is lit',
-  "and the coffee's still warm.",
+  "Welcome to the cabin. The coffee's still warm.",
   '',
   'Type `help` to look around. From out here,',
   'try `fireworks`, `lamp off` or `train`;',
