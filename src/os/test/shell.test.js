@@ -140,6 +140,14 @@ test('exit stands up, or stays when the host cannot', () => {
   assert.match(c.run('exit'), /stay a while/);
 });
 
+test('sit asks the host to sit, or says so kindly when it cannot', () => {
+  const b = booted();
+  assert.match(b.run('sit'), /pull up the chair/);
+  assert.deepEqual(b.calls.at(-1), ['sit']);
+  const c = booted({ omit: ['sit'] });
+  assert.match(c.run('sit'), /sleeping cat/);
+});
+
 test('open uses host.open', () => {
   const b = booted();
   b.run('open github');

@@ -252,7 +252,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   reducedMotion.addEventListener('change', () => { if (!userPaused) setRunning(!reducedMotion.matches); });
   addEventListener('resize', resize);
   canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); pauseBtn.hidden = true; levelBtn.hidden = true;
+    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); computer.consoleEl.remove(); pauseBtn.hidden = true; levelBtn.hidden = true; document.getElementById('term').hidden = true;
   });
 
   // Draw a first frame, then swap it in over the still.
@@ -263,7 +263,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     draw();
   } catch (err) {
     console.warn('Scene failed, keeping the still.', err);
-    canvas.remove(); computer.overlay.remove();
+    canvas.remove(); computer.overlay.remove(); computer.consoleEl.remove();
     return;
   }
   // Memory and draw-call counts, for checking that new detail stays cheap.
@@ -295,6 +295,9 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   }
   pauseBtn.hidden = false;
   levelBtn.hidden = false;
+  const termBtn = document.getElementById('term');
+  setButton(termBtn, 'terminal', 'Open the cabin terminal (or just start typing)');
+  termBtn.hidden = false;
   setRunning(running);
   return controls;
 }

@@ -166,6 +166,50 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
   const crt = createRenderer(overlay);
   let lastKey = -10, rect = null, monitor = null, blink = 0, texel = 1, mode = 'saver';
 
+  // The standing console: the same OS in a small readable panel, so the visitor can
+  // run scene commands without sitting down (and see the window while they play out).
+  // Standing, the OS's grid is the console's; the tiny CRT shows the corner it can fit.
+  const consoleEl = document.createElement('canvas');
+  consoleEl.className = 'console'; consoleEl.id = 'console';
+  consoleEl.setAttribute('aria-hidden', 'true');
+  stage.appendChild(consoleEl);
+  const con = createRenderer(consoleEl);
+  const termBtn = document.getElementById('term');
+  let crtGrid = { cols: 16, rows: 8 }, conGrid = null, conOpen = false, conKey = '';
+  const CON_ROWS = 9;
+  function applyGrid() {
+    const g = !seat.seated() && conGrid ? conGrid : crtGrid;
+    os.resize(g.cols, g.rows);
+  }
+  // Size the console to the viewport, in screen texels of the scene's pixel size.
+  function sizeConsole(pixel) {
+    const sw = stage.clientWidth, sh = stage.clientHeight, portrait = sw / sh <= 0.8;
+    const cssW = portrait ? Math.min(sw - 20, 560) : Math.min(sw * 0.44, 620);
+    const key = cssW + 'x' + pixel;
+    if (key === conKey) return;
+    conKey = key;
+    conGrid = con.resize(Math.floor((cssW - 6) / pixel), CON_ROWS * 10 + 6, true);
+    const [w, h] = con.size();
+    consoleEl.style.width = w * pixel + 'px'; consoleEl.style.height = h * pixel + 'px';
+    applyGrid();
+  }
+  function showConsole(on) {
+    on = on && !seat.seated();
+    if (on === conOpen) return;
+    conOpen = on;
+    consoleEl.classList.toggle('open', on);
+    termBtn?.setAttribute('aria-expanded', String(on));
+    if (on) { os.wake(); applyGrid(); requestFrame(); }
+  }
+  termBtn?.addEventListener('click', () => {
+    if (seat.seated()) seat.stand();
+    const open = !conOpen;
+    showConsole(open);
+    if (open) typingInput.focus({ preventScroll: true });
+    else typingInput.blur();
+  });
+  consoleEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); typingInput.focus({ preventScroll: true }); });
+
   function press(i) {
     if (i === undefined) return;
     if (keyDown[i] <= 0) pressed++;
@@ -180,6 +224,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
   }
   // One key press for the OS (src/os/README.md); returns whether the OS used it.
   function send(ev) {
+    if (!seat.seated()) showConsole(true);
     os.wake();
     const used = os.key({ key: ev.key, ctrl: !!ev.ctrl, alt: !!ev.alt, shift: !!ev.shift, meta: !!ev.meta });
     pressKey(ev.key, ev.ctrl); lastKey = now(); requestFrame();
@@ -200,6 +245,12 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
       if (e.metaKey || e.altKey) return;
       if (e.ctrlKey) { if (/^[cl]$/i.test(e.key)) { e.preventDefault(); send(ev); } return; }
       if (e.key === 'Escape') { e.preventDefault(); if (!send(ev)) seat.stand(); return; }
+      if (SEATED_KEYS.has(e.key)) { e.preventDefault(); send(ev); return; }
+    } else if (conOpen) {
+      // Standing with the console open: it gets the editing keys too; Escape closes it.
+      if (e.metaKey || e.altKey) return;
+      if (e.ctrlKey) { if (/^[cl]$/i.test(e.key)) { e.preventDefault(); send(ev); } return; }
+      if (e.key === 'Escape') { e.preventDefault(); if (!os.key({ key: 'Escape' })) { showConsole(false); typingInput.blur(); } requestFrame(); return; }
       if (SEATED_KEYS.has(e.key)) { e.preventDefault(); send(ev); return; }
     } else if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Backspace' || e.key === 'Enter') { e.preventDefault(); send(ev); return; }
@@ -240,7 +291,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
   // Seated, the last few lines of output are mirrored for screen readers, at most about once a second.
   let liveNext = '', liveTimer = 0;
   function announce(fr) {
-    if (!liveRegion || !seat.seated() || fr.mode !== 'text') return;
+    if (!liveRegion || !(seat.seated() || conOpen) || fr.mode !== 'text') return;
     liveNext = fr.lines.filter((l, i) => i !== fr.cursor?.y && l.trim()).slice(-3).map(l => l.trim()).join('\n');
     if (!liveTimer) liveTimer = setTimeout(() => { liveTimer = 0; if (liveRegion.textContent !== liveNext) liveRegion.textContent = liveNext; }, 900);
   }
@@ -256,9 +307,11 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
     const [tl, tr, bl] = [[-1, 1], [1, 1], [-1, -1]].map(([sx, sy]) =>
       project(camera, W, H, pixel, SCREEN.x + sx * SCREEN.w / 2 * 0.94, SCREEN.y + sy * SCREEN.h / 2 * 0.92, SCREEN.z + 0.01));
     if (tex) {
-      const g = crt.resize(Math.round(Math.hypot(tr[0] - tl[0], tr[1] - tl[1]) / tex), Math.round(Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) / tex));
-      os.resize(g.cols, g.rows);
+      crtGrid = crt.resize(Math.round(Math.hypot(tr[0] - tl[0], tr[1] - tl[1]) / tex), Math.round(Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) / tex));
       texel = tex;
+      sizeConsole(pixel);
+      if (seat.seated()) showConsole(false);
+      applyGrid();
     }
     const [SW, SH] = crt.size();
     let a = (tr[0] - tl[0]) / SW, bb = (tr[1] - tl[1]) / SW, c = (bl[0] - tl[0]) / SH, d = (bl[1] - tl[1]) / SH;
@@ -291,11 +344,15 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
   // Redraw the screen only when the OS's frame changed (or the screensaver moves on).
   function draw() {
     const t = now();
-    if (!os.dirty && !crt.needsDraw(t)) return;
+    if (!os.dirty && !crt.needsDraw(t) && !(conOpen && con.needsDraw(t))) return;
     const fr = os.frame();
-    if (fr.mode === 'saver' && mode !== 'saver' && seat.seated()) seat.stand();   // dozing off sends the visitor back to the room
+    if (fr.mode === 'saver' && mode !== 'saver') {   // dozing off sends the visitor back to the room
+      if (seat.seated()) seat.stand();
+      showConsole(false);
+    }
     mode = fr.mode;
     crt.draw(fr, t);
+    if (conOpen) con.draw(fr, t);
     announce(fr);
   }
 
@@ -305,6 +362,7 @@ export function buildComputer(kit, parent, { stage, typingInput, liveRegion, req
     draw,
     keysMoving: () => pressed > 0 || blink > 0 || os.animating,
     overlay,
+    consoleEl,
     overlayRect: () => rect,
     focus: new THREE.Vector3(SCREEN.x, SCREEN.y, SCREEN.z),
   };

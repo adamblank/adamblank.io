@@ -22,6 +22,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     shootingStar: rec('shootingStar', () => true),
     glance: rec('glance', () => {}),
     stand: rec('stand', () => {}),
+    sit: rec('sit', () => {}),
     open: rec('open', () => {}),
     now: () => new Date(2026, 11, 14, 21, 5, 9),
     storage,

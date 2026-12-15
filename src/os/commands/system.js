@@ -256,6 +256,18 @@ const reboot = {
   run(ctx) { ctx.os.reboot(); },
 };
 
+const sit = {
+  name: 'sit', aliases: ['chair', 'login'], category: 'system', builtin: true,
+  summary: 'pull up a chair at the computer',
+  usage: 'sit',
+  man: 'Sits you down at the desk, face to face with the screen: a bigger screen for reading files, `man` pages and playing `snake`. `exit` (or Escape) gets you up again. You can also click the monitor.',
+  see: ['exit', 'snake'],
+  run(ctx) {
+    if (!ctx.call('sit').ok) { ctx.out('the chair is taken by a sleeping cat. try clicking the screen.'); return; }
+    ctx.out('you pull up the chair. the screen glows a little brighter.');
+  },
+};
+
 const exit = {
   name: 'exit', aliases: ['logout', 'quit'], category: 'system', builtin: true,
   summary: 'leave the desk',
@@ -267,4 +279,4 @@ const exit = {
   },
 };
 
-export default [help, man, apropos, which, type, history, clear, date, uptime, uname, hostname, whoami, who, finger, saver, reboot, exit];
+export default [help, man, apropos, which, type, history, clear, date, uptime, uname, hostname, whoami, who, finger, saver, reboot, sit, exit];

@@ -122,12 +122,14 @@ export function createRenderer(canvas) {
   }
 
   // The canvas size in texels. Picks the font and returns the text grid it fits.
-  function resize(w, h) {
+  // `large` asks for the readable font even on a short screen (the standing console).
+  function resize(w, h, large = false) {
     w = Math.max(30, w); h = Math.max(22, h);
     if (w === W && h === H && canvas.width === W) return { cols, rows };
     W = w; H = h;
     const L = FONTS.large;
-    font = Math.floor((W - 2 * L.pad) / L.cw) >= 28 && Math.floor((H - 2 * L.pad) / L.ch) >= 12 ? L : FONTS.small;
+    const fits = (c, r) => Math.floor((W - 2 * L.pad) / L.cw) >= c && Math.floor((H - 2 * L.pad) / L.ch) >= r;
+    font = (large ? fits(20, 4) : fits(28, 12)) ? L : FONTS.small;
     const f = font;
     cols = Math.floor((W - f.pad * 2 + 1) / f.cw);
     rows = Math.floor((H - f.pad * 2 + 1) / f.ch);

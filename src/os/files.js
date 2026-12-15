@@ -65,7 +65,9 @@ export const MOTD = [
   'Welcome to the cabin. The stove is lit',
   "and the coffee's still warm.",
   '',
-  'Type `help` to look around.',
+  'Type `help` to look around. From out here,',
+  'try `fireworks`, `lamp off` or `train`;',
+  '`sit` pulls up a chair.',
 ].join('\n');
 
 export const VISITOR_README = [

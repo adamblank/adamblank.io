@@ -51,6 +51,23 @@
     opacity: 0; transition: opacity .5s ease;
   }
   .stage canvas.screen.ready { opacity: 1; }
+  /* The standing console: Cabin OS in a small amber panel, so scene commands
+     (fireworks, the lamp, the train) can be typed while the window stays in view. */
+  .stage canvas.console {
+    position: absolute; z-index: 3; left: 1.1rem; bottom: max(1rem, env(safe-area-inset-bottom));
+    image-rendering: pixelated; cursor: text;
+    border: 3px solid #3a2914; border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(255, 181, 71, .18), 0 10px 30px rgba(8, 4, 20, .55);
+    opacity: 0; visibility: hidden; transform: translateY(.6rem);
+    transition: opacity .25s ease, transform .25s ease, visibility .25s;
+  }
+  .stage canvas.console.open { opacity: 1; visibility: visible; transform: none; }
+  @media (max-aspect-ratio: 4/5) {
+    /* Phones: under the name, above where the soft keyboard comes up. */
+    .stage canvas.console { left: 50%; bottom: auto; top: 7.6rem; transform: translate(-50%, -.6rem); }
+    .stage canvas.console.open { transform: translate(-50%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .stage canvas.console { transition: none; } }
 
   /* The text: always real HTML, laid over the sky. */
   .panel {
@@ -93,14 +110,14 @@
 
   .controls { position: absolute; z-index: 3; right: 1.1rem; bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; gap: .6rem; }
   .controls button {
-    position: relative; display: grid; place-items: center; font: inherit;
+    position: static; display: grid; place-items: center; font: inherit;
     width: 2.4rem; height: 2.4rem; padding: 0;
     color: var(--ink); background: rgba(20, 16, 50, .55); border: 1px solid rgba(246, 234, 210, .35);
     border-radius: 8px; cursor: pointer;
   }
   .controls button:hover { background: rgba(20, 16, 50, .8); }
   .controls button[hidden] { display: none; }
-  /* Hover and keyboard-focus tips, above the button and right-aligned to it. */
+  /* Hover and keyboard-focus tips, above the buttons and right-aligned to the row, so they stay on screen. */
   .controls button[data-tip]::after {
     content: attr(data-tip);
     position: absolute; right: 0; bottom: calc(100% + .5rem);
@@ -111,7 +128,9 @@
     opacity: 0; transform: translateY(.2rem); pointer-events: none;
     transition: opacity .15s, transform .15s;
   }
-  .controls button:hover::after, .controls button:focus-visible::after { opacity: 1; transform: none; }
+  .controls button:focus-visible::after { opacity: 1; transform: none; }
+  /* Only real hover: on touch screens a tap would leave the tip stuck. */
+  @media (hover: hover) { .controls button:hover::after { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .controls button[data-tip]::after { transition: none; } }
 
   .typing-target {
@@ -159,6 +178,7 @@
 </main>
 
 <div class="controls">
+  <button type="button" id="term" hidden aria-controls="console" aria-expanded="false"></button>
   <button type="button" id="level" hidden></button>
   <button type="button" id="pause" hidden></button>
 </div>

@@ -41,7 +41,9 @@ point** so the latest version can be opened in a browser locally.
 - `scene/layout.js`: shared positions (window, desk height, the outdoor group's placement).
 - `scene/outside/`: sky, mountains, lake and town, mist, and the train with its stone viaduct.
 - `scene/room/`: walls, desk, bookshelf, plants, computer, lamp, desk items and chair.
-  `terminal.js` draws the OS's frames onto the CRT (two bitmap fonts).
+  `terminal.js` draws the OS's frames onto the CRT (two bitmap fonts). Standing, the
+  OS also shows in a small console panel (`computer.js`, opened by typing or the
+  terminal button) so scene commands can be run with the window in view.
 - `scene/controls.js`: the scene effects the OS can trigger (lamp, heater, town lights,
   fireworks, train, space station, shooting star).
 - `os/`: Cabin OS, the operating system on the CRT: a pure model with no DOM or
