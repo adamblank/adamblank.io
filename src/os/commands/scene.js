@@ -178,7 +178,7 @@ const snow = {
   name: 'snow', aliases: ['snowfall', 'flurries'], category: 'scene',
   summary: 'let it snow outside the window',
   usage: 'snow [on|off]',
-  man: 'Starts the snow falling past the window: fine flakes far out over the lake, fatter ones drifting by just outside the glass. With no argument it toggles.\n\nsnow on\nsnow off\n\nStopped, the last flakes still in the air drift down before the sky clears.',
+  man: 'Starts the snow falling past the window: fine flakes far out over the lake, fatter ones drifting by just outside the glass. With no argument it toggles.\n\nsnow on\nsnow off\n\nLeave it falling and it piles up on the windowsill, deepest in the corners. Stopped, the last flakes still in the air drift down before the sky clears, and the drift on the sill slowly melts away.',
   see: ['look', 'scene'],
   run(ctx) {
     const want = onOff(ctx.args[0]);

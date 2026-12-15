@@ -42,7 +42,8 @@ point** so the latest version can be opened in a browser locally.
 - `scene/outside/`: sky, mountains, lake and town, mist, and the train with its stone viaduct;
   on request, fireworks, snow and the aurora.
 - `scene/room/`: walls, desk, bookshelf, plants, computer, lamp, desk items, chair, heater,
-  end table with snake plant, and a Rubik's Cube (`rubiks.js`, a real 3×3).
+  end table with snake plant, a Rubik's Cube (`rubiks.js`, a real 3×3), and the snow that
+  drifts on the windowsill while it snows (`sill-snow.js`).
   `terminal.js` draws the OS's frames onto the CRT (two bitmap fonts). Standing, the
   OS also shows in a small console panel (`computer.js`, opened by typing or the
   terminal button) so scene commands can be run with the window in view.

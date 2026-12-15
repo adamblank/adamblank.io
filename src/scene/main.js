@@ -19,7 +19,8 @@
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, heater.js, chair.js, end-table.js, snake-plant.js,
-//     rubiks.js (the Rubik's Cube on the end table's lower shelf)
+//     rubiks.js (the Rubik's Cube on the end table's lower shelf),
+//     sill-snow.js (snow piling up on the windowsill while it snows)
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
 //                   lights, fireworks, train, space station, shooting star, cube,
@@ -52,6 +53,7 @@ import { buildEndTable } from './room/end-table.js';
 import { buildSnakePlant } from './room/snake-plant.js';
 import { buildRubiks } from './room/rubiks.js';
 import { buildChair } from './room/chair.js';
+import { buildSillSnow } from './room/sill-snow.js';
 import { createOS } from '../os/index.js';
 
 // onEvent(name, data): news from the scene, e.g. ('train', { dir: 'down' }).
@@ -109,6 +111,9 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const heater = buildHeater(kitFor('heater'), part('heater'));
   const bookshelf = buildBookshelf(kitFor('bookshelf'), part('bookshelf'), room);
   const plants = buildPlants(kitFor('plants'), part('plants'));
+  // Snow drifts on the windowsill while it snows, and melts after.
+  const sillSnow = buildSillSnow(kitFor('sill-snow'), part('sill-snow'));
+  const drift = { update: (t, dt) => sillSnow.update(t, dt, snow.isOn()) };
   // ---- The OS on the CRT, and sitting down at it. The OS reaches the scene through
   // `host` (src/os/README.md); sit, stand and glance are the camera's part of it.
   const host = {
@@ -181,7 +186,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     });
   }
   lamp.attach({ fill, baked });
-  const parts = [sky, mountains, lake, mist, train, fireworks, snow, aurora, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
+  const parts = [sky, mountains, lake, mist, train, fireworks, snow, aurora, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
   const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
   const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl } = controls;
@@ -311,7 +316,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
       jsHeapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
   }
   if (params.has('debug')) {
-    window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE };
+    window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE, sillSnow };
     window.sceneControls = controls; window.sceneEvents = events;
   }
   canvas.classList.add('ready');
