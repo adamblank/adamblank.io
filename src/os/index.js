@@ -99,6 +99,8 @@ export function createOS(host = {}) {
     [['feeling feelings .... ok']],
     [['whistling a tune .... ok']],
     [['solving the riemann'], ['hypothesis... again. ok']],
+    [['enabling llm'], ['token maxing ........ ok']],
+    [['deciding what to watch'], ['on netflix ...', 0.8], ['aborting', 0.6]],
     [['planning the dinner'], ['party ...'], ['snip snap snip snap', 0.5], ['snip snap ........... ok']],
     [['these pretzels are'], ['making me thirsty ... ok']],
     [['writing jerk store'], ['comebacks ........... ok']],
