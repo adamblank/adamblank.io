@@ -155,7 +155,8 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   // shows that shelf (tall windows); otherwise on the tabletop beside the pot. See placeCube.
   // (end-table.js: the shelf is centred 0.65 above the floor and 0.09 thick.)
   const rubiks = part('rubiks');
-  const cube = buildRubiks(kitFor('rubiks'), rubiks);
+  const cubeKit = kitFor('rubiks');
+  const cube = buildRubiks(cubeKit, rubiks, capture ? cubeKit.rand : Math.random);
   const CUBE_SPOTS = {
     shelf: { x: table.position.x - 0.12, y: FLOOR_Y + 0.65 + 0.045, z: table.position.z + 0.2 },
     top: { x: table.position.x - 0.7, y: table.position.y, z: table.position.z + 0.36 },

@@ -57,8 +57,18 @@ export function buildDeskItems(kit, parent) {
   items.cyl(0.3, 0.3, 0.04, 14, 0x6b4426, MX, Y + 0.02, MZ);                            // coaster
   items.cyl(0.27, 0.27, 0.01, 14, 0x8a5a34, MX, Y + 0.043, MZ);
   items.cyl(0.18, 0.18, 0.02, 12, 0xd9cdb6, MX, Y + 0.05, MZ);                          // mug base
-  items.cyl(0.175, 0.175, 0.01, 12, 0x3a1e10, MX, Y + 0.04 + MH - 0.03, MZ);            // coffee
-  items.cyl(0.2, 0.2, 0.025, 14, 0xf6efe2, MX, Y + 0.04 + MH - 0.012, MZ, 0, 0, 0, true); // rim
+  // The coffee sits a little below a thick white lip, so the rim reads against the wood behind.
+  const TOP = Y + 0.04 + MH, LIP = 0.15, DROP = 0.045;
+  items.cyl(LIP, LIP, 0.01, 12, 0x3a1e10, MX, TOP - DROP, MZ);                             // coffee
+  items.cyl(0.2, 0.2, 0.025, 14, 0xf6efe2, MX, TOP - 0.012, MZ, 0, 0, 0, true);            // rim band
+  items.geo(new THREE.RingGeometry(LIP, 0.2, 14), 0xfff8ea, MX, TOP + 0.001, MZ, -Math.PI / 2); // lip
+  // The mug's inner wall above the coffee: an open cylinder turned inside out (winding reversed).
+  const wall = new THREE.CylinderGeometry(LIP, LIP, DROP, 14, 1, true);
+  const ix = wall.index.array;
+  for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; }
+  const nm = wall.attributes.normal.array;
+  for (let i = 0; i < nm.length; i++) nm[i] = -nm[i];
+  items.geo(wall, 0xd8c9ad, MX, TOP - DROP / 2, MZ);
   items.geo(new THREE.TorusGeometry(0.1, 0.03, 5, 10, Math.PI * 1.3), 0xefe5d3, MX + 0.2, Y + 0.25, MZ, 0, 0, -Math.PI * 0.65 + 0.0);
 
   // ---- Books: green below, yellow above, bound in cloth with raised spine bands.
