@@ -187,7 +187,8 @@ export function buildLake(kit, parent) {
   const fwPos = Array.from({ length: FW }, () => new THREE.Vector4(0, SHORE_Z + 1, 30, 0));
   const fwCol = Array.from({ length: FW }, () => new THREE.Vector3(1, 1, 1));
   const lakeMat = new THREE.ShaderMaterial({
-    uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol } }, fog: false,
+    uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol },
+      aurora: { value: new THREE.Vector2(0, 0) } }, fog: false,
     vertexShader: `varying vec2 water; varying float skew;
       void main(){
         water = position.xz;
@@ -196,7 +197,7 @@ export function buildLake(kit, parent) {
         skew = modelViewMatrix[2].x / modelViewMatrix[0].x;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `uniform float time; uniform vec4 lights[${refl.length}]; uniform vec4 fw[${FW}]; uniform vec3 fwC[${FW}];
+    fragmentShader: `uniform float time; uniform vec2 aurora; uniform vec4 lights[${refl.length}]; uniform vec4 fw[${FW}]; uniform vec3 fwC[${FW}];
       varying vec2 water; varying float skew;
       ${lightState}
       float bay(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = y * 4 + x;
@@ -218,6 +219,14 @@ export function buildLake(kit, parent) {
         if (rh > 0.72) {
           float u = fract(xs * (0.04 + rh * 0.05) + rh * 9.0 + time * 0.03 * (rh - 0.86));
           if (u < 0.18) c = mix(c, vec3(0.42, 0.40, 0.70), 0.55);
+        }
+        // The northern lights (aurora: strength, clock), faint and broken, near the far shore
+        // where the water mirrors the sky; their hem's waves line up with the sky's.
+        if (aurora.x > 0.0 && d < 26.0) {
+          float wave = 0.5 + 0.5 * sin(xs * 0.05 + 1.7 + aurora.y * 0.09);
+          float env = smoothstep(-84.0, -60.0, xs) * (1.0 - 0.55 * smoothstep(6.0, 30.0, xs));
+          float k = aurora.x * wave * env * (1.0 - d / 26.0) * step(0.3, h(row * 1.3 + floor(aurora.y * 2.0)));
+          c += mix(vec3(0.30, 1.0, 0.62), vec3(0.62, 0.36, 1.0), d / 30.0) * 0.3 * floor(k * 3.0 + b) / 3.0;
         }
         // Reflections.
         if (z < ${SHORE_Z.toFixed(1)}) { gl_FragColor = vec4(c, 1.0); return; }
@@ -278,8 +287,10 @@ export function buildLake(kit, parent) {
     boatRefl.x = x + 2 / TPU;   // lantern at column 6 of the nine-pixel hull
     boat.g.position.set(boatRefl.x, LAKE_Y + 0.75 + bob, -54.8);
   }
+  // The northern lights' reflection: strength 0..1 and the aurora's clock.
+  function setAurora(k, clock) { lakeMat.uniforms.aurora.value.set(k, clock); }
   return {
-    update, setTown,
+    update, setTown, setAurora,
     townOn: () => town.on,
     busy: () => town.age < RIPPLE + 0.3,
     fireworkLights: { pos: fwPos, col: fwCol },

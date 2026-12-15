@@ -3,7 +3,7 @@
 // returns at once; the effect plays out over the next seconds. requestFrame
 // wakes a paused scene, and active() tells main.js to keep drawing frames
 // while any effect is still playing.
-export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, requestFrame = () => {} }) {
+export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, requestFrame = () => {} }) {
   const pick = (current, on) => (on === undefined ? !current : !!on);
   const kick = result => { requestFrame(); return result; };
   return {
@@ -18,10 +18,12 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     cube: action => kick(cube.act(action)),
     // Weather: on/off, or undefined to toggle. Returns the new state.
     snow: on => kick(snow.setOn(pick(snow.isOn(), on))),
+    // The northern lights; with seconds, a show that fades out by itself.
+    aurora: (on, seconds) => kick(aurora.setOn(pick(aurora.isOn(), on), seconds)),
     // Not part of the host. For main.js: something is still playing out.
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
-      || snow.busy(),
+      || snow.busy() || aurora.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active() }),
   };
 }

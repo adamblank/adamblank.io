@@ -13,6 +13,7 @@
 //     train.js      the little train and its tunnels
 //     fireworks.js  fireworks over the town, on request
 //     snow.js       snowfall past the window, on request
+//     aurora.js     the northern lights, on request
 //   room/     the cabin interior
 //     room.js       walls, window frame, beam, room light
 //     floor.js      floorboards, rug and furniture shadows
@@ -22,7 +23,7 @@
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
 //                   lights, fireworks, train, space station, shooting star, cube,
-//                   snow)
+//                   snow, aurora)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
@@ -36,6 +37,7 @@ import { buildMist } from './outside/mist.js';
 import { buildTrain } from './outside/train.js';
 import { buildFireworks } from './outside/fireworks.js';
 import { buildSnow } from './outside/snow.js';
+import { buildAurora } from './outside/aurora.js';
 import { createControls } from './controls.js';
 import { buildRoom } from './room/room.js';
 import { buildFloor } from './room/floor.js';
@@ -98,6 +100,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const train = buildTrain(kitFor('train'), outside, mountains, { onEvent: emit });
   const fireworks = buildFireworks(kitFor('fireworks'), outside, { water: lake.fireworkLights });
   const snow = buildSnow(kitFor('snow'), outside);
+  const aurora = buildAurora(kitFor('aurora'), outside, { lake });
   // Each room component builds into its own named group, so
   // debugging tools can tell which component a mesh belongs to.
   const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
@@ -178,12 +181,12 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     });
   }
   lamp.attach({ fill, baked });
-  const parts = [sky, mountains, lake, mist, train, fireworks, snow, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
-  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, requestFrame });
+  const parts = [sky, mountains, lake, mist, train, fireworks, snow, aurora, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
+  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl } = controls;
+  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl });
+  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();

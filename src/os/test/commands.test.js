@@ -94,6 +94,10 @@ const SCENE = [
   ['snow', 'snow', [undefined]],
   ['snow on', 'snow', [true]],
   ['flurries off', 'snow', [false]],
+  ['aurora', 'aurora', [undefined]],
+  ['aurora off', 'aurora', [false]],
+  ['borealis on', 'aurora', [true]],
+  ['aurora show', 'aurora', [true, 45]],
   ['shuffle', 'cube', ['shuffle']],
   ['scramble', 'cube', ['shuffle']],
   ['mix', 'cube', ['shuffle']],
@@ -149,6 +153,19 @@ test('snow: toggles, reports and stops', () => {
   assert.match(b.run('snow sideways'), /on or off/);
   assert.match(b.run('man snow | cat'), /last flakes/);
   assert.match(booted({ omit: ['snow'] }).run('snow'), /no snow tonight/);
+});
+
+test('aurora: on, off, a timed show', () => {
+  const b = booted();
+  assert.match(b.run('scene'), /aurora\s+off/);
+  assert.match(b.run('aurora on'), /green|northern/);
+  assert.match(b.run('scene'), /aurora\s+on/);
+  assert.match(b.run('aurora off'), /fade back/);
+  assert.match(b.run('aurora show'), /45-second show/);
+  assert.match(b.run('scene'), /aurora\s+off/);    // a show ends by itself
+  assert.match(b.run('aurora sideways'), /on, off or show/);
+  assert.match(b.run('man aurora | cat'), /violet/);
+  assert.match(booted({ omit: ['aurora'] }).run('aurora show'), /sky is quiet/);
 });
 
 test("the Rubik's Cube: shuffle, state, solve", () => {

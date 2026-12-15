@@ -62,6 +62,7 @@ the following seconds.
 | `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |
 | `shootingStar()` | `boolean` | A shooting star, now. |
 | `snow(on)` | `boolean` | Snow falling past the window, same convention as `lamp`. Switched off, the flakes in the air fall out over a few seconds. |
+| `aurora(on, seconds)` | `boolean` | The northern lights behind the mountains (and faintly on the lake), same convention as `lamp`; fades in and out over a few seconds. With `seconds`, a show that fades out by itself after that long. |
 | `cube(action)` | `string \| object` | The Rubik's Cube on the end table. `'shuffle'` (twenty quick twists) and `'solve'` (it floats up, turns itself right, lands) return `'shuffling'` / `'solving'`, `'solved'` (already solved: it floats anyway), `'queued'` (one different request waits for the current one) or `'busy'`. `'state'` returns `{ solved, moves, busy, eta }`: twists from solved, and seconds left to run. |
 | `glance(seconds)` | — | Lean back from the screen so the window is in view for a while (used after scene commands while seated). |
 | `sit()` | — | Sit down at the desk: the camera moves in until the screen fills the view, and the grid grows (`os.resize`). Clicking the monitor does the same. |

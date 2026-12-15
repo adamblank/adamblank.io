@@ -194,6 +194,33 @@ const snow = {
   },
 };
 
+const SHOW = 45;   // seconds of a timed aurora show
+
+const aurora = {
+  name: 'aurora', aliases: ['borealis', 'northernlights'], category: 'scene',
+  summary: 'the northern lights, over the mountains',
+  usage: 'aurora [on|off|show]',
+  man: `Hangs the northern lights in the sky behind the mountains: green curtains with violet tops, rippling slowly, and a faint shimmer on the lake. With no argument it toggles.\n\naurora on\naurora off\naurora show   a ${SHOW}-second show that fades away by itself\n\nBest with the lamp off.`,
+  see: ['snow', 'lamp', 'scene'],
+  run(ctx) {
+    const a = (ctx.args[0] || '').toLowerCase();
+    const show = a === 'show';
+    const want = show ? true : onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on, off or show? (usage: aurora [on|off|show])`); return; }
+    const r = show ? ctx.call('aurora', true, SHOW) : ctx.call('aurora', want);
+    if (!r.ok) { ctx.err('the sky is quiet tonight. no lights over the mountains.'); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.aurora;
+    ctx.scene.aurora = on && !show;
+    if (!on) ctx.out('the green curtains fade back into the stars.');
+    else {
+      ctx.out(pick(['curtains of green light ripple over the mountains.', 'the northern lights! green and violet, swaying over the peaks.',
+        'the sky behind the mountains starts to glow green, then dance.'], ctx.rand));
+      if (show) ctx.out(`(a ${SHOW}-second show. best with the lamp off.)`, '1');
+    }
+    ctx.glance(on ? (show ? 12 : 8) : 5);
+  },
+};
+
 // The Rubik's Cube on the end table, by the snake plant. host.cube(action):
 // 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
 // 'state' answers { solved, moves, busy, eta }.
@@ -297,7 +324,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'snow', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'snow', 'aurora', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -309,6 +336,7 @@ const scene = {
       ['station', 'iss', '', 'iss'],
       ['stars', 'shootingStar', '', 'wish'],
       ['snow', 'snow', s.snow ? 'falling' : 'off', 'snow [on|off]'],
+      ['aurora', 'aurora', s.aurora ? 'on' : 'off', 'aurora [on|off]'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['window', 'glance', '', 'look'],
     ];
@@ -327,4 +355,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, snow, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, snow, aurora, shuffle, solve, cube, look, scene];
