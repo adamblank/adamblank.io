@@ -1,5 +1,6 @@
 // Floorboards, a low woven rug and pools of shadow under the furniture.
 // Paint them together at the room's pixel scale, without a shadow pass.
+import { paintRug } from './rug.js';
 import { FLOOR_Y, WIN } from '../layout.js';
 
 export function buildFloor({ THREE, canvasTex, flat, rr, pick }, parent, chair, table) {
@@ -23,21 +24,7 @@ export function buildFloor({ THREE, canvasTex, flat, rr, pick }, parent, chair, 
       }
     }
 
-    // A narrow ochre border picks up the colours of the blanket.
-    const left = 144, back = 69, rw = 248, rd = 132;
-    for (const [inset, color] of [[0, '#341827'], [2, '#772e39'], [5, '#b67c4b'],
-      [7, '#502035'], [12, '#a16547'], [13, '#692536']]) {
-      g.fillStyle = color;
-      g.fillRect(left + inset, back + inset, rw - 2 * inset, rd - 2 * inset);
-    }
-    for (let x = left + 18; x < left + rw - 15; x += 10) {
-      g.fillStyle = '#d1945a';
-      g.fillRect(x, back + 9, 3, 1); g.fillRect(x + 1, back + 8, 1, 3);
-    }
-    for (let y = back + 2; y < back + rd; y += 3) {
-      g.fillStyle = '#986653';
-      g.fillRect(left - 4, y, 4, 1); g.fillRect(left + rw, y, 4, 1);
-    }
+    paintRug(g, 268, 135);
 
     g.scale(scale, scale);
     g.translate(width / 2, -WIN.z);
