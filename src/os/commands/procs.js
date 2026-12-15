@@ -241,6 +241,7 @@ const ping = {
     lines.push({ t: '', delay: 0.3 }, { t: `--- ${tg.name} ping statistics ---`, a: '1', delay: 0 },
       { t: `${n} packets transmitted, ${got} received, ${Math.round((1 - got / n) * 100)}% packet loss`, delay: 0 });
     if (got) lines.push({ t: `round-trip avg ${(sum / got).toFixed(sum / got < 10 ? 3 : 1)} ms`, a: '1', delay: 0 });
+    if (tg.note === 'pong') lines.push({ t: '(fancy a game? type `pong`.)', a: '1', delay: 0 });
     if (!ctx.tty) { for (const l of lines) ctx.out(l.t, l.a || '2'); return; }
     ctx.typeout(lines.map(l => ({ t: l.t, a: l.a || '2', delay: l.delay })));
   },

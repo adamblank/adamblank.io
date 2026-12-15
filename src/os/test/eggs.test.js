@@ -298,3 +298,99 @@ test('history on a first visit shows what an earlier visitor typed (not saved)',
   b.run('history -c');
   assert.doesNotMatch(b.run('history'), /\*  xyzzy/);
 });
+
+import { createPong } from '../programs/pong.js';
+import { Grid } from '../screen.js';
+
+function play(p, cols = 40, rows = 12) {
+  const g = new Grid(cols, rows);
+  const st = { quit: false };
+  p.start({ quit: () => { st.quit = true; }, invalidate() {}, size: () => [cols, rows] });
+  const draw = () => { g.clear(); p.render(g); return g.frame(); };
+  draw();
+  return { st, draw, g };
+}
+
+test('pong: serve, wall bounces, paddle angles, scoring to 7', () => {
+  const p = createPong({ rand: () => 0.5 });
+  const { draw, st } = play(p);
+  assert.equal(p.state, 'ready');
+  assert.match(draw().lines.join('\n'), /first to 7/);
+  p.key({ key: ' ' });
+  assert.equal(p.state, 'play');
+  const [W, H] = p.size;
+  assert.equal(W, 40); assert.equal(H, 22);
+  p.serveNow();
+  // The ball bounces off the floor.
+  Object.assign(p.ball, { x: 20, y: H - 0.2, vx: 5, vy: 20 });
+  for (let i = 0; i < 5; i++) p.step(1 / 120);
+  assert.ok(p.ball.vy < 0 && p.ball.y < H);
+  // Off the left paddle's edge it leaves at a steep angle; off its middle, straight.
+  const [left] = p.paddles;
+  left.y = left.to = 11;
+  Object.assign(p.ball, { x: 2.2, y: 11, vx: -20, vy: 0 });
+  for (let i = 0; i < 10; i++) p.step(1 / 120);
+  assert.ok(p.ball.vx > 0 && Math.abs(p.ball.vy) < 1, 'straight back');
+  Object.assign(p.ball, { x: 2.2, y: 12.8, vx: -20, vy: 0 });
+  for (let i = 0; i < 10; i++) p.step(1 / 120);
+  assert.ok(p.ball.vx > 0 && p.ball.vy > 5, 'angled down');
+  // A miss on the left is the cpu's point, and the next serve waits a moment.
+  for (let n = 0; n < 7; n++) {
+    left.y = left.to = 2;
+    Object.assign(p.ball, { x: 1.5, y: 20, vx: -30, vy: 0 }); p.serveNow();
+    for (let i = 0; i < 200 && p.score[1] === n && p.state === 'play'; i++) p.step(1 / 120);
+  }
+  assert.deepEqual(p.score, [0, 7]);
+  assert.equal(p.state, 'over');
+  assert.match(draw().lines.join('\n'), /the cpu wins/);
+  p.key({ key: ' ' });
+  assert.equal(p.state, 'ready');
+  assert.deepEqual(p.score, [0, 0]);
+  p.key({ key: 'q' });
+  assert.ok(st.quit);
+});
+
+test('pong: keys move the paddle; two players; the cpu follows the ball', () => {
+  const p = createPong({ rand: () => 0.5 });
+  play(p);
+  p.key({ key: 'ArrowUp' });
+  const [left, right] = p.paddles;
+  const to = left.to;
+  assert.ok(to < 11);
+  for (let i = 0; i < 60; i++) p.step(1 / 120);
+  assert.ok(Math.abs(left.y - to) < 0.01);
+  Object.assign(p.ball, { x: 30, y: 3, vx: 10, vy: 0 });
+  for (let i = 0; i < 60; i++) p.step(1 / 120);
+  assert.ok(right.y < 9, 'the cpu goes to meet it');
+  const q = createPong({ rand: () => 0.5 });
+  play(q);
+  q.key({ key: '2' });
+  assert.equal(q.players, 2);
+  q.key({ key: ' ' });
+  q.key({ key: 'ArrowDown' }); q.key({ key: 'w' });
+  assert.ok(q.paddles[1].to > 11 && q.paddles[0].to < 11);
+});
+
+test('pong: frame-rate independent, pauses, small screens, from the shell', () => {
+  const a = createPong({ rand: () => 0.3 }), b = createPong({ rand: () => 0.3 });
+  const ta = play(a), tb = play(b);
+  a.key({ key: ' ' }); b.key({ key: ' ' });
+  for (let t = 0; t <= 3.0001; t += 1 / 60) a.tick(t);
+  for (let t = 0; t <= 3.0001; t += 1 / 20) b.tick(t);
+  assert.ok(Math.abs(a.ball.x - b.ball.x) < 0.6 && Math.abs(a.ball.y - b.ball.y) < 0.6, `${a.ball.x},${a.ball.y} vs ${b.ball.x},${b.ball.y}`);
+  a.key({ key: 'p' }); assert.equal(a.state, 'paused');
+  a.key({ key: 'p' }); assert.equal(a.state, 'play');
+  ta.draw(); tb.draw();
+  const small = createPong();
+  const s = play(small, 16, 7);
+  assert.match(s.draw().lines.join('\n'), /sit down to play/);
+  const sh = booted();
+  sh.run('pong');
+  assert.equal(sh.os._program.name, 'pong');
+  sh.key(' '); sh.tick(0.1); sh.tick(0.5);
+  assert.ok(sh.os.animating);
+  sh.key('q');
+  assert.equal(sh.os._program, null);
+  assert.match(sh.run('pong | cat'), /needs the whole screen/);
+  assert.match(sh.run('ping -c 1 localhost | cat'), /type `pong`/);
+});

@@ -7,6 +7,7 @@ import { LARGE } from '../font.js';
 import { OWL } from './fun.js';
 import { sceneNow } from './procs.js';
 import { createMatrix } from '../programs/matrix.js';
+import { createPong } from '../programs/pong.js';
 
 const matrix = {
   name: 'matrix', aliases: ['cmatrix'], category: 'fun', dir: '/usr/games',
@@ -183,4 +184,16 @@ const say = {
   },
 };
 
-export default [matrix, cowsay, banner, neofetch, say];
+const pong = {
+  name: 'pong', category: 'fun', dir: '/usr/games',
+  summary: 'the first video game: you against the cpu',
+  usage: 'pong [2]',
+  man: 'Bat the ball past the other paddle; the ball comes off your paddle at an angle, steeper the nearer the edge you catch it, and a little faster every hit. First to 7.\n\nup/down or w/s   move your paddle (the left one)\np                pause\nq                quit\n\npong 2 (or 2 on the title screen) is two players on one keyboard: left w/s, right up/down.',
+  see: ['snake', 'ping'],
+  run(ctx) {
+    if (!ctx.tty) { ctx.err('pong: needs the whole screen'); return; }
+    ctx.launch(createPong({ players: ctx.args[0] === '2' ? 2 : 1, rand: ctx.rand }));
+  },
+};
+
+export default [matrix, cowsay, banner, neofetch, say, pong];
