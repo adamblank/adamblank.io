@@ -17,9 +17,7 @@ export function buildEndTable({ toon, rr }, parent, height) {
   b.cyl(0.88, 0.85, 0.22, 24, walnut, 0, -0.27, 0);
   b.cyl(0.86, 0.86, 0.03, 24, edge, 0, -0.38, 0);
   for (const x of [-0.53, 0.53]) for (const z of [-0.53, 0.53]) {
-    b.cyl(0.092, 0.063, height - 0.3, 8, walnut, x, -(height + 0.3) / 2, z);
-    b.cyl(0.11, 0.11, 0.13, 8, dark, x, -0.48, z);
-    b.cyl(0.1, 0.1, 0.035, 8, edge, x, -0.56, z);
+    b.cyl(0.1, 0.063, height - 0.3, 8, walnut, x, -(height + 0.3) / 2, z);
   }
   b.cyl(0.81, 0.79, 0.09, 20, walnut, 0, 0.65 - height, 0);
   // Carry a little amber light across the desk-facing edge of the table.

@@ -49,7 +49,7 @@ export function createOS(host = {}) {
   // What commands and programs can reach (as `ctx.os` and friends).
   const sys = {
     fs, reg, host, storage,
-    scene: { lamp: true, town: true },
+    scene: { lamp: true, heater: true, town: true },
     now: nowDate, rand: Math.random,
     cols: () => cols, rows: () => rows,
     invalidate,

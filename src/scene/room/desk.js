@@ -54,8 +54,6 @@ export function buildDesk(kit, parent, { wood }) {
   }
   for (const x of [-4, -1.9, 0.2, 2.3]) drawer(x, DESK_Y - 0.78);
   const height = DESK_Y - 1.14 - FLOOR_Y;
-  // Recessed back beneath the desktop, shaded by the drawers.
-  b.box(4.4, height - 0.26, 0.08, 0x381e1b, -0.85, FLOOR_Y + (height + 0.26) / 2, -0.72);
   for (const x of [-4, 2.3]) {
     b.box(1.96, height, 1.74, 0x613521, x, FLOOR_Y + height / 2, -0.01);
     for (const y of [-1.52, -2.26]) drawer(x, DESK_Y + y);

@@ -33,6 +33,24 @@ const lamp = {
   },
 };
 
+const heater = {
+  name: 'heater', aliases: ['heat', 'warmth'], category: 'scene',
+  summary: 'the little space heater under the desk, on or off',
+  usage: 'heater [on|off]',
+  man: 'Switches the tower heater that hums under the desk. With no argument it toggles.\n\nheater on\nheater off\n\nIts slots glow and it slowly swings from side to side while it runs. Switched off, the elements cool over a few seconds and it coasts to a stop.',
+  see: ['lamp', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: heater [on|off])`); return; }
+    const r = ctx.call('heater', want);
+    if (!r.ok) { ctx.err("the heater is unplugged. bring a sweater."); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.heater;
+    ctx.scene.heater = on;
+    ctx.out(on ? 'tick, tick, whirr. warmth creeps back across the floor.' : 'click. the coils fade from orange to grey. sweater weather.');
+    ctx.glance(4);
+  },
+};
+
 const town = {
   name: 'town', aliases: ['townlights'], category: 'scene',
   summary: "the lakeside town's windows, on or off",
@@ -184,11 +202,12 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'town', 'firework', 'train', 'iss', 'wish', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
       ['lamp', 'lamp', s.lamp ? 'on' : 'off', 'lamp [on|off]'],
+      ['heater', 'heater', s.heater ? 'on' : 'off', 'heater [on|off]'],
       ['town', 'townLights', s.town ? 'lit' : 'dark', 'town [on|off]'],
       ['fireworks', 'firework', '', 'firework [n]'],
       ['train', 'train', '', 'train'],
@@ -211,4 +230,4 @@ const scene = {
   },
 };
 
-export default [lamp, town, blackout, firework, train, iss, shootingstar, wish, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, look, scene];

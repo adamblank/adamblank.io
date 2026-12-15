@@ -55,6 +55,7 @@ the following seconds.
 | member | returns | |
 |---|---|---|
 | `lamp(on)` | `boolean` | `on` true/false, or `undefined` to toggle. Returns the new state. |
+| `heater(on)` | `boolean` | The tower heater under the desk (glow and swivel), same convention as `lamp`. |
 | `townLights(on)` | `boolean` | The lakeside town's windows (and their reflections), same convention. |
 | `firework(n = 1)` | `number` | Launches `n` fireworks (capped) over the lake. Returns how many launched. |
 | `train()` | `'sent' \| 'busy'` | Sends the next train now (or says one is on the line). |

@@ -11,9 +11,10 @@ export function fakeStorage(init = {}) {
 export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
   const calls = [];
   const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
-  let lamp = true, town = true;
+  let lamp = true, heat = true, town = true;
   const host = {
     lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
+    heater: rec('heater', on => (heat = on === undefined ? !heat : on)),
     townLights: rec('townLights', on => (town = on === undefined ? !town : on)),
     firework: rec('firework', (n = 1) => Math.min(n, 12)),
     train: rec('train', () => 'sent'),

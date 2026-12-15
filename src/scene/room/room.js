@@ -41,12 +41,13 @@ export function buildRoom(kit, parent) {
   box(parent, 20, 18, 0.3, logMat, WIN.x0 - 10, 5, WIN.z - 0.15);
   box(parent, 60, 6, 0.3, logMat, 15, WIN.y1 + 3, WIN.z - 0.15);
   const calm = canvasTex(16, 16, (g, w, h) => {
-    g.fillStyle = '#8a5230'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#5a321c'; g.fillRect(0, 0, 1, h); g.fillRect(8, 0, 1, h);
-    g.fillStyle = '#a06238'; g.fillRect(1, 0, 1, h); g.fillRect(9, 0, 1, h);
+    g.fillStyle = '#8a5242'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5a3228'; g.fillRect(0, 0, 1, h); g.fillRect(8, 0, 1, h);
+    g.fillStyle = '#a06250'; g.fillRect(1, 0, 1, h); g.fillRect(9, 0, 1, h);
   });
-  const wainscot = texMat(calm, 45, 1, 0xc89468);
-  box(parent, 45, 14, 0.3, wainscot, WIN.x0 + 22.5, WIN.y0 - 7, WIN.z - 0.15);
+  // Continue the vertical boards past the left jamb behind the desk opening.
+  const wainscot = texMat(calm, 46, 1, 0x8fb5e0);
+  box(parent, 46, 14, 0.3, wainscot, WIN.x0 - 1 + 23, WIN.y0 - 7, WIN.z - 0.13);
 
   // Window frame: thick, warm and deep, with trim boards on the room side.
   const frame = texMat(wood.light, 1, 5, 0xf0b080);
