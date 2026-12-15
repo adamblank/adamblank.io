@@ -188,7 +188,7 @@ export function buildLake(kit, parent) {
   const fwCol = Array.from({ length: FW }, () => new THREE.Vector3(1, 1, 1));
   const lakeMat = new THREE.ShaderMaterial({
     uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol },
-      aurora: { value: new THREE.Vector2(0, 0) } }, fog: false,
+      aurora: { value: new THREE.Vector2(0, 0) }, moonlight: { value: 0 } }, fog: false,
     vertexShader: `varying vec2 water; varying float skew;
       void main(){
         water = position.xz;
@@ -197,7 +197,7 @@ export function buildLake(kit, parent) {
         skew = modelViewMatrix[2].x / modelViewMatrix[0].x;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `uniform float time; uniform vec2 aurora; uniform vec4 lights[${refl.length}]; uniform vec4 fw[${FW}]; uniform vec3 fwC[${FW}];
+    fragmentShader: `uniform float time, moonlight; uniform vec2 aurora; uniform vec4 lights[${refl.length}]; uniform vec4 fw[${FW}]; uniform vec3 fwC[${FW}];
       varying vec2 water; varying float skew;
       ${lightState}
       float bay(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = y * 4 + x;
@@ -211,6 +211,8 @@ export function buildLake(kit, parent) {
         // Gradient: the glowing sky reflected near the shore, darker towards us.
         float g = floor(clamp(d / 50.0, 0.0, 1.0) * 4.0 + b) / 4.0;
         vec3 c = mix(vec3(0.33, 0.27, 0.52), vec3(0.11, 0.12, 0.27), g);
+        // A fuller moon lifts the water a little (one dithered step at most).
+        c += vec3(0.05, 0.05, 0.09) * floor(moonlight * (1.0 - g * 0.6) * 2.0 + b) / 2.0;
         // The dark reflection of the ridges right under the shore.
         float rb = 3.2 + 1.4 * sin(xs * 0.23 + 0.7) + 0.9 * sin(xs * 0.67 + 2.1) + 0.5 * sin(xs * 1.9);
         if (d < rb) c = mix(c, vec3(0.10, 0.12, 0.24), d < rb - 1.5 ? 0.7 : 0.45);
@@ -289,8 +291,10 @@ export function buildLake(kit, parent) {
   }
   // The northern lights' reflection: strength 0..1 and the aurora's clock.
   function setAurora(k, clock) { lakeMat.uniforms.aurora.value.set(k, clock); }
+  // Moonlight on the water: 0 (a crescent or less) to 1 (full).
+  function setMoonlight(k) { lakeMat.uniforms.moonlight.value = k; }
   return {
-    update, setTown, setAurora,
+    update, setTown, setAurora, setMoonlight,
     townOn: () => town.on,
     busy: () => town.age < RIPPLE + 0.3,
     fireworkLights: { pos: fwPos, col: fwCol },

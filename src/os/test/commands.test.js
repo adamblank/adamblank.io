@@ -98,6 +98,15 @@ const SCENE = [
   ['aurora off', 'aurora', [false]],
   ['borealis on', 'aurora', [true]],
   ['aurora show', 'aurora', [true, 45]],
+  ['moon full', 'moon', ['full']],
+  ['moon new', 'moon', ['new']],
+  ['moon half', 'moon', ['first quarter']],
+  ['moon crescent', 'moon', ['waxing crescent']],
+  ['moon gibbous', 'moon', ['waxing gibbous']],
+  ['moon waning gibbous', 'moon', ['waning gibbous']],
+  ['moon last quarter', 'moon', ['last quarter']],
+  ['moon Waning-Crescent', 'moon', ['waning crescent']],
+  ['moon next', 'moon', ['next']],
   ['shuffle', 'cube', ['shuffle']],
   ['scramble', 'cube', ['shuffle']],
   ['mix', 'cube', ['shuffle']],
@@ -166,6 +175,24 @@ test('aurora: on, off, a timed show', () => {
   assert.match(b.run('aurora sideways'), /on, off or show/);
   assert.match(b.run('man aurora | cat'), /violet/);
   assert.match(booted({ omit: ['aurora'] }).run('aurora show'), /sky is quiet/);
+});
+
+test('moon: phases, short forms, next, and asking', () => {
+  const b = booted();
+  assert.match(b.run('moon'), /tonight's moon: waxing crescent/);
+  assert.match(b.run('scene'), /moon\s+crescent\s+moon <phase>/);
+  assert.match(b.run('moon full'), /full moon/);
+  assert.match(b.run('moon'), /tonight's moon: full\./);
+  assert.match(b.run('scene'), /moon\s+full/);
+  assert.match(b.run('moon next'), /past full/);
+  assert.match(b.run('moon'), /waning gibbous/);
+  b.run('moon last');
+  assert.match(b.run('scene'), /moon\s+last qtr/);
+  assert.match(b.run('moon blue'), /which phase/);
+  assert.equal(b.calls.filter(c => c[0] === 'moon' && c[1] === 'blue').length, 0);
+  assert.match(b.run('man moon | cat'), /waxing gibbous/);
+  assert.match(booted({ omit: ['moon'] }).run('moon'), /clouds over the moon/);
+  assert.match(booted({ omit: ['moon'] }).run('scene'), /moon\s+unplugged/);
 });
 
 test("the Rubik's Cube: shuffle, state, solve", () => {

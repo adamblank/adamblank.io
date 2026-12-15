@@ -221,6 +221,57 @@ const aurora = {
   },
 };
 
+// The moon's phases, in order (host.moon takes these names, or 'next').
+const PHASES = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'];
+const PHASE_WORDS = {
+  new: 'new', dark: 'new', crescent: 'waxing crescent', waxing: 'waxing crescent', waning: 'waning crescent',
+  half: 'first quarter', quarter: 'first quarter', first: 'first quarter', 'first quarter': 'first quarter',
+  last: 'last quarter', third: 'last quarter', 'third quarter': 'last quarter', 'last quarter': 'last quarter',
+  'half waning': 'last quarter', 'waning half': 'last quarter', 'waxing half': 'first quarter',
+  gibbous: 'waxing gibbous', full: 'full',
+};
+function phaseFor(words) {
+  const w = words.join(' ').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+  return PHASES.includes(w) ? w : PHASE_WORDS[w];
+}
+const MOON_LINES = {
+  'new': 'the moon slips into shadow. a dark night; the stars take over.',
+  'waxing crescent': 'a thin crescent, smiling over the mountains.',
+  'first quarter': 'half a moon, lit from the west. first quarter.',
+  'waxing gibbous': 'nearly full. the moon swells over the peaks.',
+  'full': 'a full moon rises, round and bright. the lake glows silver.',
+  'waning gibbous': 'just past full, a little shy on one side.',
+  'last quarter': 'half a moon again, the other half this time. last quarter.',
+  'waning crescent': 'a sliver of an old moon, up late like you.',
+};
+
+const moon = {
+  name: 'moon', aliases: ['phase'], category: 'scene',
+  summary: "see or change the moon's phase",
+  usage: 'moon [phase|next]',
+  man: "Tells you the moon's phase, or changes it. The phases, in order:\n\nnew, waxing crescent, first quarter, waxing gibbous,\nfull, waning gibbous, last quarter, waning crescent\n\nmoon            the phase tonight\nmoon full       a full moon\nmoon half       first quarter (also: quarter)\nmoon crescent   a waxing crescent\nmoon gibbous    a waxing gibbous\nmoon next       on to the next phase\n\nThe fuller the moon, the brighter its halo and the light on the lake.",
+  see: ['aurora', 'scene'],
+  run(ctx) {
+    if (!ctx.has('moon')) { ctx.err('clouds over the moon tonight. try again later.'); return; }
+    if (!ctx.args.length) {
+      const r = ctx.call('moon');
+      const ph = r.ok && PHASES.includes(r.value) ? r.value : null;
+      if (!ph) { ctx.err('clouds over the moon tonight. try again later.'); return; }
+      ctx.out(`tonight's moon: ${ph}.`);
+      ctx.out(`(${PHASES.indexOf(ph) + 1} of ${PHASES.length}. try \`moon full\` or \`moon next\`.)`, '1');
+      return;
+    }
+    const next = ctx.args.length === 1 && ctx.args[0].toLowerCase() === 'next';
+    const want = next ? 'next' : phaseFor(ctx.args);
+    if (!want) { ctx.err(`${ctx.name}: which phase? new, crescent, quarter, gibbous, full, waning ..., or next`); return; }
+    const r = ctx.call('moon', want);
+    if (!r.ok) { ctx.err('clouds over the moon tonight. try again later.'); return; }
+    const ph = PHASES.includes(r.value) ? r.value : want;
+    ctx.out(MOON_LINES[ph] || 'the moon changes its mind.');
+    ctx.glance(4);
+  },
+};
+
 // The Rubik's Cube on the end table, by the snake plant. host.cube(action):
 // 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
 // 'state' answers { solved, moves, busy, eta }.
@@ -319,12 +370,18 @@ function cubeWord(ctx) {
   return !st ? '' : st.busy ? 'turning' : st.solved ? 'solved' : 'scrambled';
 }
 
+function moonWord(ctx) {
+  const r = ctx.call('moon');
+  if (!r.ok || !PHASES.includes(r.value)) return '';
+  return { 'first quarter': '1st qtr', 'last quarter': 'last qtr' }[r.value] || r.value.split(' ').pop();
+}
+
 const scene = {
   name: 'scene', aliases: ['ctl'], category: 'scene',
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'snow', 'aurora', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'snow', 'aurora', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -337,6 +394,7 @@ const scene = {
       ['stars', 'shootingStar', '', 'wish'],
       ['snow', 'snow', s.snow ? 'falling' : 'off', 'snow [on|off]'],
       ['aurora', 'aurora', s.aurora ? 'on' : 'off', 'aurora [on|off]'],
+      ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['window', 'glance', '', 'look'],
     ];
@@ -355,4 +413,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, snow, aurora, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, snow, aurora, moon, shuffle, solve, cube, look, scene];

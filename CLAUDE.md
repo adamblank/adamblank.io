@@ -48,7 +48,7 @@ point** so the latest version can be opened in a browser locally.
   OS also shows in a small console panel (`computer.js`, opened by typing or the
   terminal button) so scene commands can be run with the window in view.
 - `scene/controls.js`: the scene effects the OS can trigger (lamp, heater, town lights,
-  fireworks, train, space station, shooting star, shuffling and solving the cube, snow, aurora).
+  fireworks, train, space station, shooting star, shuffling and solving the cube, snow, aurora, the moon's phase).
 - `os/`: Cabin OS, the operating system on the CRT: a pure model with no DOM or
   three.js (file system, shell, commands, `less`, snake). Its README is the
   contract between the OS, the renderer and the scene. `npm test` runs its tests.

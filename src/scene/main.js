@@ -24,7 +24,7 @@
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
 //                   lights, fireworks, train, space station, shooting star, cube,
-//                   snow, aurora)
+//                   snow, aurora, moon phases)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
@@ -189,9 +189,9 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const parts = [sky, mountains, lake, mist, train, fireworks, snow, aurora, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
   const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl } = controls;
+  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl });
+  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();

@@ -20,10 +20,18 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     snow: on => kick(snow.setOn(pick(snow.isOn(), on))),
     // The northern lights; with seconds, a show that fades out by itself.
     aurora: (on, seconds) => kick(aurora.setOn(pick(aurora.isOn(), on), seconds)),
+    // The moon: a phase name ('new' … 'waning crescent', see sky.js), 'next', or nothing
+    // to ask. Returns the phase showing (unknown names leave it as it is).
+    moon: phase => {
+      if (phase === undefined) return sky.moonPhase();
+      const now = sky.moon(phase);
+      lake.setMoonlight(sky.moonlight());
+      return kick(now);
+    },
     // Not part of the host. For main.js: something is still playing out.
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
       || snow.busy() || aurora.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase() }),
   };
 }

@@ -1,11 +1,24 @@
 // The night sky: a dithered gradient with a warm glow along the horizon, wispy
 // clouds low down, single-pixel stars, a few four-point sparkle stars, a
-// crescent moon with a faint halo, the odd shooting star and a satellite.
+// moon (a crescent, unless asked for another phase) with a faint halo, the odd shooting star and a satellite.
 // On request: a shooting star now (shoot) and a pass of the space station
 // (iss), a steady bright point with a blinking strobe.
 import { TPU, hex, mix, dstep, canvasLayer, layerTexture } from './paint.js';
 
 const v3 = n => { const [r, g, b] = hex(n); return `vec3(${(r / 255).toFixed(3)}, ${(g / 255).toFixed(3)}, ${(b / 255).toFixed(3)})`; };
+
+// The moon's phases, in order. k: where the terminator crosses (1 none lit .. -1 all lit),
+// side: sunlight from the right (waxing) or left (waning), lit: how bright it is.
+export const MOON_PHASES = {
+  'new': { k: 2, side: 1, lit: 0 },
+  'waxing crescent': { crescent: true, side: 1, lit: 0.25 },
+  'first quarter': { k: 0, side: 1, lit: 0.5 },
+  'waxing gibbous': { k: -0.55, side: 1, lit: 0.8 },
+  'full': { k: -1.01, side: 1, lit: 1 },
+  'waning gibbous': { k: -0.55, side: -1, lit: 0.8 },
+  'last quarter': { k: 0, side: -1, lit: 0.5 },
+  'waning crescent': { crescent: true, side: -1, lit: 0.25 },
+};
 
 export function buildSky(kit, parent) {
   const { THREE, rand, rr } = kit;
@@ -127,25 +140,64 @@ export function buildSky(kit, parent) {
     parent.add(new THREE.Points(g, m));
   }
 
-  // ---- Crescent moon, high over the left pane (clear of the name and links), with a faint stepped halo.
-  {
-    const MOON_X = -7, MOON_Y = 28;
-    const L = canvasLayer({ x0: 0, x1: 18 / TPU, yBase: 0, yTop: 18 / TPU });
-    const lit = hex(0xfff0c0), mid = hex(0xf6d494), dim = hex(0xd8a878);
+  // ---- The moon, high over the left pane (clear of the name and links), with a faint
+  // stepped halo. A waxing crescent unless asked for another phase (setMoon); the
+  // fuller it is, the stronger its halo and the light on the lake.
+  const MOON_X = -7, MOON_Y = 28;
+  const moonL = canvasLayer({ x0: 0, x1: 18 / TPU, yBase: 0, yTop: 18 / TPU });
+  const moonTex = layerTexture(THREE, moonL);
+  const moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(18 / TPU, 18 / TPU),
+    new THREE.MeshBasicMaterial({ map: moonTex, transparent: true, alphaTest: 0.5, fog: false }));
+  moonMesh.position.set(MOON_X, MOON_Y, -118);
+  parent.add(moonMesh);
+  const halo = glow(THREE, 0x8a78c8, 0.32, 3);
+  halo.scale.set(16, 16, 1);
+  halo.position.set(MOON_X + 0.5, MOON_Y, -118.5);
+  parent.add(halo);
+  let moonPhase = 'waxing crescent', moonlight = 0;
+  // The darker seas, seen once more than a crescent is lit: [x, y, radius] in texels.
+  const MARIA = [[6.2, 6, 1.9], [9.8, 5.2, 1.4], [7.2, 10.4, 2.1], [11.2, 9.2, 1.3], [4.6, 9.4, 1.1]];
+  setMoon(moonPhase);
+
+  function setMoon(phase) {
+    const P = MOON_PHASES[phase];
+    if (!P) return moonPhase;
+    moonPhase = phase;
+    const L = moonL;
+    L.data.fill(0);
+    const lit = hex(0xfff0c0), mid = hex(0xf6d494), dim = hex(0xd8a878), mare = hex(0xf0d8a8);
+    // Sunlight comes from the lower right (waxing) or the upper left (waning), as on the crescent.
+    const sx = 0.812 * P.side, sy = 0.583 * P.side;
     for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) {
       const dx = x - 8.5, dy = y - 8.5, d = Math.hypot(dx, dy);
-      const d2 = Math.hypot(x - 5.3, y - 6.2);
-      if (d <= 8.2 && d2 > 7.4) L.set(x, y, d2 < 8.6 ? dim : d > 7.2 ? mid : lit);
+      if (d > 8.2) continue;
+      if (P.crescent) {
+        // The original crescent (mirrored for a waning one): the disc less a shifted disc.
+        const mx = P.side > 0 ? x : 17 - x, my = P.side > 0 ? y : 17 - y;
+        const d2 = Math.hypot(mx - 5.3, my - 6.2);
+        if (d2 > 7.4) L.set(x, y, d2 < 8.6 ? dim : d > 7.2 ? mid : lit);
+        continue;
+      }
+      if (P.k > 1) {   // new moon: only a faint, dark disc
+        L.set(x, y, d > 7.2 ? hex(0x4a447e) : hex(0x2e2a5c));
+        continue;
+      }
+      // Along the sunlight (a) and across it (b), as fractions of the radius.
+      const a = (dx * sx + dy * sy) / 8.2, b = (-dx * sy + dy * sx) / 8.2;
+      const edge = a - P.k * Math.sqrt(Math.max(0, 1 - b * b));
+      if (edge < 0) continue;
+      const sea = MARIA.some(([mx, my, r]) => Math.hypot(x - mx, y - my) < r);
+      L.set(x, y, edge < 0.14 ? dim : d > 7.2 ? mid : sea ? mare : lit);
     }
-    const tex = layerTexture(THREE, L);
-    const moon = new THREE.Mesh(new THREE.PlaneGeometry(18 / TPU, 18 / TPU),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, fog: false }));
-    moon.position.set(MOON_X, MOON_Y, -118);
-    parent.add(moon);
-    const halo = glow(THREE, 0x8a78c8, 0.32, 3);
-    halo.scale.set(16, 16, 1);
-    halo.position.set(MOON_X + 0.5, MOON_Y, -118.5);
-    parent.add(halo);
+    moonTex.image.getContext('2d').putImageData(new ImageData(L.data, L.W, L.H), 0, 0);
+    moonTex.needsUpdate = true;
+    // Halo and moonlight: as today for the crescent, stronger towards full, none at new.
+    const f = P.lit, more = Math.max(0, f - 0.25) / 0.75;
+    halo.visible = f > 0;
+    halo.material.uniforms.strength.value = 0.32 + 0.26 * more;
+    halo.scale.set(16 + 9 * more, 16 + 9 * more, 1);
+    moonlight = more;
+    return phase;
   }
 
   // ---- Shooting star: a short streak with a fading tail, now and then.
@@ -246,8 +298,14 @@ export function buildSky(kit, parent) {
     }
     updateISS(dt);
   }
+  const PHASES = Object.keys(MOON_PHASES);
   return {
     update, shoot, iss: startISS,
+    // The moon: a phase name from MOON_PHASES, or 'next'. Returns the phase now showing.
+    moon: phase => setMoon(phase === 'next' ? PHASES[(PHASES.indexOf(moonPhase) + 1) % PHASES.length] : phase),
+    moonPhase: () => moonPhase,
+    // 0 for the crescent (or less), up to 1 at full: for the light on the lake.
+    moonlight: () => moonlight,
     // True while an on-demand sight is in the sky.
     busy: () => iss.t >= 0 || shooting.t >= 0,
   };
