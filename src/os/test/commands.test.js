@@ -101,6 +101,9 @@ const SCENE = [
   ['aurora off', 'aurora', [false]],
   ['borealis on', 'aurora', [true]],
   ['aurora show', 'aurora', [true, 45]],
+  ['fog', 'fog', [undefined]],
+  ['fog on', 'fog', [true]],
+  ['haze off', 'fog', [false]],
   ['moon full', 'moon', ['full']],
   ['moon new', 'moon', ['new']],
   ['moon half', 'moon', ['first quarter']],
@@ -162,6 +165,17 @@ test('meteor shower: busy, usage', () => {
   assert.match(b.run('meteor storm'), /usage: meteor/);
   assert.match(b.run('scene'), /meteors\s+meteor/);
   assert.match(booted({ omit: ['meteorShower'] }).run('meteor'), /too cloudy/);
+});
+
+test('fog: rolls in and lifts', () => {
+  const b = booted();
+  assert.match(b.run('scene'), /fog\s+clear\s+fog \[on\|off\]/);
+  assert.match(b.run('fog'), /fog/);
+  assert.match(b.run('scene'), /fog\s+rolling/);
+  assert.match(b.run('fog off'), /lifts/);
+  assert.match(b.run('fog sideways'), /on or off/);
+  assert.match(b.run('man fog | cat'), /headlamp/);
+  assert.match(booted({ omit: ['fog'] }).run('fog'), /crystal clear/);
 });
 
 test('snow: toggles, reports and stops', () => {

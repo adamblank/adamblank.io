@@ -215,6 +215,26 @@ const snow = {
   },
 };
 
+const fog = {
+  name: 'fog', aliases: ['mist', 'haze'], category: 'scene',
+  summary: 'roll the fog in over the lake',
+  usage: 'fog [on|off]',
+  man: "Rolls a fog in off the lake: the mist in the valleys thickens and a low bank rises over the water and the stone viaduct. The town's windows and the train's headlamp glow through it. With no argument it toggles.\n\nfog on\nfog off\n\nIt takes a few seconds to roll in, and as long to lift.",
+  see: ['snow', 'train', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: fog [on|off])`); return; }
+    const r = ctx.call('fog', want);
+    if (!r.ok) { ctx.err('the air is crystal clear tonight. no fog to be had.'); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.fog;
+    ctx.scene.fog = on;
+    ctx.out(on ? pick(['fog rolls in off the lake. the town glows through it.', 'a thick fog creeps over the water and swallows the viaduct.',
+      'the valley fills with fog, soft as wool.'], ctx.rand)
+      : 'the fog thins and lifts. the lake comes back.');
+    ctx.glance(on ? 7 : 6);
+  },
+};
+
 const SHOW = 45;   // seconds of a timed aurora show
 
 const aurora = {
@@ -402,7 +422,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -416,6 +436,7 @@ const scene = {
       ['meteors', 'meteorShower', '', 'meteor'],
       ['snow', 'snow', s.snow ? 'falling' : 'off', 'snow [on|off]'],
       ['aurora', 'aurora', s.aurora ? 'on' : 'off', 'aurora [on|off]'],
+      ['fog', 'fog', s.fog ? 'rolling' : 'clear', 'fog [on|off]'],
       ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['window', 'glance', '', 'look'],
@@ -435,4 +456,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, meteor, snow, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, aurora, moon, shuffle, solve, cube, look, scene];

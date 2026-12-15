@@ -11,7 +11,7 @@ export function fakeStorage(init = {}) {
 export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
   const calls = [];
   const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
-  let lamp = true, heat = true, town = true, scrambled = 0, snow = false, aurora = false, moon = 'waxing crescent';
+  let lamp = true, heat = true, town = true, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
   const PHASES = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'];
   const host = {
     lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
@@ -24,6 +24,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     meteorShower: rec('meteorShower', () => 'started'),
     snow: rec('snow', on => (snow = on === undefined ? !snow : on)),
     aurora: rec('aurora', on => (aurora = on === undefined ? !aurora : on)),
+    fog: rec('fog', on => (fog = on === undefined ? !fog : on)),
     moon: rec('moon', p => {
       if (p === 'next') moon = PHASES[(PHASES.indexOf(moon) + 1) % PHASES.length];
       else if (PHASES.includes(p)) moon = p;

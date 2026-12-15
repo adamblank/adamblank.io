@@ -392,6 +392,8 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
   }
   return {
     update, placeAt, send,
+    // The headlamp's glow (a mesh: position, visible, and its strength uniform), for the fog.
+    headlamp: head,
     // True while a train sent on request is still on its run.
     busy: () => sent,
   };

@@ -3,7 +3,7 @@
 // returns at once; the effect plays out over the next seconds. requestFrame
 // wakes a paused scene, and active() tells main.js to keep drawing frames
 // while any effect is still playing.
-export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, requestFrame = () => {} }) {
+export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, requestFrame = () => {} }) {
   const pick = (current, on) => (on === undefined ? !current : !!on);
   const kick = result => { requestFrame(); return result; };
   return {
@@ -22,6 +22,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     snow: on => kick(snow.setOn(pick(snow.isOn(), on))),
     // The northern lights; with seconds, a show that fades out by itself.
     aurora: (on, seconds) => kick(aurora.setOn(pick(aurora.isOn(), on), seconds)),
+    // Fog over the lake and the viaduct; with seconds, it lifts by itself after that long.
+    fog: (on, seconds) => kick(mist.setFog(pick(mist.fogOn(), on), seconds)),
     // The moon: a phase name ('new' … 'waning crescent', see sky.js), 'next', or nothing
     // to ask. Returns the phase showing (unknown names leave it as it is).
     moon: phase => {
@@ -32,8 +34,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     },
     // Not part of the host. For main.js: something is still playing out.
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
-      || snow.busy() || aurora.busy(),
+      || snow.busy() || aurora.busy() || mist.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive() }),
   };
 }
