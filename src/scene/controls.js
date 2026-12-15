@@ -3,7 +3,7 @@
 // returns at once; the effect plays out over the next seconds. requestFrame
 // wakes a paused scene, and active() tells main.js to keep drawing frames
 // while any effect is still playing.
-export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, requestFrame = () => {} }) {
+export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, requestFrame = () => {} }) {
   const pick = (current, on) => (on === undefined ? !current : !!on);
   const kick = result => { requestFrame(); return result; };
   return {
@@ -16,7 +16,12 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     shootingStar: () => kick(sky.shoot()),
     // The Rubik's Cube: 'shuffle' | 'solve' | 'state' (see rubiks.js).
     cube: action => kick(cube.act(action)),
-    // Not part of the host: for main.js.
-    active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy(),
+    // Weather: on/off, or undefined to toggle. Returns the new state.
+    snow: on => kick(snow.setOn(pick(snow.isOn(), on))),
+    // Not part of the host. For main.js: something is still playing out.
+    active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
+      || snow.busy(),
+    // For anything that drives the scene by itself: which outdoor effects are showing.
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active() }),
   };
 }

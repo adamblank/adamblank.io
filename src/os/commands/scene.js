@@ -174,6 +174,26 @@ const wish = {
   },
 };
 
+const snow = {
+  name: 'snow', aliases: ['snowfall', 'flurries'], category: 'scene',
+  summary: 'let it snow outside the window',
+  usage: 'snow [on|off]',
+  man: 'Starts the snow falling past the window: fine flakes far out over the lake, fatter ones drifting by just outside the glass. With no argument it toggles.\n\nsnow on\nsnow off\n\nStopped, the last flakes still in the air drift down before the sky clears.',
+  see: ['look', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: snow [on|off])`); return; }
+    const r = ctx.call('snow', want);
+    if (!r.ok) { ctx.err('not a cloud in the sky. no snow tonight.'); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.snow;
+    ctx.scene.snow = on;
+    ctx.out(on ? pick(['the first flakes drift past the window. it is snowing.', 'snow, soft and slow, settling over the valley.',
+      'flakes come tumbling out of the dark. hot cocoa weather.'], ctx.rand)
+      : 'the snow eases off. a last few flakes wander down.');
+    ctx.glance(on ? 6 : 5);
+  },
+};
+
 // The Rubik's Cube on the end table, by the snake plant. host.cube(action):
 // 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
 // 'state' answers { solved, moves, busy, eta }.
@@ -277,7 +297,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'snow', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -288,6 +308,7 @@ const scene = {
       ['train', 'train', '', 'train'],
       ['station', 'iss', '', 'iss'],
       ['stars', 'shootingStar', '', 'wish'],
+      ['snow', 'snow', s.snow ? 'falling' : 'off', 'snow [on|off]'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['window', 'glance', '', 'look'],
     ];
@@ -306,4 +327,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, snow, shuffle, solve, cube, look, scene];

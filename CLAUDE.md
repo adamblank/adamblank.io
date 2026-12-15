@@ -39,14 +39,15 @@ point** so the latest version can be opened in a browser locally.
 - `scene/camera.js`: fixed orthographic camera; framing differs for landscape and portrait.
 - `scene/kit.js`: shared toon materials, helpers and a seeded random generator per component.
 - `scene/layout.js`: shared positions (window, desk height, the outdoor group's placement).
-- `scene/outside/`: sky, mountains, lake and town, mist, and the train with its stone viaduct.
+- `scene/outside/`: sky, mountains, lake and town, mist, and the train with its stone viaduct;
+  on request, fireworks and snow.
 - `scene/room/`: walls, desk, bookshelf, plants, computer, lamp, desk items, chair, heater,
   end table with snake plant, and a Rubik's Cube (`rubiks.js`, a real 3×3).
   `terminal.js` draws the OS's frames onto the CRT (two bitmap fonts). Standing, the
   OS also shows in a small console panel (`computer.js`, opened by typing or the
   terminal button) so scene commands can be run with the window in view.
 - `scene/controls.js`: the scene effects the OS can trigger (lamp, heater, town lights,
-  fireworks, train, space station, shooting star, shuffling and solving the cube).
+  fireworks, train, space station, shooting star, shuffling and solving the cube, snow).
 - `os/`: Cabin OS, the operating system on the CRT: a pure model with no DOM or
   three.js (file system, shell, commands, `less`, snake). Its README is the
   contract between the OS, the renderer and the scene. `npm test` runs its tests.

@@ -70,7 +70,7 @@ test('tab completion for commands and paths', () => {
   assert.equal(sh.input, 'ls /home/adam/');
   assert.match(sh.scrollback.at(-1).t + sh.scrollback.at(-2).t, /about\.txt|projects\//);
   b.key('c', { ctrl: true });
-  b.type('man sn'); b.key('Tab');
+  b.type('man sna'); b.key('Tab');
   assert.equal(sh.input, 'man snake ');
   b.key('c', { ctrl: true });
   b.type('cat /HOME/ADAM/AB'); b.key('Tab');

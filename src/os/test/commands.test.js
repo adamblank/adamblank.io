@@ -91,6 +91,9 @@ const SCENE = [
   ['iss', 'iss', []],
   ['shootingstar', 'shootingStar', []],
   ['wish', 'shootingStar', []],
+  ['snow', 'snow', [undefined]],
+  ['snow on', 'snow', [true]],
+  ['flurries off', 'snow', [false]],
   ['shuffle', 'cube', ['shuffle']],
   ['scramble', 'cube', ['shuffle']],
   ['mix', 'cube', ['shuffle']],
@@ -135,6 +138,17 @@ test('scene command answers and state', () => {
   assert.match(b.run('scene'), /town\s+dark/);
   assert.match(b.run('lamp sideways'), /on or off/);
   assert.match(b.run('firework lots'), /how many/);
+});
+
+test('snow: toggles, reports and stops', () => {
+  const b = booted();
+  assert.match(b.run('scene'), /snow\s+off\s+snow \[on\|off\]/);
+  assert.match(b.run('snow'), /flake|snow/);
+  assert.match(b.run('scene'), /snow\s+falling/);
+  assert.match(b.run('snow off'), /eases off/);
+  assert.match(b.run('snow sideways'), /on or off/);
+  assert.match(b.run('man snow | cat'), /last flakes/);
+  assert.match(booted({ omit: ['snow'] }).run('snow'), /no snow tonight/);
 });
 
 test("the Rubik's Cube: shuffle, state, solve", () => {
