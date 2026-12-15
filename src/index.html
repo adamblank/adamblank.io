@@ -47,6 +47,7 @@
     image-rendering: pixelated;
     transform-origin: 0 0;
     cursor: text;
+    touch-action: none;
     opacity: 0; transition: opacity .5s ease;
   }
   .stage canvas.screen.ready { opacity: 1; }
@@ -58,7 +59,11 @@
     width: min(31rem, 35%);
     /* A crisp drop plus a soft dark halo, so the letters lift off the sky. */
     text-shadow: 0 2px 0 rgba(10, 8, 30, .6), 0 0 .9rem rgba(10, 8, 30, .85), 0 0 2.2rem rgba(10, 8, 30, .5);
+    transition: opacity .45s ease, visibility .45s;
   }
+  /* Sitting at the computer: the name and links step aside until the visitor stands up. */
+  body.seated .panel { opacity: 0; visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
   /* A soft dark fade behind the whole block. */
   .panel::before {
     content: ""; position: absolute; inset: -4rem -4rem -4rem -5rem; z-index: -1;
@@ -157,7 +162,8 @@
   <button type="button" id="level" hidden></button>
   <button type="button" id="pause" hidden></button>
 </div>
-<input class="typing-target" id="typing" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type on the cabin computer" tabindex="-1">
+<input class="typing-target" id="typing" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Keyboard for the cabin computer" tabindex="-1">
+<div class="sr-only" id="crt-live" aria-live="polite"></div>
 <p class="sr-only" id="scene-desc">An illustrated cabin desk at night, with a window looking out on misty mountains, a lake and a small train.</p>
 
 <script type="module">
