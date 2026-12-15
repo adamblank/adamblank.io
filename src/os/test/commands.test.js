@@ -224,7 +224,8 @@ test('ghost train: waits for a clear line', () => {
   assert.match(b.run('ghost bus'), /usage: ghost \[train\]/);
   assert.match(b.run('scene'), /ghost\s+ghost/);
   assert.match(b.run('man ghost | cat'), /no headlamp/);
-  assert.match(booted({ over: { ghostTrain: () => 'busy' } }).run('ghost train'), /line isn't clear/);
+  assert.match(booted({ over: { ghostTrain: () => 'busy' } }).run('ghost train'), /already on the line/);
+  assert.match(booted({ over: { ghostTrain: () => 'queued' } }).run('ghost'), /waits for the 9:05 to pass\.\.\./);
   assert.match(booted({ omit: ['ghostTrain'] }).run('ghost'), /no ghosts/);
 });
 

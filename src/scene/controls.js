@@ -21,7 +21,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     townLights: on => kick(lake.setTown(pick(lake.townOn(), on))),
     firework: (n = 1) => kick(fireworks.fire(n)),
     train: () => kick(train.send()),
-    // A ghost train glides across the viaduct into the tunnel: 'started' | 'busy' (a train is on the line).
+    // A ghost train glides across the viaduct into the tunnel: 'started' | 'queued' (it waits for the
+    // real train to finish its run) | 'busy' (a ghost is already out or waiting).
     ghostTrain: () => kick(train.ghost()),
     iss: () => kick(sky.iss()),
     shootingStar: () => kick(sky.shoot()),

@@ -223,14 +223,21 @@ const ghost = {
   name: 'ghost', aliases: ['ghosttrain'], category: 'scene',
   summary: 'a ghost train crosses the viaduct',
   usage: 'ghost [train]',
-  man: "Sends the ghost train. Pale, blue-green and see-through, with no headlamp and no steam, it glides up out of the mist, across the stone viaduct, and fades into the tunnel without a sound. It flickers now and then.\n\nghost\nghost train\nghosttrain\n\nIt only runs when the line is clear: if the real train is out, wait for it to come home. The real train keeps to its timetable.",
+  man: "Sends the ghost train. Pale, blue-green and see-through, with no headlamp and no steam, it glides up out of the mist, across the stone viaduct, and fades into the tunnel without a sound. It flickers now and then.\n\nghost\nghost train\nghosttrain\n\nIt only runs when the line is clear: if the real train is out, the ghost waits for it to come home, then goes. The real train keeps to its timetable.",
   see: ['train', 'scene'],
   run(ctx) {
     const a = ctx.args.join(' ').toLowerCase();
     if (a && a !== 'train') { ctx.err(`${ctx.name}: usage: ghost [train]`); return; }
     const r = ctx.call('ghostTrain');
     if (!r.ok) { ctx.err('no ghosts on this line. the timetable is very strict.'); return; }
-    if (r.value === 'busy') { ctx.out("the line isn't clear. ghosts wait for the living train to pass."); ctx.glance(5); return; }
+    if (r.value === 'busy') { ctx.out('a ghost is already on the line. one at a time.'); ctx.glance(5); return; }
+    if (r.value === 'queued') {
+      const d = ctx.now(), hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
+      ctx.out(`the ghost train waits for the ${hh % 12 || 12}:${mm} to pass...`);
+      ctx.out('(it will follow as soon as the line is clear. keep an eye on the viaduct.)', '1');
+      ctx.glance(6);
+      return;
+    }
     ctx.out(pick(['a pale train slips out of the mist with no light and no sound.', 'something glides along the viaduct. no headlamp. no steam.',
       'the rails hum, but nothing on the timetable is due...'], ctx.rand));
     ctx.out('(watch the viaduct. it never reaches the station.)', '1');

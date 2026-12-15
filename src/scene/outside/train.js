@@ -11,6 +11,7 @@
 // cars, drawn pale blue-green and see-through with no headlamp and no steam,
 // glide up out of the far mist, across the viaduct and fade into the tunnel,
 // flickering now and then. The real train's timetable holds until it's gone.
+// Asked while the real train is out, the ghost waits for it to finish its run.
 //
 // The perspective projection is shared by the painted stonework, rails and
 // moving cars. The near parapet and scattered trees sit in front of the train.
@@ -365,10 +366,16 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
   // The ghost train: its own run up the line, on the real train's mesh while that one waits.
   const GHOST_FROM = distanceAt(46), GHOST_SPEED = 2.6, GHOST_FADE = 2.5;
   const ghost = { on: false, ghost: true, g: 0, dir: -1, age: 0 };
-  function sendGhost() {
-    if (ghost.on || state.wait <= 0) return 'busy';
+  let ghostQueued = false;
+  function startGhost() {
+    ghostQueued = false;
     Object.assign(ghost, { on: true, g: GHOST_FROM, age: 0 });
     trainMesh.material = ghostMat;
+  }
+  function sendGhost() {
+    if (ghost.on || ghostQueued) return 'busy';
+    if (state.wait <= 0) { ghostQueued = true; return 'queued'; }
+    startGhost();
     return 'started';
   }
   const flick = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -379,6 +386,8 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
       ghost.age += dt;
       ghost.g -= GHOST_SPEED * dt;
       if (ghost.g < gMin) { ghost.on = false; trainMesh.material = trainMat; }
+    } else if (state.wait > 0 && ghostQueued) {
+      startGhost();   // the real train is home: the ghost that was waiting goes now
     } else if (state.wait > 0) {
       state.wait -= dt;
       if (state.wait <= 0) depart();
@@ -428,11 +437,12 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
     update, placeAt, send,
     // The headlamp's glow (a mesh: position, visible, and its strength uniform), for the fog.
     headlamp: head,
-    // A ghost train up the line and into the tunnel: 'started', or 'busy' while the real
-    // train (or another ghost) is on the line.
+    // A ghost train up the line and into the tunnel: 'started'; 'queued' while the real
+    // train is on the line (it goes as soon as that one is home); 'busy' if a ghost is
+    // already out or waiting.
     ghost: sendGhost,
-    ghostOn: () => ghost.on,
-    // True while a train sent on request (or a ghost) is still on its run.
-    busy: () => sent || ghost.on,
+    ghostOn: () => ghost.on || ghostQueued,
+    // True while a train sent on request (or a ghost, or one waiting) is still to finish.
+    busy: () => sent || ghost.on || ghostQueued,
   };
 }
