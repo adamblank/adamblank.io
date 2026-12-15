@@ -357,8 +357,8 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     window.sceneStats = stats;
     return controls;
   }
-  // The lamp flickers on as the page loads: off, on, off, on, 300 ms each (not for reduced motion).
-  if (!reducedMotion.matches) { lamp.flicker([0, 1, 0, 1], 0.3); requestFrame(); }
+  // The lamp flickers on as the page loads: off, on, off, on, 100 ms each (not for reduced motion).
+  if (!reducedMotion.matches) { lamp.flicker([0, 1, 0, 1], 0.1); requestFrame(); }
   // Now and then something happens outside by itself (not in captures, which returned above).
   const ambient = createAmbient({
     controls, isRunning: () => running, reducedMotion,
