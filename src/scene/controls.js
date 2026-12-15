@@ -12,6 +12,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     townLights: on => kick(lake.setTown(pick(lake.townOn(), on))),
     firework: (n = 1) => kick(fireworks.fire(n)),
     train: () => kick(train.send()),
+    // A ghost train glides across the viaduct into the tunnel: 'started' | 'busy' (a train is on the line).
+    ghostTrain: () => kick(train.ghost()),
     iss: () => kick(sky.iss()),
     shootingStar: () => kick(sky.shoot()),
     // Many shooting stars from one radiant, for some seconds: 'started' | 'busy'.
@@ -44,6 +46,6 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
       || snow.busy() || aurora.busy() || mist.busy() || avalanche.busy() || morse.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive(), avalanche: avalanche.busy(), morse: morse.busy(), party: lake.partyOn() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive(), avalanche: avalanche.busy(), morse: morse.busy(), party: lake.partyOn(), ghostTrain: train.ghostOn() }),
   };
 }

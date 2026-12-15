@@ -88,6 +88,9 @@ const SCENE = [
   ['firework 99', 'firework', [12]],
   ['firework --finale', 'firework', [12]],
   ['train', 'train', []],
+  ['ghost', 'ghostTrain', []],
+  ['ghost train', 'ghostTrain', []],
+  ['ghosttrain', 'ghostTrain', []],
   ['iss', 'iss', []],
   ['shootingstar', 'shootingStar', []],
   ['wish', 'shootingStar', []],
@@ -198,6 +201,16 @@ test('party: timed by default, on until off', () => {
   assert.match(b.run('party sideways'), /on or off/);
   assert.match(b.run('man party | cat'), /ripple/);
   assert.match(booted({ omit: ['party'] }).run('party'), /early night/);
+});
+
+test('ghost train: waits for a clear line', () => {
+  const b = booted();
+  assert.match(b.run('ghost'), /viaduct/);
+  assert.match(b.run('ghost bus'), /usage: ghost \[train\]/);
+  assert.match(b.run('scene'), /ghost\s+ghost/);
+  assert.match(b.run('man ghost | cat'), /no headlamp/);
+  assert.match(booted({ over: { ghostTrain: () => 'busy' } }).run('ghost train'), /line isn't clear/);
+  assert.match(booted({ omit: ['ghostTrain'] }).run('ghost'), /no ghosts/);
 });
 
 test('fog: rolls in and lifts', () => {

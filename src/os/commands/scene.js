@@ -164,8 +164,8 @@ const train = {
   name: 'train', category: 'scene',
   summary: 'send the next train across the viaduct',
   usage: 'train',
-  man: 'Sends the next train out of the tunnel and across the stone viaduct, now. Trains that pass are written down in /var/log/train.log.',
-  see: ['scene'],
+  man: 'Sends the next train out of the tunnel and across the stone viaduct, now. Trains that pass are written down in /var/log/train.log.\n\nFor the one that isn\'t on the timetable, see `ghost`.',
+  see: ['ghost', 'scene'],
   run(ctx) {
     const r = ctx.call('train');
     if (!r.ok) { ctx.err('the tracks are quiet tonight. no trains running.'); return; }
@@ -174,6 +174,25 @@ const train = {
     const hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
     ctx.out(`the ${hh % 12 || 12}:${mm} is on its way. listen for it on the viaduct.`);
     ctx.glance(10);
+  },
+};
+
+const ghost = {
+  name: 'ghost', aliases: ['ghosttrain'], category: 'scene',
+  summary: 'a ghost train crosses the viaduct',
+  usage: 'ghost [train]',
+  man: "Sends the ghost train. Pale, blue-green and see-through, with no headlamp and no steam, it glides up out of the mist, across the stone viaduct, and fades into the tunnel without a sound. It flickers now and then.\n\nghost\nghost train\nghosttrain\n\nIt only runs when the line is clear: if the real train is out, wait for it to come home. The real train keeps to its timetable.",
+  see: ['train', 'scene'],
+  run(ctx) {
+    const a = ctx.args.join(' ').toLowerCase();
+    if (a && a !== 'train') { ctx.err(`${ctx.name}: usage: ghost [train]`); return; }
+    const r = ctx.call('ghostTrain');
+    if (!r.ok) { ctx.err('no ghosts on this line. the timetable is very strict.'); return; }
+    if (r.value === 'busy') { ctx.out("the line isn't clear. ghosts wait for the living train to pass."); ctx.glance(5); return; }
+    ctx.out(pick(['a pale train slips out of the mist with no light and no sound.', 'something glides along the viaduct. no headlamp. no steam.',
+      'the rails hum, but nothing on the timetable is due...'], ctx.rand));
+    ctx.out('(watch the viaduct. it never reaches the station.)', '1');
+    ctx.glance(18);
   },
 };
 
@@ -494,7 +513,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -505,6 +524,7 @@ const scene = {
       ['party', 'party', s.party ? 'on' : 'off', 'party [on|off]'],
       ['fireworks', 'firework', '', 'firework [n]'],
       ['train', 'train', '', 'train'],
+      ['ghost', 'ghostTrain', '', 'ghost'],
       ['station', 'iss', '', 'iss'],
       ['stars', 'shootingStar', '', 'wish'],
       ['meteors', 'meteorShower', '', 'meteor'],
@@ -531,4 +551,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, party, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];

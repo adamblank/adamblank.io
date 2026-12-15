@@ -19,6 +19,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     townLights: rec('townLights', on => (town = on === undefined ? !town : on)),
     firework: rec('firework', (n = 1) => Math.min(n, 12)),
     train: rec('train', () => 'sent'),
+    ghostTrain: rec('ghostTrain', () => 'started'),
     iss: rec('iss', () => 'passing'),
     shootingStar: rec('shootingStar', () => true),
     meteorShower: rec('meteorShower', () => 'started'),

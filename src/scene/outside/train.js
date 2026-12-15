@@ -7,6 +7,11 @@
 // reports each departure ('down' when it leaves the tunnel, 'up' when it sets
 // off back up from the forest).
 //
+// ghost() sends a ghost train while the real one waits off the line: the same
+// cars, drawn pale blue-green and see-through with no headlamp and no steam,
+// glide up out of the far mist, across the viaduct and fade into the tunnel,
+// flickering now and then. The real train's timetable holds until it's gone.
+//
 // The perspective projection is shared by the painted stonework, rails and
 // moving cars. The near parapet and scattered trees sit in front of the train.
 import { TPU, hex, mix, bayer, dstep, ramp, profile, canvasLayer, layerMesh, layerTexture, pine } from './paint.js';
@@ -249,7 +254,15 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
   tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx);
-  const trainMesh = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ map: sheet, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, vertexColors: true }));
+  const trainMat = new THREE.MeshBasicMaterial({ map: sheet, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, vertexColors: true });
+  // The ghost: the same sprite sheet in three flat steps of pale blue-green, by brightness.
+  const ghostMat = trainMat.clone();
+  ghostMat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = l < 0.22 ? vec3(0.22, 0.42, 0.46) : l < 0.6 ? vec3(0.48, 0.80, 0.76) : vec3(0.82, 1.0, 0.94); }`);
+  };
+  const trainMesh = new THREE.Mesh(tg, trainMat);
   trainMesh.frustumCulled = false;
   parent.add(trainMesh);
   const head = glow(THREE, 0xffd890, 0.6, 3);
@@ -303,15 +316,15 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
   }
 
   const engine = { visible: false, cx: 0, cy: 0, scale: 1 };
-  function place() {
+  function place(run = state) {
     // Cars trail behind the engine: going down (dir 1) the engine leads at the
     // far end of the line; going up it leads at the tunnel end.
-    let g = state.g, anyVisible = false;
+    let g = run.g, anyVisible = false;
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i], w = c.w * PX;
       let a, b;
-      if (state.dir > 0) { b = g; a = g - w; g = a - gap; } else { a = g; b = g + w; g = b + gap; }
-      const flip = c.eng && state.dir > 0;
+      if (run.dir > 0) { b = g; a = g - w; g = a - gap; } else { a = g; b = g + w; g = b + gap; }
+      const flip = c.eng && run.dir > 0;
       const ca = Math.max(a, gIn), cb = Math.min(b, gOut);
       if (cb <= ca) { quad(i * 2, c, flip, 0, 0); quad(i * 2 + 1, c, flip, 0, 0); continue; }
       anyVisible = true;
@@ -322,17 +335,17 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
     }
     tg.attributes.position.needsUpdate = true; tg.attributes.uv.needsUpdate = true; tg.attributes.color.needsUpdate = true;
     // Fade into the mist behind the trees at the far bend.
-    const mid = project(state.g - state.dir * lenAll / 2);
+    const mid = project(run.g - run.dir * lenAll / 2);
     trainMesh.material.opacity = 1 - ramp(mid, 48, RUN);
-    const front = state.g, F0 = pointAt(front);
-    head.visible = anyVisible && front > 0.2 && front < gOut;
+    const front = run.g, F0 = pointAt(front);
+    head.visible = anyVisible && front > 0.2 && front < gOut && !run.ghost;
     const scale = scaleAt(F0.s);
     head.material.uniforms.strength.value = 0.6 * scale * trainMesh.material.opacity;
     head.scale.set(3.2 * scale, 2.2 * scale, 1);
-    const F1 = pointAt(front + state.dir * 0.6);
+    const F1 = pointAt(front + run.dir * 0.6);
     head.position.set(F1.x, F1.y + 2.2 * PX * scale, Z + 0.4);
-    const chimG = state.g - state.dir * 3 * PX, C = pointAt(chimG);
-    engine.visible = anyVisible && chimG > 0.3 && chimG < gOut - 0.5;
+    const chimG = run.g - run.dir * 3 * PX, C = pointAt(chimG);
+    engine.visible = anyVisible && chimG > 0.3 && chimG < gOut - 0.5 && !run.ghost;
     engine.scale = scaleAt(C.s);
     engine.cx = C.x; engine.cy = C.y + h * engine.scale;
     return engine;
@@ -344,13 +357,29 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
   }
   // Start the waiting train now; 'busy' while one is on the line.
   function send() {
-    if (state.wait <= 0) return 'busy';
+    if (state.wait <= 0 || ghost.on) return 'busy';
     state.wait = 0; sent = true;
     depart();
     return 'sent';
   }
+  // The ghost train: its own run up the line, on the real train's mesh while that one waits.
+  const GHOST_FROM = distanceAt(46), GHOST_SPEED = 2.6, GHOST_FADE = 2.5;
+  const ghost = { on: false, ghost: true, g: 0, dir: -1, age: 0 };
+  function sendGhost() {
+    if (ghost.on || state.wait <= 0) return 'busy';
+    Object.assign(ghost, { on: true, g: GHOST_FROM, age: 0 });
+    trainMesh.material = ghostMat;
+    return 'started';
+  }
+  const flick = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
   function update(t, dt) {
-    if (state.wait > 0) {
+    if (ghost.on) {
+      // The real train's timetable holds while the ghost is out.
+      if (state.wait > 0) state.wait = Math.max(0.8, state.wait - dt);
+      ghost.age += dt;
+      ghost.g -= GHOST_SPEED * dt;
+      if (ghost.g < gMin) { ghost.on = false; trainMesh.material = trainMat; }
+    } else if (state.wait > 0) {
       state.wait -= dt;
       if (state.wait <= 0) depart();
     } else {
@@ -360,7 +389,12 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
         state.g = state.dir > 0 ? gMin + lenAll : gMax;
       }
     }
-    const e = place();
+    const e = place(ghost.on ? ghost : state);
+    if (ghost.on) {
+      // See-through, fading up out of the mist, with a faint flicker and now and then a deeper one.
+      const f = flick(Math.floor(ghost.age * 10)), dip = f > 0.93 ? 0.35 : f > 0.75 ? 0.8 : 1;
+      trainMesh.material.opacity *= 0.58 * Math.min(1, ghost.age / GHOST_FADE) * dip;
+    }
     nextPuff -= dt;
     if (e.visible && state.wait <= 0 && nextPuff <= 0) {
       nextPuff = 0.22;
@@ -394,7 +428,11 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
     update, placeAt, send,
     // The headlamp's glow (a mesh: position, visible, and its strength uniform), for the fog.
     headlamp: head,
-    // True while a train sent on request is still on its run.
-    busy: () => sent,
+    // A ghost train up the line and into the tunnel: 'started', or 'busy' while the real
+    // train (or another ghost) is on the line.
+    ghost: sendGhost,
+    ghostOn: () => ghost.on,
+    // True while a train sent on request (or a ghost) is still on its run.
+    busy: () => sent || ghost.on,
   };
 }

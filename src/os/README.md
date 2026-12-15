@@ -61,6 +61,7 @@ the following seconds.
 | `party(on, seconds)` | `boolean` | The town throws a party: its windows (and their reflections) cycle through festive reds, greens, golds, blues and pinks, stepping house by house so the colours ripple along the shore; same convention as `lamp`. With `seconds`, it winds down by itself after that long, back to the warm glow. |
 | `firework(n = 1)` | `number` | Launches `n` fireworks (capped) over the lake. Returns how many launched. |
 | `train()` | `'sent' \| 'busy'` | Sends the next train now (or says one is on the line). |
+| `ghostTrain()` | `'started' \| 'busy'` | A ghost train (pale blue-green, see-through, no headlamp or steam, flickering now and then) glides up across the viaduct and fades into the tunnel, about 25 s. Only while the real train waits off the line (`'busy'` otherwise, or while a ghost is out); the real train's next departure holds until the ghost is gone. |
 | `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |
 | `shootingStar()` | `boolean` | A shooting star, now. |
 | `meteorShower(seconds = 9)` | `'started' \| 'busy'` | Many shooting stars from one radiant for that long; `'busy'` if one is already on (it runs on for at least `seconds` more). |
