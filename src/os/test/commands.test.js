@@ -91,6 +91,11 @@ const SCENE = [
   ['iss', 'iss', []],
   ['shootingstar', 'shootingStar', []],
   ['wish', 'shootingStar', []],
+  ['shuffle', 'cube', ['shuffle']],
+  ['scramble', 'cube', ['shuffle']],
+  ['mix', 'cube', ['shuffle']],
+  ['solve', 'cube', ['solve']],
+  ['cube solve', 'cube', ['solve']],
   ['look', 'glance', [6]],
   ['glance 10', 'glance', [10]],
 ];
@@ -99,7 +104,7 @@ test('scene commands call the right host member and glance', () => {
   for (const [cmd, member, args] of SCENE) {
     const b = booted();
     const out = b.run(cmd);
-    const call = b.calls.find(c => c[0] === member);
+    const call = b.calls.find(c => c[0] === member && c[1] !== 'state');   // the cube's state is only asked
     assert.ok(call, `${cmd} should call ${member}`);
     assert.deepEqual(call.slice(1), args, cmd);
     assert.ok(b.calls.some(c => c[0] === 'glance'), `${cmd} should glance`);
@@ -130,6 +135,35 @@ test('scene command answers and state', () => {
   assert.match(b.run('scene'), /town\s+dark/);
   assert.match(b.run('lamp sideways'), /on or off/);
   assert.match(b.run('firework lots'), /how many/);
+});
+
+test("the Rubik's Cube: shuffle, state, solve", () => {
+  const b = booted();
+  assert.match(b.run('cube'), /solved/);
+  assert.match(b.run('scene'), /cube\s+solved\s+shuffle\|solve/);
+  assert.match(b.run('solve'), /already solved/);
+  assert.ok(b.run('shuffle').length > 0);
+  assert.match(b.run('cube'), /scrambled, 20 twists/);
+  assert.match(b.run('scene'), /cube\s+scrambled/);
+  const out = b.run('solve');
+  assert.match(out, /lifts off the table/);
+  assert.match(out, /20 moves to go/);
+  assert.match(b.run('cube'), /solved/);
+  assert.match(b.run('cube sideways'), /shuffle or solve/);
+  assert.match(b.run('man solve | cat'), /lifts a little off the table/);
+  assert.equal(b.run('which scramble'), 'scramble: aliased to shuffle');
+
+  const busy = booted({ over: { cube: a => (a === 'state' ? { solved: false, moves: 3, busy: true, eta: 5 } : 'busy') } });
+  assert.match(busy.run('shuffle'), /still turning/);
+  assert.match(busy.run('solve'), /already working on it/);
+  assert.match(busy.run('cube'), /busy turning/);
+  assert.match(busy.run('scene'), /cube\s+turning/);
+  const queued = booted({ over: { cube: a => (a === 'state' ? { solved: false, moves: 3, busy: true, eta: 5 } : 'queued') } });
+  assert.match(queued.run('solve'), /once the shuffling stops/);
+  assert.match(queued.run('shuffle'), /as soon as it's done/);
+  const bare = booted({ omit: ['cube'] });
+  assert.match(bare.run('cube'), /rolled under the table/);
+  assert.match(bare.run('scene'), /cube\s+unplugged/);
 });
 
 test('train notifications go to the log', () => {

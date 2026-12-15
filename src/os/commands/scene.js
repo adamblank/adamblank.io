@@ -174,6 +174,76 @@ const wish = {
   },
 };
 
+// The Rubik's Cube on the end table, by the snake plant. host.cube(action):
+// 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
+// 'state' answers { solved, moves, busy, eta }.
+function cubeState(ctx) {
+  const r = ctx.call('cube', 'state');
+  return r.ok && r.value && typeof r.value === 'object' ? r.value : null;
+}
+const NO_CUBE = "the cube has rolled under the table somewhere. no luck tonight.";
+
+const shuffle = {
+  name: 'shuffle', aliases: ['scramble', 'mix'], category: 'scene',
+  summary: "scramble the Rubik's Cube on the end table",
+  usage: 'shuffle',
+  man: "Picks up the Rubik's Cube from the little table under the snake plant and gives it twenty quick random twists, click-clack, until the colours are all over the place. Shuffle again to make it worse.\n\nshuffle\nscramble\n\nTo put it right, see `solve`. `cube` tells you how it's doing.",
+  see: ['solve', 'cube', 'scene'],
+  run(ctx) {
+    const r = ctx.call('cube', 'shuffle');
+    if (!r.ok) { ctx.err(NO_CUBE); return; }
+    const v = r.value;
+    if (v === 'busy') ctx.out("hands off for a second; it's still turning.");
+    else if (v === 'queued') ctx.out("it'll get a good shuffle as soon as it's done.");
+    else ctx.out(pick(['click-clack-click. twenty quick twists, and the colours scatter.',
+      'clack, clack, clack. a proper mess now.', 'you fidget with the cube until no face matches.'], ctx.rand));
+    ctx.glance(4);
+  },
+};
+
+const solve = {
+  name: 'solve', category: 'scene',
+  summary: "the Rubik's Cube solves itself",
+  usage: 'solve',
+  man: "Asks the Rubik's Cube on the end table to put itself right. It lifts a little off the table, turns slowly in the air so you can see every side, and undoes its twists one by one, then settles back down, solved.\n\nsolve\n\nThe longer the scramble, the quicker it twists. Already solved? It floats for a moment anyway, quite pleased with itself.",
+  see: ['shuffle', 'cube', 'scene'],
+  run(ctx) {
+    const before = cubeState(ctx);
+    const r = ctx.call('cube', 'solve');
+    if (!r.ok) { ctx.err(NO_CUBE); return; }
+    const v = r.value, st = cubeState(ctx);
+    const secs = st && st.eta ? st.eta : 8;
+    if (v === 'busy') { ctx.out("it's already working on it. patience."); ctx.glance(Math.min(12, secs)); return; }
+    if (v === 'queued') ctx.out("once the shuffling stops, it'll set itself right.");
+    else if (v === 'solved') ctx.out("it's already solved. it does a little victory float anyway.");
+    else {
+      ctx.out('the cube lifts off the table and starts to think it over...');
+      const n = before && before.moves;
+      if (n) ctx.out(`(${n} move${n === 1 ? '' : 's'} to go)`, '1');
+    }
+    ctx.glance(Math.min(14, secs + 1));
+  },
+};
+
+const cube = {
+  name: 'cube', aliases: ['rubiks'], category: 'scene',
+  summary: "how the Rubik's Cube is doing",
+  usage: 'cube [shuffle|solve]',
+  man: "Tells you how the Rubik's Cube on the end table is doing: solved, or how many twists from home.\n\ncube           its state\ncube shuffle   same as `shuffle`\ncube solve     same as `solve`",
+  see: ['shuffle', 'solve', 'scene'],
+  run(ctx) {
+    const a = (ctx.args[0] || '').toLowerCase();
+    if (['shuffle', 'scramble', 'mix'].includes(a)) return shuffle.run(ctx);
+    if (a === 'solve') return solve.run(ctx);
+    if (a && a !== 'state' && a !== 'status') { ctx.err(`${ctx.name}: shuffle or solve? (usage: cube [shuffle|solve])`); return; }
+    const st = cubeState(ctx);
+    if (!st) { ctx.err(NO_CUBE); return; }
+    if (st.busy) ctx.out('the cube is busy turning. watch the end table.');
+    else if (st.solved) ctx.out('the cube is solved: six tidy faces. try `shuffle`.');
+    else ctx.out(`the cube is scrambled, ${st.moves} twist${st.moves === 1 ? '' : 's'} from home. try \`solve\`.`);
+  },
+};
+
 const VIEWS = [
   'the lake is still. a light flickers in town.',
   'snow on the peaks, catching the starlight.',
@@ -197,12 +267,17 @@ const look = {
   },
 };
 
+function cubeWord(ctx) {
+  const st = cubeState(ctx);
+  return !st ? '' : st.busy ? 'turning' : st.solved ? 'solved' : 'scrambled';
+}
+
 const scene = {
   name: 'scene', aliases: ['ctl'], category: 'scene',
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -213,6 +288,7 @@ const scene = {
       ['train', 'train', '', 'train'],
       ['station', 'iss', '', 'iss'],
       ['stars', 'shootingStar', '', 'wish'],
+      ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['window', 'glance', '', 'look'],
     ];
     ctx.out('from this desk you can change:', '3');
@@ -230,4 +306,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, shuffle, solve, cube, look, scene];

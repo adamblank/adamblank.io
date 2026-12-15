@@ -11,7 +11,7 @@ export function fakeStorage(init = {}) {
 export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
   const calls = [];
   const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
-  let lamp = true, heat = true, town = true;
+  let lamp = true, heat = true, town = true, scrambled = 0;
   const host = {
     lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
     heater: rec('heater', on => (heat = on === undefined ? !heat : on)),
@@ -20,6 +20,13 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     train: rec('train', () => 'sent'),
     iss: rec('iss', () => 'passing'),
     shootingStar: rec('shootingStar', () => true),
+    // The Rubik's Cube: shuffles add 20 twists, solve undoes them.
+    cube: rec('cube', action => {
+      if (action === 'state') return { solved: !scrambled, moves: scrambled, busy: false, eta: scrambled ? 8 : 0 };
+      if (action === 'shuffle') { scrambled += 20; return 'shuffling'; }
+      if (action === 'solve') { const was = scrambled; scrambled = 0; return was ? 'solving' : 'solved'; }
+      return 'bad';
+    }),
     glance: rec('glance', () => {}),
     stand: rec('stand', () => {}),
     sit: rec('sit', () => {}),
