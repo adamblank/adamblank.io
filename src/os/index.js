@@ -67,15 +67,35 @@ export function createOS(host = {}) {
 
   const shell = createShell(sys);
 
+  // The last boot check is a different bit of cheek each time.
+  const BOOT_LAST = [
+    [['stoking the stove ... ok']],
+    [['revving the engines . ok']],
+    [['prepping the dundies  ok']],
+    [['dividing by zero ...'], ['dbsnf... err', 0.6], ['never mind ........ ok']],
+    [['hiding the stapler .. ok']],
+    [['bears. beets. ok']],
+    [['reticulating splines  ok']],
+    [['feeding the sourdough ok']],
+    [['waking the moose .... ok']],
+    [['untangling the lights ok']],
+    [['brewing coffee ..... 418'], ['fine, tea. ......... ok']],
+    [['i declare bankruptcy!'], ['(that was a joke) . ok', 0.5]],
+    [['counting the stars ... 3'], ['4... 5... ....... ok']],
+    [['asking bears nicely . ok']],
+    [['finding the remote .. ok']],
+  ].map(lines => lines.map(([t, delay = 0.25]) => ({ t, a: '1', delay })));
+  const pick = (list, rand) => list[Math.floor(rand() * list.length)];
+
   function boot() {
     shell.clear();
     const steps = [{ t: 'CABIN BIOS 1.2   (c) woodstove systems', a: '1', delay: 0.1 }];
     for (let k = 64; k <= 640; k += 64) steps.push({ t: `memory check  ${String(k).padStart(4, '0')}K`, a: '1', delay: 0.06, replace: k > 64 });
     steps.push(
       { t: 'memory check  0640K ok', a: '1', delay: 0.1, replace: true },
-      { t: 'keyboard ........ ok', a: '1', delay: 0.18 },
-      { t: 'mounting /home .. ok', a: '1', delay: 0.18 },
-      { t: 'stoking the stove ok', a: '1', delay: 0.25 },
+      { t: 'keyboard ............ ok', a: '1', delay: 0.18 },
+      { t: 'mounting /home ...... ok', a: '1', delay: 0.18 },
+      ...pick(BOOT_LAST, sys.rand),
       { t: '', delay: 0.3 },
       { t: 'CABIN OS 2.0', a: '3', delay: 0.1 },
       { t: '', delay: 0.15 },
