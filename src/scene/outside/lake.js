@@ -4,6 +4,7 @@
 // The town's lights can be switched off and on (setTown); they go out and come
 // back house by house in a quick ripple along the shore. The water also carries
 // a few coloured streaks for fireworks (fireworkLights, set by fireworks.js).
+// setSignal forces every window lit or dark at once, for morse code (morse.js).
 import { TPU, hex, mix, profile, wander, canvasLayer, layerMesh } from './paint.js';
 import { glow } from './sky.js';
 
@@ -86,18 +87,21 @@ export function buildLake(kit, parent) {
   // ripple also plays while the scene is paused). Each house's turn comes by
   // its place along the shore, with a little jitter.
   const lightState = `
-    uniform float townAge, townOn;
+    uniform float townAge, townOn, signal;
     float h(float n){ return fract(sin(n) * 43758.5453); }
     bool isOff(float phase){
+      if (signal >= 0.0) return false;
       float slot = floor((time + phase * 7.0) / 23.0);
       return phase >= 0.0 && h(slot + phase * 13.0) >= 0.86;
     }
     bool townDark(float x, float phase){
       if (phase < 0.0) return false;
+      if (signal >= 0.0) return signal < 0.5;
       float delay = 0.05 + clamp((x + 2.0) / 48.0, 0.0, 1.0) * ${RIPPLE.toFixed(2)} + 0.12 * h(floor(x * 0.6) + 3.0);
       return (townAge >= delay) != (townOn > 0.5);
     }`;
-  const shared = { time: { value: 0 }, townAge: { value: 1e4 }, townOn: { value: 1 } };
+  // signal: -1 normal; 0 or 1 forces every window dark or lit (morse.js blinks it).
+  const shared = { time: { value: 0 }, townAge: { value: 1e4 }, townOn: { value: 1 }, signal: { value: -1 } };
   const town = { on: true, age: 1e4 };
   // The painted panes (and doors) darken with their lights.
   {
@@ -106,7 +110,7 @@ export function buildLake(kit, parent) {
     const v = c => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
     const ox = townMesh.position.x;
     townMesh.material.onBeforeCompile = sh => {
-      sh.uniforms.townAge = shared.townAge; sh.uniforms.townOn = shared.townOn; sh.uniforms.time = shared.time;
+      sh.uniforms.townAge = shared.townAge; sh.uniforms.townOn = shared.townOn; sh.uniforms.time = shared.time; sh.uniforms.signal = shared.signal;
       sh.vertexShader = 'varying float vTX;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vTX = position.x + ${ox.toFixed(3)};`);
       sh.fragmentShader = 'varying float vTX;\nuniform float time;\n' + lightState + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -187,7 +191,7 @@ export function buildLake(kit, parent) {
   const fwPos = Array.from({ length: FW }, () => new THREE.Vector4(0, SHORE_Z + 1, 30, 0));
   const fwCol = Array.from({ length: FW }, () => new THREE.Vector3(1, 1, 1));
   const lakeMat = new THREE.ShaderMaterial({
-    uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol },
+    uniforms: { time: shared.time, townAge: shared.townAge, townOn: shared.townOn, signal: shared.signal, lights: { value: refl }, fw: { value: fwPos }, fwC: { value: fwCol },
       aurora: { value: new THREE.Vector2(0, 0) }, moonlight: { value: 0 } }, fog: false,
     vertexShader: `varying vec2 water; varying float skew;
       void main(){
@@ -281,7 +285,8 @@ export function buildLake(kit, parent) {
     if (town.age < 1e4) town.age += dt;
     shared.townAge.value = town.age;
     const sweep = Math.min(1, town.age / (RIPPLE + 0.2));
-    haze.material.uniforms.strength.value = 0.35 * (0.25 + 0.75 * (town.on ? sweep : 1 - sweep));
+    const lit = shared.signal.value >= 0 ? shared.signal.value : town.on ? sweep : 1 - sweep;
+    haze.material.uniforms.strength.value = 0.35 * (0.25 + 0.75 * lit);
     // The boat drifts slowly back and forth, bobbing.
     const x = 24 + Math.sin(t * 0.012) * 14;
     const bob = Math.round(Math.sin(t * 1.3) * 0.6) * 0.18;
@@ -293,8 +298,10 @@ export function buildLake(kit, parent) {
   function setAurora(k, clock) { lakeMat.uniforms.aurora.value.set(k, clock); }
   // Moonlight on the water: 0 (a crescent or less) to 1 (full).
   function setMoonlight(k) { lakeMat.uniforms.moonlight.value = k; }
+  // Every window at once: 1 lit, 0 dark, -1 back to normal (see morse.js).
+  function setSignal(v) { shared.signal.value = v; }
   return {
-    update, setTown, setAurora, setMoonlight,
+    update, setTown, setAurora, setMoonlight, setSignal,
     townOn: () => town.on,
     busy: () => town.age < RIPPLE + 0.3,
     fireworkLights: { pos: fwPos, col: fwCol },

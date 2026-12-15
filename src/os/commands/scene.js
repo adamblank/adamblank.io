@@ -55,8 +55,8 @@ const town = {
   name: 'town', aliases: ['townlights'], category: 'scene',
   summary: "the lakeside town's windows, on or off",
   usage: 'town [on|off]',
-  man: 'Lights or darkens the windows of the little town across the lake (and their reflections in the water). With no argument it toggles.\n\ntown on\ntown off\n\nSee also `blackout`.',
-  see: ['blackout', 'lamp', 'scene'],
+  man: 'Lights or darkens the windows of the little town across the lake (and their reflections in the water). With no argument it toggles.\n\ntown on\ntown off\n\nSee also `blackout`, and `morse` to make them blink a message.',
+  see: ['blackout', 'morse', 'lamp', 'scene'],
   run(ctx) {
     const want = onOff(ctx.args[0]);
     if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: town [on|off])`); return; }
@@ -72,6 +72,32 @@ function setTown(ctx, want, offLine) {
   ctx.out(on ? 'one by one, the windows across the lake light up.' : offLine || 'the town goes dark. bedtime by the lake.');
   ctx.glance(4);
 }
+
+const MORSE_MAX = 24;
+
+const morse = {
+  name: 'morse', aliases: ['signal', 'sos'], category: 'scene',
+  summary: 'the town blinks a message in morse code',
+  usage: 'morse [message]',
+  man: `Asks the town across the lake to spell out a message in morse code: every window goes dark for a moment, then they all flash together, short for a dot, long for a dash, and the town comes back on when it's done. The code is printed here so you can follow along.\n\nmorse            ... --- ... (sos)\nmorse hello\nmorse good night\n\nLetters, digits and a little punctuation (. , ? ! ' / ( ) & : ; = + - " @), up to ${MORSE_MAX} characters. Anything else is skipped.`,
+  see: ['town', 'scene'],
+  run(ctx) {
+    const asked = (ctx.name === 'sos' ? 'sos' : ctx.args.join(' ') || 'sos').toLowerCase().replace(/\s+/g, ' ').trim();
+    const r = ctx.call('morse', asked);
+    if (!r.ok) { ctx.err("the town's switchboard is closed for the night."); return; }
+    const v = r.value;
+    if (v === 'busy') { ctx.out('the town is still signalling. let it finish its sentence.'); ctx.glance(5); return; }
+    if (v && typeof v === 'object' && !v.text) { ctx.err(`${ctx.name}: nothing morse can spell. try letters and digits.`); return; }
+    const text = v && v.text ? v.text : asked;
+    ctx.out(pick(['the windows across the lake go dark, then start to blink:', 'the town clears its throat and starts to blink:',
+      'across the water, every window flashes in time:'], ctx.rand));
+    ctx.out(`"${text}"`, '3');
+    if (v && v.code) ctx.out(v.code, '3');
+    if (text !== asked) ctx.out(asked.length > MORSE_MAX ? `(the wire takes ${MORSE_MAX} characters at most.)` : "(skipped what morse can't spell.)", '1');
+    const secs = v && v.seconds ? v.seconds : 8;
+    ctx.glance(Math.min(30, Math.ceil(secs) + 1));
+  },
+};
 
 const blackout = {
   name: 'blackout', category: 'scene',
@@ -441,13 +467,14 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
       ['lamp', 'lamp', s.lamp ? 'on' : 'off', 'lamp [on|off]'],
       ['heater', 'heater', s.heater ? 'on' : 'off', 'heater [on|off]'],
       ['town', 'townLights', s.town ? 'lit' : 'dark', 'town [on|off]'],
+      ['morse', 'morse', '', 'morse <message>'],
       ['fireworks', 'firework', '', 'firework [n]'],
       ['train', 'train', '', 'train'],
       ['station', 'iss', '', 'iss'],
@@ -476,4 +503,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, morse, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];

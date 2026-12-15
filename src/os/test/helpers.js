@@ -23,6 +23,10 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     shootingStar: rec('shootingStar', () => true),
     meteorShower: rec('meteorShower', () => 'started'),
     avalanche: rec('avalanche', () => 'started'),
+    morse: rec('morse', (m = 'sos') => {
+      const text = m.replace(/[^a-z0-9 .?]/g, '').slice(0, 24);
+      return { text, code: text ? '... --- ...' : '', seconds: 6.6 };
+    }),
     snow: rec('snow', on => (snow = on === undefined ? !snow : on)),
     aurora: rec('aurora', on => (aurora = on === undefined ? !aurora : on)),
     fog: rec('fog', on => (fog = on === undefined ? !fog : on)),

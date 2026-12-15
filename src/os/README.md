@@ -57,6 +57,7 @@ the following seconds.
 | `lamp(on)` | `boolean` | `on` true/false, or `undefined` to toggle. Returns the new state. |
 | `heater(on)` | `boolean` | The tower heater under the desk (glow and swivel), same convention as `lamp`. |
 | `townLights(on)` | `boolean` | The lakeside town's windows (and their reflections), same convention. |
+| `morse(message = 'sos')` | `{ text, code, seconds } \| 'busy'` | Every window in town (and its reflection) goes dark, then they all blink the message in morse code together (a dot is 0.22 s), and the town comes back as it was. Lowercase letters, digits and `. , ? ! ' / ( ) & : ; = + - " @`; anything else is dropped, and it stops at 24 characters. Returns what was sent (`text`, `''` if nothing could be), its code (`'... --- ...'`, words split by `' / '`) and how long it takes; `'busy'` while a message is still going. |
 | `firework(n = 1)` | `number` | Launches `n` fireworks (capped) over the lake. Returns how many launched. |
 | `train()` | `'sent' \| 'busy'` | Sends the next train now (or says one is on the line). |
 | `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |

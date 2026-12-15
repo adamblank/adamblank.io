@@ -15,6 +15,7 @@
 //     snow.js       snowfall past the window, on request
 //     aurora.js     the northern lights, on request
 //     avalanche.js  snow pouring down the big peak, on request
+//     morse.js      the town's windows blinking morse code, on request
 //   room/     the cabin interior
 //     room.js       walls, window frame, beam, room light
 //     floor.js      floorboards, rug and furniture shadows
@@ -25,7 +26,7 @@
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
 //                   lights, fireworks, train, space station, shooting star, cube,
-//                   meteor shower, snow, aurora, moon phases, fog, avalanche)
+//                   meteor shower, snow, aurora, moon phases, fog, avalanche, morse)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
@@ -41,6 +42,7 @@ import { buildFireworks } from './outside/fireworks.js';
 import { buildSnow } from './outside/snow.js';
 import { buildAurora } from './outside/aurora.js';
 import { buildAvalanche } from './outside/avalanche.js';
+import { buildMorse } from './outside/morse.js';
 import { createControls } from './controls.js';
 import { buildRoom } from './room/room.js';
 import { buildFloor } from './room/floor.js';
@@ -107,6 +109,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const snow = buildSnow(kitFor('snow'), outside);
   const aurora = buildAurora(kitFor('aurora'), outside, { lake });
   const avalanche = buildAvalanche(kitFor('avalanche'), outside);
+  const morse = buildMorse(lake);
   // Each room component builds into its own named group, so
   // debugging tools can tell which component a mesh belongs to.
   const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
@@ -190,12 +193,12 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     });
   }
   lamp.attach({ fill, baked });
-  const parts = [sky, mountains, lake, mist, train, fireworks, snow, aurora, avalanche, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
-  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, requestFrame });
+  const parts = [sky, mountains, morse, lake, mist, train, fireworks, snow, aurora, avalanche, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
+  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl } = controls;
+  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl });
+  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();

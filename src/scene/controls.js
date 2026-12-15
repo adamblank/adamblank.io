@@ -3,7 +3,7 @@
 // returns at once; the effect plays out over the next seconds. requestFrame
 // wakes a paused scene, and active() tells main.js to keep drawing frames
 // while any effect is still playing.
-export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, requestFrame = () => {} }) {
+export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, requestFrame = () => {} }) {
   const pick = (current, on) => (on === undefined ? !current : !!on);
   const kick = result => { requestFrame(); return result; };
   return {
@@ -24,6 +24,9 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     aurora: (on, seconds) => kick(aurora.setOn(pick(aurora.isOn(), on), seconds)),
     // An avalanche down the big peak's snowfield, settling in the trees: 'started' | 'busy'.
     avalanche: () => kick(avalanche.start()),
+    // The town's windows blink a message in morse code ('sos' by default; up to 24 characters,
+    // unsupported ones dropped): { text, code, seconds } as sent, or 'busy' while one is going.
+    morse: message => kick(morse.send(message)),
     // Fog over the lake and the viaduct; with seconds, it lifts by itself after that long.
     fog: (on, seconds) => kick(mist.setFog(pick(mist.fogOn(), on), seconds)),
     // The moon: a phase name ('new' … 'waning crescent', see sky.js), 'next', or nothing
@@ -36,8 +39,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     },
     // Not part of the host. For main.js: something is still playing out.
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
-      || snow.busy() || aurora.busy() || mist.busy() || avalanche.busy(),
+      || snow.busy() || aurora.busy() || mist.busy() || avalanche.busy() || morse.busy(),
     // For anything that drives the scene by itself: which outdoor effects are showing.
-    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive(), avalanche: avalanche.busy() }),
+    outdoors: () => ({ snow: snow.isOn(), snowing: snow.active(), aurora: aurora.isOn(), auroraShowing: aurora.active(), moon: sky.moonPhase(), skyBusy: sky.busy(), fog: mist.fogOn(), foggy: mist.fogActive(), avalanche: avalanche.busy(), morse: morse.busy() }),
   };
 }

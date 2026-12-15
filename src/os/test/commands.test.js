@@ -102,6 +102,9 @@ const SCENE = [
   ['borealis on', 'aurora', [true]],
   ['aurora show', 'aurora', [true, 45]],
   ['avalanche', 'avalanche', []],
+  ['morse', 'morse', ['sos']],
+  ['morse Hello  World', 'morse', ['hello world']],
+  ['sos', 'morse', ['sos']],
   ['fog', 'fog', [undefined]],
   ['fog on', 'fog', [true]],
   ['haze off', 'fog', [false]],
@@ -166,6 +169,19 @@ test('meteor shower: busy, usage', () => {
   assert.match(b.run('meteor storm'), /usage: meteor/);
   assert.match(b.run('scene'), /meteors\s+meteor/);
   assert.match(booted({ omit: ['meteorShower'] }).run('meteor'), /too cloudy/);
+});
+
+test('morse: prints the code, notes what it skipped, waits its turn', () => {
+  const b = booted();
+  assert.match(b.run('morse'), /"sos"\n\.\.\. --- \.\.\./);
+  assert.match(b.run('morse hi ~there'), /skipped/);
+  assert.match(b.run('morse ' + 'a'.repeat(30)), /24 characters/);
+  assert.match(b.run('morse ~~~'), /nothing morse can spell/);
+  assert.ok(b.calls.filter(c => c[0] === 'glance').every(c => c[1] <= 30));
+  assert.match(b.run('scene'), /morse\s+morse <message>/);
+  assert.match(b.run('man morse | cat'), /dash/);
+  assert.match(booted({ over: { morse: () => 'busy' } }).run('morse'), /still signalling/);
+  assert.match(booted({ omit: ['morse'] }).run('morse'), /switchboard/);
 });
 
 test('fog: rolls in and lifts', () => {
