@@ -106,6 +106,14 @@ export const PASSWD = [
   'visitor:x:1001:1001:a kind visitor:/home/visitor:/bin/sh',
 ].join('\n');
 
+export const HOSTS = [
+  '127.0.0.1   localhost cabin',
+  '127.0.0.1   teapot stove',
+  '',
+  '# the teapot on the stove answers http://cabin/ (try curl).',
+  '# it speaks HTCPCP (RFC 2324). do not ask it for coffee.',
+].join('\n');
+
 export const EMPTY_NOTE = 'nothing here yet; check back.';
 
 // The tree, as nested plain objects: a string or function is a file, an
@@ -123,6 +131,7 @@ export function systemTree({ trainLog }) {
     etc: {
       dir: {
         hostname: { file: 'cabin' },
+        hosts: { file: HOSTS },
         motd: { file: MOTD },
         passwd: { file: PASSWD },
       },

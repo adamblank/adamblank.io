@@ -8,9 +8,10 @@ import files from './files.js';
 import text from './text.js';
 import system from './system.js';
 import fun from './fun.js';
+import teapot from './teapot.js';
 
 export function createRegistry() {
-  const list = [...scene, ...files, ...text, ...system, ...fun];
+  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot];
   const byName = new Map();
   for (const c of list) {
     byName.set(c.name, c);

@@ -173,6 +173,33 @@ test('small delights', () => {
   assert.match(b.run('make love'), /No rule to make target 'love'/);
   assert.match(b.run('sudo'), /usage: sudo/);
   assert.match(b.run('sudo ls'), /not in the sudoers file/);
+  assert.match(b.run('make tea'), /brew tea/);
+  assert.match(b.run('sudo make me a tea'), /okay[\s\S]*200 OK[\s\S]*steeping/);
+});
+
+test('the teapot: curl and brew speak HTCPCP', () => {
+  const b = booted();
+  for (const cmd of ['curl http://cabin/coffee', 'curl coffee://cabin', 'curl coffee://', 'brew coffee', 'brew', 'curl localhost/pot', 'wget http://cabin/coffee/']) {
+    const out = b.run(cmd);
+    assert.match(out, /^HTTP\/1\.1 418 I'm a teapot\nContent-Type: message\/teapot/, cmd);
+    assert.match(out, /short[\s\S]*stout/, cmd);
+    assert.match(out, /RFC 2324/, cmd);
+  }
+  assert.match(b.run('brew tea'), /200 OK[\s\S]*steeping/);
+  assert.match(b.run('brew a cup of tea'), /200 OK/);
+  assert.match(b.run('curl tea://cabin'), /200 OK/);
+  assert.match(b.run('curl http://cabin/tea'), /200 OK/);
+  assert.match(b.run('curl http://cabin/'), /200 OK[\s\S]*github\.com\/adamblank/);
+  assert.match(b.run('curl adamblank.io'), /200 OK/);
+  assert.match(b.run('curl http://cabin/nope'), /404 Not Found/);
+  assert.equal(b.run('curl -I http://cabin/coffee').split('\n').length, 3);
+  assert.match(b.run('curl https://example.com'), /Could not resolve host: example\.com/);
+  assert.match(b.run('curl gopher://cabin'), /not supported/);
+  assert.match(b.run('curl'), /no URL/);
+  assert.match(b.run('curl coffee://cabin | grep 418'), /418/);
+  assert.match(b.run('man curl | cat'), /RFC 2324/);
+  assert.match(b.run('cat /etc/hosts'), /teapot/);
+  assert.match(booted({ cols: 16, rows: 8 }).run('brew coffee'), /418/);
   assert.match(b.run('coffee'), /still warm/);
   assert.match(b.run('hello'), /hi there/);
   assert.match(b.run('owl say hoo'), /< hoo >/);

@@ -4,6 +4,7 @@ import { pick } from './util.js';
 import { refillCoffee } from './scene.js';
 import { wrapLine } from '../screen.js';
 import { createSnake } from '../programs/snake.js';
+import { teapot } from './teapot.js';
 
 const fortune = {
   name: 'fortune', category: 'fun', dir: '/usr/games',
@@ -112,6 +113,10 @@ function make(ctx, words, root) {
     ctx.glance(3);
     return;
   }
+  if (what === 'tea' || what === 'teapot') {
+    if (!root) { ctx.err(`make: *** No rule to make target '${what}'.  Stop.`); ctx.out('(tea is the teapot\'s job. try `brew tea`.)', '1'); return; }
+    ctx.out('okay. asking the teapot...'); teapot(ctx, 'tea'); return;
+  }
   if (what === 'sandwich') {
     if (!root) { ctx.err('what? make it yourself.'); return; }
     ctx.out('okay.');
@@ -125,8 +130,8 @@ const makeCmd = {
   name: 'make', category: 'fun',
   summary: 'build something (there is no Makefile)',
   usage: 'make [target]',
-  man: "Builds a target from the cabin's Makefile. There is no Makefile. You can ask nicely, but some targets need more authority than a visitor has.\n\nmake me a coffee\nmake me a sandwich",
-  see: ['coffee', 'refill'],
+  man: "Builds a target from the cabin's Makefile. There is no Makefile. You can ask nicely, but some targets need more authority than a visitor has.\n\nmake me a coffee\nmake me a sandwich\nmake tea",
+  see: ['coffee', 'refill', 'brew'],
   run(ctx) { make(ctx, ctx.args, false); },
 };
 
