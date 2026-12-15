@@ -98,6 +98,7 @@ export function createOS(host = {}) {
     [['petting the dog ..... ok']],
     [['feeling feelings .... ok']],
     [['whistling a tune .... ok']],
+    [['solving the riemann'], ['hypothesis... again. ok']],
   ].map(lines => lines.map(([t, delay = 0.25]) => ({ t, a: '1', delay })));
   const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
