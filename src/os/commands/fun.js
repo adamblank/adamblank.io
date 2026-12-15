@@ -36,14 +36,14 @@ const snake = {
   },
 };
 
-const OWL = ['   \\  ,___,', '    \\ (o,o)', '      /)  )', '    ---"-"---'];
+export const OWL = ['   \\  ,___,', '    \\ (o,o)', '      /)  )', '    ---"-"---'];
 
 const owl = {
-  name: 'owl', aliases: ['cowsay', 'owlsay'], category: 'fun',
+  name: 'owl', aliases: ['owlsay'], category: 'fun',
   summary: 'an owl says something',
   usage: 'owl [say] <text>',
   man: 'The cabin\'s owl repeats what you tell it, in a speech bubble. It also reads from a pipe.\n\nowl say hoo\nfortune | owl',
-  see: ['fortune', 'echo'],
+  see: ['fortune', 'cowsay', 'echo'],
   run(ctx) {
     let args = ctx.args;
     if (args[0]?.toLowerCase() === 'say') args = args.slice(1);

@@ -131,6 +131,19 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const host = {
     open: url => window.open(url, '_blank', 'noopener'),
     now: () => new Date(),
+    // `say`: the browser's speech synthesis, low and a little slow, a robot if one is installed.
+    say(text) {
+      const synth = window.speechSynthesis;
+      if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return 'unsupported';
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(String(text).slice(0, 200));
+      const voices = synth.getVoices();
+      const robot = voices.find(v => /zarvox|trinoids|ralph|fred|robot/i.test(v.name)) || voices.find(v => /^en/i.test(v.lang));
+      if (robot) u.voice = robot;
+      u.pitch = 0.35; u.rate = 0.9;
+      synth.speak(u);
+      return 'speaking';
+    },
     storage: {   // read when the OS starts, so it must be here from the beginning
       get: k => { try { return localStorage.getItem('cabin-os:' + k); } catch { return null; } },
       set: (k, v) => { try { localStorage.setItem('cabin-os:' + k, v); } catch { /* private mode */ } },

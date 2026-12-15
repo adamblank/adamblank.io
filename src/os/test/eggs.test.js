@@ -197,3 +197,56 @@ test('shutdown: the screen switches off (mode off, 0 to 1), then boots again', (
   b.run('sudo reboot'); b.os._shell.flush();
   assert.match(text(b), /going down for reboot/);
 });
+
+test('matrix rains until a key', () => {
+  const b = booted({ cols: 30, rows: 12 });
+  b.run('matrix');
+  assert.equal(b.os._program.name, 'matrix');
+  for (let i = 0; i < 40; i++) b.tick(0.1);
+  assert.ok(b.os.frame().attrs.some(a => a.includes('3')));
+  b.key('x');
+  assert.equal(b.os._program, null);
+  assert.match(b.run('matrix | cat'), /needs the whole screen/);
+});
+
+test('cowsay, with pipes and other animals; owl still hoots', () => {
+  const b = booted();
+  assert.match(b.run('cowsay moo'), /< moo >[\s\S]*\(oo\)/);
+  assert.match(b.run('fortune | cowsay'), /\(oo\)\\_______/);
+  assert.match(b.run('cowsay -f moose hi'), /\\_\\_    _\/_\//);
+  assert.match(b.run('cowsay -f owl hoo'), /\(o,o\)/);
+  assert.match(b.run('cowsay -f dragon x'), /no dragon/);
+  assert.match(b.run('cowthink hmm'), /\( hmm \)[\s\S]*o   \^__\^/);
+  assert.match(b.run('owl say hoo'), /< hoo >/);
+});
+
+test('banner: block letters from the CRT font, wrapped', () => {
+  const b = booted({ cols: 40 });
+  const out = b.run('banner hi');
+  const lines = out.split('\n');
+  assert.equal(lines.length, 4);
+  assert.match(lines[0], /^█   █  ▀█▀/);
+  assert.equal(b.run('banner hello world').split('\n').length, 9);   // two rows of letters
+  assert.match(b.run('banner'), /what should it say/);
+});
+
+test('neofetch: a cabin beside the facts', () => {
+  const b = booted();
+  const out = b.run('neofetch');
+  assert.match(out, /\/\\\s+\\\s+OS: Cabin OS 2\.0|OS: Cabin OS 2\.0/);
+  assert.match(out, /Host: night desk/);
+  assert.match(out, /Resolution: 60x24/);
+  assert.match(out, /Coffee: 100%/);
+  assert.match(out, /Moon: waxing crescent/);
+  assert.match(booted({ cols: 16 }).run('neofetch'), /OS: Cabin OS/);
+});
+
+test('say speaks through the host, or says why not', () => {
+  const b = booted({ over: { say: t => { b2.said = t; return 'speaking'; } } });
+  const b2 = {};
+  assert.match(b.run('say hello there'), /robot voice\* "hello there"/);
+  assert.equal(b2.said, 'hello there');
+  assert.match(booted().run('say hi'), /unplugged/);
+  assert.match(booted({ over: { say: () => 'unsupported' } }).run('say hi'), /can't speak/);
+  assert.match(b.run('say'), /say what/);
+});
