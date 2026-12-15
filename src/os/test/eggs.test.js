@@ -82,3 +82,88 @@ test('make love, whoami, finger', () => {
   assert.match(b.run('finger adam'), /github\.com\/adamblank/);
   assert.match(b.run('hello'), /hi there/);
 });
+
+test('ps lists the scene with live state; top refreshes until q', () => {
+  const b = booted();
+  b.run('snow on');
+  const out = b.run('ps');
+  assert.match(out, /PID S COMMAND/);
+  assert.match(out, /lampd\s+on, amber/);
+  assert.match(out, /40 R snowd\s+falling/);
+  assert.match(out, /train\s+in the tunnel, next at 21:06/);
+  assert.match(out, /moon\s+waxing crescent/);
+  assert.match(out, /coffee\s+100%/);
+  assert.match(out, /cube\s+solved/);
+  assert.match(booted({ cols: 16 }).run('ps'), /^init: cabin os 2\.0/);
+  assert.match(booted({ omit: ['state'] }).run('ps'), /heaterd\s+on/);   // falls back to the OS's own notes
+  b.run('top');
+  assert.equal(b.os._program.name, 'top');
+  assert.match(b.screen(), /Tasks: \d+ total/);
+  assert.match(b.screen(), /%CPU COMMAND/);
+  b.run('fog on');                     // typed into top: swallowed
+  b.tick(1.1);
+  b.key('q');
+  assert.equal(b.os._program, null);
+  assert.match(b.run('top | grep lampd'), /lampd/);
+});
+
+test('kill: effects off by name or pid; some things cannot be killed', () => {
+  const b = booted();
+  b.run('snow on'); b.run('fog on');
+  assert.match(b.run('kill snow'), /snowd terminated/);
+  assert.ok(b.calls.some(c => c[0] === 'snow' && c[1] === false));
+  assert.match(b.run('kill snow'), /not running/);
+  assert.match(b.run('kill 41'), /fogd terminated/);
+  assert.match(b.run('kill lamp'), /lampd terminated/);
+  assert.match(b.run('kill train'), /^the train ignores you and keeps to its timetable\.$/);
+  assert.equal(b.run('kill moon'), "you can't kill the moon.");
+  assert.match(b.run('kill coffee'), /-9/);
+  assert.match(b.run('kill -9 coffee'), /drink the whole mug/);
+  assert.equal(b.host.coffee('level'), 0);
+  assert.match(b.run('kill ambient'), /ambientd terminated/);
+  assert.equal(b.storage.get('cabinos.ambient'), 'off');
+  assert.match(b.run('kill bigfoot'), /no such process/);
+  assert.match(b.run('kill'), /usage/);
+  assert.match(b.run('kill -l'), /COFFEE/);
+  assert.match(b.run('killall'), /let's not/);
+  b.run('aurora on');
+  assert.match(b.run('killall aurora'), /aurora terminated/);
+});
+
+test('weather reads the window', () => {
+  const b = booted();
+  b.run('snow on'); b.run('fog on'); b.run('aurora on');
+  const out = b.run('weather');
+  assert.match(out, /^cabin weather, 21:05/);
+  assert.match(out, /outside\s+-6 C, light snow/);
+  assert.match(out, /fog over the water/);
+  assert.match(out, /aurora likely/);
+  assert.match(out, /moon\s+waxing crescent/);
+  assert.match(out, /inside\s+19 C, heater on/);
+});
+
+test('ping: the moon answers in 1.28 s, the internet does not', () => {
+  const b = booted();
+  b.run('ping moon');
+  assert.ok(b.os._shell.busy);
+  b.tick(1); b.tick(1.3); b.tick(1.3); b.tick(1.3); b.tick(1.3);
+  const out = text(b);
+  assert.match(out, /PING moon \(384,400 km\)/);
+  assert.match(out, /64 bytes from moon: icmp_seq=3 ttl=1 time=128\d\.\d ms/);
+  assert.match(out, /4 packets transmitted, 4 received, 0% packet loss/);
+  assert.match(b.run('ping -c 2 localhost | cat'), /time=0\.0\d\d ms  \(pong\)[\s\S]*2 received/);
+  assert.match(b.run('ping example.com | cat'), /nearest wire is in town[\s\S]*100% packet loss/);
+  assert.match(b.run('ping train | cat'), /in the tunnel/);
+  assert.match(b.run('ping'), /usage/);
+});
+
+test('top on a short screen keeps one header line and scrolls', () => {
+  const b = booted({ cols: 60, rows: 9 });
+  b.run('top');
+  assert.doesNotMatch(b.screen(), /Tasks:/);
+  assert.match(b.screen(), /arrows scroll/);
+  const before = b.screen();
+  b.key('ArrowDown');
+  assert.notEqual(b.screen(), before);
+  b.key('q');
+});

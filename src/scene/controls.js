@@ -58,6 +58,13 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     // The whole scene's palette: 'color' (its own), 'noir' or 'gameboy', or nothing to ask.
     // Returns the palette showing (unknown names change nothing). CSS only, no draw calls.
     palette: name => (name === undefined ? palette.get() : kick(palette.set(name))),
+    // A read-only snapshot of what the scene is doing, for ps, top and weather.
+    state: () => {
+      const tr = train.status();
+      return { lamp: lamp.isOn(), lampColor: lamp.colour(), heater: heater.isOn(), town: lake.townOn(), party: lake.partyOn(),
+        snow: snow.isOn(), fog: mist.fogOn(), aurora: aurora.isOn(), moon: sky.moonPhase(),
+        train: tr.out ? 'out' : 'waiting', trainWait: tr.wait, ghost: train.ghostOn() };
+    },
     // Not part of the host. For main.js: something is still playing out.
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
       || snow.busy() || aurora.busy() || mist.busy() || avalanche.busy() || morse.busy() || deskItems.busy(),

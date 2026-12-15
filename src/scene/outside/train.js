@@ -442,6 +442,8 @@ export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
     // already out or waiting.
     ghost: sendGhost,
     ghostOn: () => ghost.on || ghostQueued,
+    // Where the real train is: out on the line, or waiting in a tunnel with `wait` seconds to go.
+    status: () => ({ out: state.wait <= 0, wait: Math.max(0, state.wait) }),
     // True while a train sent on request (or a ghost, or one waiting) is still to finish.
     busy: () => sent || ghost.on || ghostQueued,
   };

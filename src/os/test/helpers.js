@@ -56,6 +56,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
       if (action === 'solve') { const was = scrambled; scrambled = 0; return was ? 'solving' : 'solved'; }
       return 'bad';
     }),
+    state: () => ({ lamp, lampColor, heater: heat, town, party, snow, fog, aurora, moon, train: 'waiting', trainWait: 95, ghost: false }),
     glance: rec('glance', () => {}),
     stand: rec('stand', () => {}),
     sit: rec('sit', () => {}),

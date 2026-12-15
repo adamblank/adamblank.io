@@ -10,9 +10,10 @@ import system from './system.js';
 import fun from './fun.js';
 import teapot from './teapot.js';
 import unix from './unix.js';
+import procs from './procs.js';
 
 export function createRegistry() {
-  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot, ...unix];
+  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot, ...unix, ...procs];
   const byName = new Map();
   for (const c of list) {
     byName.set(c.name, c);
