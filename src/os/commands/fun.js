@@ -156,12 +156,4 @@ const sudo = {
   },
 };
 
-const xyzzy = {
-  name: 'xyzzy', category: 'fun', hidden: true, dir: '/usr/local/bin',
-  summary: 'a magic word from an old cave adventure',
-  usage: 'xyzzy',
-  man: 'A magic word. Say it and see.',
-  run(ctx) { ctx.out('nothing happens.'); },
-};
-
-export default [fortune, snake, owl, coffee, hello, makeCmd, sudo, xyzzy];
+export default [fortune, snake, owl, coffee, hello, makeCmd, sudo];

@@ -246,7 +246,55 @@ test('say speaks through the host, or says why not', () => {
   const b2 = {};
   assert.match(b.run('say hello there'), /robot voice\* "hello there"/);
   assert.equal(b2.said, 'hello there');
-  assert.match(booted().run('say hi'), /unplugged/);
+  assert.match(booted({ omit: ['say'] }).run('say hi'), /unplugged/);
   assert.match(booted({ over: { say: () => 'unsupported' } }).run('say hi'), /can't speak/);
   assert.match(b.run('say'), /say what/);
+});
+
+test('xyzzy: nothing happens, and a star winks', () => {
+  const b = booted();
+  const out = b.run('xyzzy');
+  assert.match(out, /^Nothing happens\.\n.*star winks/);
+  assert.ok(b.calls.some(c => c[0] === 'winkStar'));
+  assert.equal(booted({ omit: ['winkStar'] }).run('xyzzy'), 'Nothing happens.');
+  assert.equal(b.run('42'), 'the answer. now, what was the question?');
+});
+
+test('the scavenger hunt: ls -a, .secret, train.log, xyzzy', () => {
+  const b = booted();
+  assert.doesNotMatch(b.run('ls'), /\.secret/);
+  assert.match(b.run('ls -a'), /\.secret/);
+  assert.match(b.run('cat .secret'), /\/var\/log\/train\.log/);
+  assert.match(b.run('cat /var/log/train.log'), /xyzzy$/);
+  assert.match(b.run('xyzzy'), /up, up, down, down/);
+});
+
+test('the Konami code at the prompt: the valley celebrates; arrows still work', () => {
+  const b = booted();
+  b.run('echo one');
+  b.type('ls');
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) b.key(k);
+  b.type('ba');
+  assert.equal(b.os._shell.input, 'ls');            // the line is as it was
+  assert.match(text(b), /\+30 lives/);
+  for (const m of ['firework', 'party', 'lampDisco']) assert.ok(b.calls.some(c => c[0] === m), m);
+  assert.ok(!b.os._shell.history.includes('konami'));
+  b.key('c', { ctrl: true });
+  b.key('ArrowUp'); assert.equal(b.os._shell.input, 'echo one');   // history unharmed
+  b.key('c', { ctrl: true });
+  b.type('xbax'); assert.equal(b.os._shell.input, 'xbax');            // b and a type normally
+  b.key('c', { ctrl: true });
+  assert.match(b.run('konami'), /only works if you enter the code/);
+});
+
+test('history on a first visit shows what an earlier visitor typed (not saved)', () => {
+  const b = booted();
+  const out = b.run('history');
+  assert.match(out, /\*  sudo make me a coffee\n\s+\*  xyzzy\n\s+\*  sl/);
+  assert.match(out, /1  history/);
+  assert.ok(!b.os._shell.history.includes('xyzzy'));
+  const again = booted({ host: b.host });
+  assert.doesNotMatch(again.run('history'), /\*  xyzzy/);
+  b.run('history -c');
+  assert.doesNotMatch(b.run('history'), /\*  xyzzy/);
 });

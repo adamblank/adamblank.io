@@ -30,7 +30,8 @@ export function createOS(host = {}) {
   const fs = createFS({
     storage,
     commands: reg.list,
-    trainLog: () => ['# trains past the cabin (your time)', ...(trains.length ? trains : ['(none yet tonight. type `train` to send one.)'])].join('\n'),
+    trainLog: () => ['# trains past the cabin (your time)', ...(trains.length ? trains : ['(none yet tonight. type `train` to send one.)']),
+      '', '# p.s. from the stationmaster: in an old cave, a magic word', '# made things happen. try it here: xyzzy'].join('\n'),
   });
 
   let cols = 16, rows = 8, now = 0, started = null;
@@ -38,7 +39,6 @@ export function createOS(host = {}) {
   let program = null, version = 1, frameVersion = 0, cached = null;
   let blinkAt = 0, blinkOn = true;
   const grid = new Grid(cols, rows);
-  const hadHistory = !!storage.get('cabinos.history');
 
   const nowDate = () => {
     try { const d = host.now && host.now(); if (d instanceof Date && !isNaN(d)) return d; } catch { /* fall through */ }
@@ -46,6 +46,7 @@ export function createOS(host = {}) {
   };
   const invalidate = () => { version++; };
 
+  const hadHistory = !!storage.get('cabinos.history');
   // What commands and programs can reach (as `ctx.os` and friends).
   const sys = {
     fs, reg, host, storage,
@@ -62,6 +63,7 @@ export function createOS(host = {}) {
     uptime: () => (started === null ? 0 : now - started),
     saverSoon() { lastActive = now - IDLE + 1.2; },
     reboot() { program = null; boot(); },
+    hadHistory,   // false on a first visit: `history` shows what earlier visitors typed
   };
   function quitProgram() { program = null; invalidate(); }
 

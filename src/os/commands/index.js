@@ -12,9 +12,10 @@ import teapot from './teapot.js';
 import unix from './unix.js';
 import procs from './procs.js';
 import display from './display.js';
+import secrets from './secrets.js';
 
 export function createRegistry() {
-  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot, ...unix, ...procs, ...display];
+  const list = [...scene, ...files, ...text, ...system, ...fun, ...teapot, ...unix, ...procs, ...display, ...secrets];
   const byName = new Map();
   for (const c of list) {
     byName.set(c.name, c);

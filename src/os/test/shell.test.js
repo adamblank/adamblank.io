@@ -209,7 +209,7 @@ test('the teapot: curl and brew speak HTCPCP', () => {
   const q = b.run('fortune');
   assert.ok(q.length > 0);
   b.run('vim'); assert.equal(b.os._program.name, 'vi'); b.type(':q!'); b.key('Enter'); assert.equal(b.os._program, null);
-  assert.equal(b.run('xyzzy'), 'nothing happens.');
+  assert.match(b.run('xyzzy'), /^Nothing happens\./);
 });
 
 test('a throwing host never breaks the shell', () => {

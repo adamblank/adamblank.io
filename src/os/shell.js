@@ -271,10 +271,31 @@ export function createShell(sys) {
     for (const l of columns(cands.map(c => c.show), sys.cols())) push({ t: l, a: '1' });
   }
 
+  // ---- the Konami code: spotted at the prompt without getting in the way of the
+  // arrows (history, the cursor) or typing; once complete, the line is put back.
+  const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let trail = [];
+  function konami(ev) {
+    const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+    trail.push({ k, input, cur, histIdx, draft });
+    if (trail.length > KONAMI.length) trail.shift();
+    if (trail.length < KONAMI.length || trail.some((t, i) => t.k !== KONAMI[i]) || ev.ctrl) return false;
+    ({ input, cur, histIdx, draft } = trail[0]);
+    trail = [];
+    const c = reg.get('konami');
+    if (!c || !c.secret) return false;
+    const out = [];
+    const ctx = makeCtx(['konami'], null, true, out);
+    try { c.secret(ctx); } catch { /* the code is just for fun */ }
+    for (const l of out) push(l);
+    return true;
+  }
+
   // ---- keys ----
   function key(ev) {
     const k = ev.key;
     if (ev.alt) return false;
+    if (konami(ev)) { scrollOff = 0; sys.invalidate(); return true; }
     if (ev.ctrl) {
       const c = k.toLowerCase();
       if (c === 'c') { push({ t: prompt() + input + '^C', a: '3'.repeat(prompt().length) + '2'.repeat(input.length + 2), chars: true }); input = ''; cur = 0; histIdx = history.length; }

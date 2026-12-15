@@ -87,7 +87,7 @@ export function buildSky(kit, parent) {
   })();
 
   // ---- Stars: single pixels that twinkle at their own pace, thinning towards the horizon.
-  const starUniforms = { time: { value: 0 } };
+  const starUniforms = { time: { value: 0 }, wink: { value: 0 }, winkI: { value: 3 } };
   {
     const p = [], ph = [], cl = [];
     const tint = [[1, 0.96, 0.86], [0.85, 0.9, 1], [1, 0.85, 0.75], [1, 1, 1]];
@@ -118,25 +118,28 @@ export function buildSky(kit, parent) {
   // ---- Sparkle stars: a bright pixel with four arms that grow and shrink.
   {
     const spots = [[-36, 39.9], [-25.7, 32.6], [2.1, 33.1], [-8.7, 39], [25.2, 37.5], [59.5, 13.5], [15.7, 39.4], [-16.2, 22], [59, 35.4], [-30.4, 26.3]];
-    const p = [], ph = [];
-    for (const [x, y] of spots) { p.push(x, y, -122); ph.push(rr(0, 6.28)); }
+    const p = [], ph = [], ix = [];
+    spots.forEach(([x, y], i) => { p.push(x, y, -122); ph.push(rr(0, 6.28)); ix.push(i); });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
     g.setAttribute('phase', new THREE.Float32BufferAttribute(ph, 1));
+    g.setAttribute('idx', new THREE.Float32BufferAttribute(ix, 1));
     const m = new THREE.ShaderMaterial({
       uniforms: starUniforms, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float phase; uniform float time; varying float vArm;
+      vertexShader: `attribute float phase; attribute float idx; uniform float time; uniform float wink; uniform float winkI;
+        varying float vArm; varying float vW;
         void main(){ float s = 0.5 + 0.5 * sin(time * (0.7 + fract(phase * 3.1) * 0.6) + phase);
-          vArm = floor(s * s * 3.0 + 0.5); gl_PointSize = 7.0;
+          vW = abs(idx - winkI) < 0.5 ? wink : 0.0;
+          vArm = max(floor(s * s * 3.0 + 0.5), floor(vW * 3.0 + 0.5)); gl_PointSize = 7.0;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `varying float vArm;
+      fragmentShader: `varying float vArm; varying float vW;
         void main(){ vec2 p = floor(gl_PointCoord * 7.0) - 3.0; float a = abs(p.x), b = abs(p.y);
           float on = 0.0;
           if (a + b == 0.0) on = 1.0;
           else if ((a == 0.0 || b == 0.0) && max(a, b) <= vArm) on = max(a, b) == vArm && vArm > 1.0 ? 0.45 : 0.8;
           else if (a == 1.0 && b == 1.0 && vArm >= 2.0) on = 0.25;
           if (on == 0.0) discard;
-          gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * on, 1.0); }`,
+          gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * on * (1.0 + vW * 1.5), 1.0); }`,
     });
     parent.add(new THREE.Points(g, m));
   }
@@ -348,10 +351,22 @@ export function buildSky(kit, parent) {
       if (k >= 1) { satState.t = -1; satState.next = rr(60, 140); sat.visible = false; }
     }
     updateISS(dt);
+    if (winkT !== null) {
+      winkT += dt;
+      if (winkT < 0) return;
+      const k = winkT / WINK;
+      starUniforms.wink.value = k < 0.55 ? Math.sin(Math.PI * k / 0.55) : k < 0.6 || k >= 1 ? 0 : 0.6 * Math.sin(Math.PI * (k - 0.6) / 0.4);
+      if (k >= 1) winkT = null;
+    }
   }
+  // xyzzy: one sparkle star (over the mountain's second peak) winks: bright, then a smaller second blink.
+  // It waits a moment first, so a seated visitor has leant back from the screen to see it.
+  const WINK = 1.6;
+  let winkT = null;
+  function wink() { winkT = -1; return true; }
   const PHASES = Object.keys(MOON_PHASES);
   return {
-    update, shoot, iss: startISS,
+    update, shoot, iss: startISS, wink,
     // A meteor shower for some seconds: 'started', or 'busy' (one is on; it runs longer).
     shower: startShower,
     // The moon: a phase name from MOON_PHASES, or 'next'. Returns the phase now showing.
@@ -360,7 +375,7 @@ export function buildSky(kit, parent) {
     // 0 for the crescent (or less), up to 1 at full: for the light on the lake.
     moonlight: () => moonlight,
     // True while an on-demand sight is in the sky.
-    busy: () => iss.t >= 0 || shooting.live > 0 || shower.left > 0,
+    busy: () => iss.t >= 0 || shooting.live > 0 || shower.left > 0 || winkT !== null,
   };
 }
 

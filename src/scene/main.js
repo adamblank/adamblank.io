@@ -221,9 +221,9 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const parts = [sky, mountains, morse, lake, mist, train, fireworks, snow, aurora, avalanche, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
   const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, deskItems, palette, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette: paletteCtl, state } = controls;
+  const { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette: paletteCtl, state, winkStar } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette: paletteCtl, state });
+  Object.assign(host, { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette: paletteCtl, state, winkStar });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();

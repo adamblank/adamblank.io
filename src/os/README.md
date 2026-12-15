@@ -74,6 +74,7 @@ the following seconds.
 | `ghostTrain()` | `'started' \| 'queued' \| 'busy'` | A ghost train (pale blue-green, see-through, no headlamp or steam, flickering now and then) glides up across the viaduct and fades into the tunnel, about 25 s. If the real train is on the line it waits (`'queued'`) and goes as soon as that one is home; `'busy'` while a ghost is already out or waiting. The real train's next departure holds until the ghost is gone. |
 | `iss()` | `'passing' \| 'busy'` | The space station crosses the sky with a blinking light. |
 | `shootingStar()` | `boolean` | A shooting star, now. |
+| `winkStar()` | `true` | `xyzzy`: a second later (time to lean back), one sparkle star over the mountain winks: it flares, its arms grow, and it blinks once more, smaller, about 1.6 s in all. |
 | `meteorShower(seconds = 9)` | `'started' \| 'busy'` | Many shooting stars from one radiant for that long; `'busy'` if one is already on (it runs on for at least `seconds` more). |
 | `snow(on, seconds)` | `boolean` | Snow falling past the window, same convention as `lamp`; with `seconds`, it stops by itself after that long. While it snows, a drift builds up on the windowsill (about 45 s to full depth) and melts away over a minute after. Switched off, the flakes in the air fall out over a few seconds. |
 | `aurora(on, seconds)` | `boolean` | The northern lights behind the mountains (and faintly on the lake), same convention as `lamp`; fades in and out over a few seconds. With `seconds`, a show that fades out by itself after that long. |

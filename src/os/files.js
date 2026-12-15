@@ -129,6 +129,16 @@ export function randomBytes(rand = Math.random, lines = 12, width = 40) {
   return out.join('\n');
 }
 
+// The first of the hidden notes (ls -a): a scavenger hunt through the cabin.
+export const SECRET = [
+  'psst. you found a hidden file.',
+  '',
+  'the cabin keeps a few secrets. the next one is',
+  "in the train's logbook, at the very bottom:",
+  '',
+  '  cat /var/log/train.log',
+].join('\n');
+
 export const EMPTY_NOTE = 'nothing here yet; check back.';
 
 // The tree, as nested plain objects: a string or function is a file, an
@@ -167,7 +177,7 @@ export function systemTree({ trainLog }) {
         },
         visitor: {
           owner: 'visitor',
-          dir: { 'readme.txt': { file: VISITOR_README } },
+          dir: { 'readme.txt': { file: VISITOR_README }, '.secret': { file: SECRET } },
         },
       },
     },

@@ -131,6 +131,8 @@ const type = {
   },
 };
 
+const EARLIER = ['sudo make me a coffee', 'xyzzy', 'sl', 'ls -a'];
+
 const history = {
   name: 'history', category: 'system', builtin: true,
   summary: 'the commands you typed before',
@@ -139,7 +141,12 @@ const history = {
   see: ['clear'],
   run(ctx) {
     const h = ctx.shell.history;
-    if (ctx.args[0] === '-c') { h.length = 0; ctx.shell.saveHistory(); ctx.out('forgotten.'); return; }
+    if (ctx.args[0] === '-c') { h.length = 0; ctx.shell.saveHistory(); ctx.os.ghostsGone = true; ctx.out('forgotten.'); return; }
+    // On a first visit, a few things an earlier visitor typed (not saved; just hints).
+    if (!ctx.os.hadHistory && !ctx.os.ghostsGone) {
+      for (const l of EARLIER) ctx.line({ t: `   *  ${l}`, a: '1' });
+      if (ctx.tty) ctx.out('   (* a previous visitor)', '1');
+    }
     h.forEach((l, i) => ctx.out(`${String(i + 1).padStart(4)}  ${l}`));
   },
 };

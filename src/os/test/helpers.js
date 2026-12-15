@@ -34,6 +34,8 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     ghostTrain: rec('ghostTrain', () => 'started'),
     iss: rec('iss', () => 'passing'),
     shootingStar: rec('shootingStar', () => true),
+    winkStar: rec('winkStar', () => true),
+    say: rec('say', () => 'speaking'),
     meteorShower: rec('meteorShower', () => 'started'),
     avalanche: rec('avalanche', () => 'started'),
     party: rec('party', on => (party = on === undefined ? !party : on)),

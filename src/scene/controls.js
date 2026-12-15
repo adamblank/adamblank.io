@@ -26,6 +26,8 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
     ghostTrain: () => kick(train.ghost()),
     iss: () => kick(sky.iss()),
     shootingStar: () => kick(sky.shoot()),
+    // xyzzy: one star winks.
+    winkStar: () => kick(sky.wink()),
     // Many shooting stars from one radiant, for some seconds: 'started' | 'busy'.
     meteorShower: (seconds = 9) => kick(sky.shower(seconds)),
     // The coffee in the Java mug, which goes down slowly while the page is open: 'refill'
