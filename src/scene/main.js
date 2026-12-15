@@ -16,10 +16,11 @@
 //     room.js       walls, window frame, beam, room light
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
-//     desk-items.js, heater.js, chair.js, end-table.js, snake-plant.js
+//     desk-items.js, heater.js, chair.js, end-table.js, snake-plant.js,
+//     rubiks.js (the Rubik's Cube on the end table's lower shelf)
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
-//                   lights, fireworks, train, space station, shooting star)
+//                   lights, fireworks, train, space station, shooting star, cube)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
@@ -44,6 +45,7 @@ import { buildLamp } from './room/lamp.js';
 import { buildDeskItems } from './room/desk-items.js';
 import { buildEndTable } from './room/end-table.js';
 import { buildSnakePlant } from './room/snake-plant.js';
+import { buildRubiks } from './room/rubiks.js';
 import { buildChair } from './room/chair.js';
 import { createOS } from '../os/index.js';
 
@@ -149,6 +151,15 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const snakePlant = part('snake-plant');
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
+  // The cube lives on the end table's lower shelf, under the snake plant, when the framing
+  // shows that shelf (tall windows); otherwise on the tabletop beside the pot. See placeCube.
+  // (end-table.js: the shelf is centred 0.65 above the floor and 0.09 thick.)
+  const rubiks = part('rubiks');
+  const cube = buildRubiks(kitFor('rubiks'), rubiks);
+  const CUBE_SPOTS = {
+    shelf: { x: table.position.x - 0.12, y: FLOOR_Y + 0.65 + 0.045, z: table.position.z + 0.2 },
+    top: { x: table.position.x - 0.7, y: table.position.y, z: table.position.z + 0.36 },
+  };
   buildFloor(kitFor('floor'), part('floor'), chair, table);
   // The lamp dims the room's fill light and the unlit parts that have its light painted in.
   const baked = [];
@@ -162,12 +173,12 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     });
   }
   lamp.attach({ fill, baked });
-  const parts = [sky, mountains, lake, mist, train, fireworks, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair];
-  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, requestFrame });
+  const parts = [sky, mountains, lake, mist, train, fireworks, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
+  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar } = controls;
+  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar });
+  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();
@@ -196,8 +207,26 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     cam.frame(W, H, portrait);
     outside.updateMatrixWorld();
     aimFireworks();
+    placeCube();
     placeScreen();
     requestFrame();
+  }
+  // Shelf if the whole cube (and its float while solving) is on screen standing up, clear of
+  // the corner buttons; otherwise the tabletop. Only decided from the standing view.
+  let cubeSpot = '';
+  function placeCube() {
+    if (cam.seatAmount() !== 0 && cubeSpot) return;
+    const s = CUBE_SPOTS.shelf, pad = 64 / stage.clientHeight * 2;   // ~64 CSS px for the buttons
+    const lo = probe.set(s.x, s.y, s.z).project(cam.camera).clone();
+    const hi = probe.set(s.x, s.y + 0.75, s.z).project(cam.camera);
+    const fits = lo.y > -1 + pad && hi.y < 1 && Math.abs(lo.x) < 0.97;
+    const spot = fits ? 'shelf' : 'top';
+    if (spot === cubeSpot) return;
+    cubeSpot = spot;
+    const p = CUBE_SPOTS[spot];
+    rubiks.position.set(table.position.x, p.y, table.position.z);
+    cube.setRest(p.x - table.position.x, p.z - table.position.z);
+    rubiks.userData.spot = spot;
   }
   // The screen's texels match the scene's pixels; seated on a phone they grow a little
   // (to whole device pixels), so the text stays readable. At rest the screen's canvas
