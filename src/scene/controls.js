@@ -3,7 +3,7 @@
 // returns at once; the effect plays out over the next seconds. requestFrame
 // wakes a paused scene, and active() tells main.js to keep drawing frames
 // while any effect is still playing.
-export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, deskItems, requestFrame = () => {} }) {
+export function createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, deskItems, palette, requestFrame = () => {} }) {
   const pick = (current, on) => (on === undefined ? !current : !!on);
   const kick = result => { requestFrame(); return result; };
   return {
@@ -54,6 +54,9 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
       lake.setMoonlight(sky.moonlight());
       return kick(now);
     },
+    // The whole scene's palette: 'color' (its own) or 'noir', or nothing to ask.
+    // Returns the palette showing (unknown names change nothing). CSS only, no draw calls.
+    palette: name => (name === undefined ? palette.get() : kick(palette.set(name))),
     // Not part of the host. For main.js: something is still playing out.
     active: () => lamp.busy() || heater.busy() || lake.busy() || fireworks.active() || train.busy() || sky.busy() || cube.busy()
       || snow.busy() || aurora.busy() || mist.busy() || avalanche.busy() || morse.busy() || deskItems.busy(),

@@ -51,6 +51,32 @@
     opacity: 0; transition: opacity .5s ease;
   }
   .stage canvas.screen.ready { opacity: 1; }
+  /* Palettes (scene/palette.js, the `noir` command): the scene, the CRT and the still
+     change; the name, the links and the standing console keep their colours. */
+  .stage img, .stage canvas.scene, .stage canvas.screen { transition: opacity .5s ease, filter 1.2s ease; }
+  body[data-palette="noir"] .stage :is(img, canvas.scene, canvas.screen) { filter: grayscale(1) contrast(1.35) brightness(1.12); }
+  /* Noir's film: a vignette, and grain that jitters a few times a second (compositor only). */
+  .stage .film {
+    position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none;
+    background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 50%, rgba(0, 0, 0, .6));
+    opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 1.2s;
+  }
+  .stage .film::after {
+    content: ""; position: absolute; inset: -64px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: .16; mix-blend-mode: overlay;
+  }
+  body[data-palette="noir"] .stage .film { opacity: 1; visibility: visible; }
+  body[data-palette="noir"] .panel::before { filter: grayscale(1); }
+  body[data-palette="noir"] .stage .film::after { animation: grain .6s steps(5) infinite; }
+  @keyframes grain {
+    0% { transform: translate(0, 0); } 20% { transform: translate(-37px, 21px); } 40% { transform: translate(23px, -41px); }
+    60% { transform: translate(-19px, -27px); } 80% { transform: translate(41px, 33px); } 100% { transform: translate(0, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage img, .stage canvas.scene, .stage canvas.screen, .stage .film { transition: none; }
+    body[data-palette] .stage .film::after { animation: none; }
+  }
   /* The standing console: Cabin OS in a small amber panel, so scene commands
      (fireworks, the lamp, the train) can be typed while the window stays in view. */
   .stage canvas.console {
@@ -163,6 +189,7 @@
     <source media="(max-aspect-ratio: 6/5)" srcset="still-tall.png">
     <img id="still" src="still-landscape.png" alt="">
   </picture>
+  <div class="film" aria-hidden="true"></div>
 </div>
 
 <main class="panel">

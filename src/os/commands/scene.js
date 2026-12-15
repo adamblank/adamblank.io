@@ -446,6 +446,72 @@ const moon = {
   },
 };
 
+// The whole scene's palette (host.palette): 'color' is its own; the others are
+// CSS filters over the window, the room and this screen.
+const PALETTES = {
+  color: { what: 'the colours of a real night', on: ['the colour seeps back into the cabin.', 'colour again: amber lamp, blue night, warm town.'] },
+  noir: { what: 'black and white, an old detective picture', on: ['the colour drains out of the night. somewhere, a saxophone.',
+    'black and white. it was a cold night, and the coffee was colder.', 'the cabin turns to silver and shadow, like an old picture show.'] },
+};
+const PALETTE_WORDS = { colour: 'color', colors: 'color', colours: 'color', normal: 'color', reset: 'color', default: 'color', off: 'color',
+  bw: 'noir', mono: 'noir', grey: 'noir', gray: 'noir', film: 'noir' };
+
+function currentPalette(ctx) {
+  const r = ctx.call('palette');
+  return r.ok && PALETTES[r.value] ? r.value : 'color';
+}
+
+function setPalette(ctx, name) {
+  const r = ctx.call('palette', name);
+  if (!r.ok) { ctx.err('this window only comes in colour.'); return; }
+  const now = PALETTES[r.value] ? r.value : name;
+  ctx.out(pick(PALETTES[now].on, ctx.rand));
+  if (now !== 'color') ctx.out('(`color` brings the colour back.)', '1');
+  ctx.glance(4);
+}
+
+const noir = {
+  name: 'noir', aliases: ['filmnoir', 'bw'], category: 'scene',
+  summary: 'the whole scene in black and white',
+  usage: 'noir [on|off]',
+  man: 'Turns the night into an old black and white picture: the window, the room and this screen go to silver and shadow, with a little film grain and dark corners. With no argument it toggles.\n\nnoir on\nnoir off\ncolor       the colour comes back\n\nThe name and the links stay as they are. For other looks, see `palette`.',
+  see: ['palette', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: noir [on|off])`); return; }
+    if (!ctx.has('palette')) { ctx.err('this window only comes in colour.'); return; }
+    const on = want === undefined ? currentPalette(ctx) !== 'noir' : want;
+    if (!on && currentPalette(ctx) !== 'noir') { ctx.out('it is already in colour.'); return; }
+    setPalette(ctx, on ? 'noir' : 'color');
+  },
+};
+
+const palette = {
+  name: 'palette', aliases: ['color', 'colour', 'palettes'], category: 'scene',
+  summary: 'change the colours of the whole scene',
+  usage: 'palette [name]',
+  man: 'Lists the palettes the scene can be shown in, or switches to one. Only one at a time; the name and the links keep their colours.\n\npalette          the list, and which is on\npalette noir     black and white (same as `noir`)\npalette color    the colours of a real night\ncolor            the same',
+  see: ['noir', 'scene'],
+  run(ctx) {
+    if (!ctx.has('palette')) { ctx.err('this window only comes in colour.'); return; }
+    let arg = (ctx.args[0] || '').toLowerCase();
+    if (!arg && (ctx.name === 'color' || ctx.name === 'colour')) arg = 'color';
+    if (!arg) {
+      const cur = currentPalette(ctx);
+      ctx.out('palettes:', '3');
+      for (const [name, p] of Object.entries(PALETTES)) {
+        const t = `${name === cur ? '*' : ' '} ${name.padEnd(9)}${p.what}`;
+        ctx.line({ t, a: '3'.repeat(11) + '1'.repeat(Math.max(0, t.length - 11)), h: 11 });
+      }
+      ctx.out('(`palette <name>` to switch.)', '1');
+      return;
+    }
+    const name = PALETTES[arg] ? arg : PALETTE_WORDS[arg];
+    if (!name) { ctx.err(`${ctx.name}: no ${arg} palette. try: ${Object.keys(PALETTES).join(', ')}`); return; }
+    setPalette(ctx, name);
+  },
+};
+
 // The Rubik's Cube on the end table, by the snake plant. host.cube(action):
 // 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
 // 'state' answers { solved, moves, busy, eta }.
@@ -565,6 +631,11 @@ const look = {
   },
 };
 
+function paletteWord(ctx) {
+  const r = ctx.call('palette');
+  return r.ok && typeof r.value === 'string' ? r.value : '';
+}
+
 function cubeWord(ctx) {
   const st = cubeState(ctx);
   return !st ? '' : st.busy ? 'turning' : st.solved ? 'solved' : 'scrambled';
@@ -586,7 +657,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'palette', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -610,6 +681,7 @@ const scene = {
       ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['coffee', 'coffee', coffeeWord(ctx), 'refill'],
+      ['palette', 'palette', paletteWord(ctx), 'noir|color'],
       ['window', 'glance', '', 'look'],
     ];
     ctx.out('from this desk you can change:', '3');
@@ -627,4 +699,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, refill, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, palette, shuffle, solve, cube, refill, look, scene];

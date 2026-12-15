@@ -137,6 +137,8 @@ const SCENE = [
   ['pour', 'coffee', ['refill']],
   ['more coffee', 'coffee', ['refill']],
   ['coffee refill', 'coffee', ['refill']],
+  ['noir on', 'palette', ['noir']],
+  ['palette noir', 'palette', ['noir']],
   ['look', 'glance', [6]],
   ['glance 10', 'glance', [10]],
 ];
@@ -249,6 +251,23 @@ test('coffee: sips, then refills; more coffee', () => {
   assert.match(b.run('more /etc/motd | head -1'), /./);
   assert.match(booted({ omit: ['coffee'] }).run('coffee'), /still warm/);
   assert.match(booted({ omit: ['coffee'] }).run('refill'), /pot is empty/);
+});
+
+test('noir and palettes', () => {
+  const b = booted();
+  assert.match(b.run('palette'), /\* color/);
+  assert.match(b.run('scene'), /palette\s+color\s+noir\|color/);
+  assert.match(b.run('noir'), /saxophone|black and white|silver/);
+  assert.match(b.run('palette'), /\* noir/);
+  assert.match(b.run('noir'), /colour/);
+  assert.match(b.run('noir off'), /already in colour/);
+  b.run('noir on');
+  b.run('color');
+  assert.ok(b.calls.some(c => c[0] === 'palette' && c[1] === 'color'));
+  assert.match(b.run('palette sepia'), /no sepia palette/);
+  assert.match(b.run('noir sideways'), /on or off/);
+  assert.match(b.run('man noir | cat'), /grain/);
+  assert.match(booted({ omit: ['palette'] }).run('palette'), /only comes in colour/);
 });
 
 test('fog: rolls in and lifts', () => {
