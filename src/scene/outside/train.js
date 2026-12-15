@@ -3,6 +3,10 @@
 // the next run climbs back up into the tunnel. Steam puffs from the engine's
 // chimney and its headlamp throws a warm glow.
 //
+// send() starts the next run now if the line is free; onEvent('train', { dir })
+// reports each departure ('down' when it leaves the tunnel, 'up' when it sets
+// off back up from the forest).
+//
 // The perspective projection is shared by the painted stonework, rails and
 // moving cars. The near parapet and scattered trees sit in front of the train.
 import { TPU, hex, mix, bayer, dstep, ramp, profile, canvasLayer, layerMesh, layerTexture, pine } from './paint.js';
@@ -24,7 +28,7 @@ const project = g => -Math.expm1(-FALL_OFF * g) / FALL_OFF;
 // the last stretch appears to rise slightly toward the wooded ridge.
 const railY = s => PORTAL[1] - 0.115 * s - 3.85 * ramp(s, 5, 49) + 2.2 * ramp(s, 40, RUN);
 
-export function buildTrain(kit, parent, { nearAt }) {
+export function buildTrain(kit, parent, { nearAt }, { onEvent } = {}) {
   const { THREE, rand, rr } = kit;
   const at = { x: 0, y: 0, s: 0 };
   function pointAt(g) {
@@ -334,12 +338,25 @@ export function buildTrain(kit, parent, { nearAt }) {
     return engine;
   }
 
+  let sent = false;
+  function depart() {
+    onEvent?.('train', { dir: state.dir > 0 ? 'down' : 'up' });
+  }
+  // Start the waiting train now; 'busy' while one is on the line.
+  function send() {
+    if (state.wait <= 0) return 'busy';
+    state.wait = 0; sent = true;
+    depart();
+    return 'sent';
+  }
   function update(t, dt) {
-    if (state.wait > 0) state.wait -= dt;
-    else {
+    if (state.wait > 0) {
+      state.wait -= dt;
+      if (state.wait <= 0) depart();
+    } else {
       state.g += state.dir * state.speed * dt;
       if ((state.dir > 0 && state.g - lenAll > gOut + 0.5) || (state.dir < 0 && state.g < gMin)) {
-        state.dir = -state.dir; state.wait = rr(10, 22);
+        state.dir = -state.dir; state.wait = rr(10, 22); sent = false;
         state.g = state.dir > 0 ? gMin + lenAll : gMax;
       }
     }
@@ -373,5 +390,9 @@ export function buildTrain(kit, parent, { nearAt }) {
     }
     puffI = 6;
   }
-  return { update, placeAt };
+  return {
+    update, placeAt, send,
+    // True while a train sent on request is still on its run.
+    busy: () => sent,
+  };
 }

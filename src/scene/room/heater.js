@@ -18,9 +18,12 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
   // A squat, faceted tower with a single indicator and four warm slots.
   const body = batch();
   body.cyl(0.34, 0.34, 1.1, 10, enamel, 0, 0.75, 0);
-  body.box(0.075, 0.05, 0.04, 0x94472b, 0, 1.17, 0.33);
+  // The indicator and the glowing slots are their own mesh, so they can cool
+  // to a dull brown when the heater is switched off (Cabin OS: `heater off`).
+  const vents = batch();
+  vents.box(0.075, 0.05, 0.04, 0x94472b, 0, 1.17, 0.33);
   for (const a of [-0.66, -0.22, 0.22, 0.66]) {
-    const slot = (radius, w, h, color) => body.box(w, h, 0.034, color,
+    const slot = (radius, w, h, color) => vents.box(w, h, 0.034, color,
       radius * Math.sin(a), 0.75, radius * Math.cos(a), 0, a, 0);
     slot(0.34, 0.125, 0.67, 0x170f18);
     slot(0.36, 0.08, 0.55, 0x702d1a);
@@ -28,6 +31,9 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
   }
   const head = body.mesh(material);
   tower.add(head);
+  const ventMat = flat(0xffffff, { vertexColors: true });
+  head.add(vents.mesh(ventMat));
+  const COLD = new THREE.Color(0x4a3a3c), HOT = new THREE.Color(0xffffff);
 
   // Soft stepped falloff on the grille and floor. Both follow the swivel.
   const glow = canvasTex(32, 32, g => {
@@ -36,11 +42,13 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
       g.beginPath(); g.arc(16, 16, r, 0, Math.PI * 2); g.fill();
     }
   });
+  const glows = [];
   function warmth(w, h, opacity) {
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat(0xffffff, {
       map: glow, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
     head.add(plane);
+    glows.push([plane, opacity]);
     return plane;
   }
   // A warm core at the vents diffuses into a broader haze out in front.
@@ -51,9 +59,29 @@ export function buildHeater({ THREE, flat, canvasTex }, parent) {
   spill.rotation.x = -Math.PI / 2;
   spill.position.set(0, 0.008, 0.86);
 
-  return { update(t) {
-    head.rotation.y = -0.24 + 0.58 * Math.sin(t * Math.PI / 6);
-  } };
+  // On/off: the elements cool over a couple of seconds and warm up a little slower;
+  // the swivel coasts to a stop and picks up where it left off.
+  let on = true, heat = 1, phase = 0, last = null;
+  function apply() {
+    for (const [plane, opacity] of glows) { plane.material.opacity = opacity * heat; plane.visible = heat > 0.01; }
+    ventMat.color.copy(COLD).lerp(HOT, heat);
+  }
+  return {
+    update(t, dt) {
+      if (last === null) { phase = t; last = t; }
+      dt = dt ?? t - last; last = t;
+      const target = on ? 1 : 0;
+      if (heat !== target) {
+        heat = on ? Math.min(1, heat + dt / 2.6) : Math.max(0, heat - dt / 1.8);
+        apply();
+      }
+      phase += dt * Math.min(1, heat * 1.5);
+      head.rotation.y = -0.24 + 0.58 * Math.sin(phase * Math.PI / 6);
+    },
+    setOn(v) { on = !!v; return on; },
+    isOn: () => on,
+    busy: () => heat !== (on ? 1 : 0),
+  };
 }
 
 // Fixed wiring on the recessed wall, with heights measured from the floor.

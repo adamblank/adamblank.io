@@ -11,22 +11,28 @@
 //     lake.js       lake, town lights, reflections
 //     mist.js       drifting mist
 //     train.js      the little train and its tunnels
+//     fireworks.js  fireworks over the town, on request
 //   room/     the cabin interior
 //     room.js       walls, window frame, beam, room light
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, heater.js, chair.js, end-table.js, snake-plant.js
-//   camera.js       framing (the camera holds still)
+//   camera.js       framing (the camera holds still, unless the visitor sits down)
+//   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
+//                   lights, fireworks, train, space station, shooting star)
+//   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
 import { kitFor } from './kit.js';
-import { OUTSIDE, DESK_Y, FLOOR_Y } from './layout.js';
+import { OUTSIDE, DESK_Y, FLOOR_Y, WIN } from './layout.js';
 import { createCamera } from './camera.js';
 import { buildSky } from './outside/sky.js';
 import { buildMountains } from './outside/mountains.js';
 import { buildLake } from './outside/lake.js';
 import { buildMist } from './outside/mist.js';
 import { buildTrain } from './outside/train.js';
+import { buildFireworks } from './outside/fireworks.js';
+import { createControls } from './controls.js';
 import { buildRoom } from './room/room.js';
 import { buildFloor } from './room/floor.js';
 import { buildHeater } from './room/heater.js';
@@ -39,12 +45,16 @@ import { buildDeskItems } from './room/desk-items.js';
 import { buildEndTable } from './room/end-table.js';
 import { buildSnakePlant } from './room/snake-plant.js';
 import { buildChair } from './room/chair.js';
+import { createOS } from '../os/index.js';
 
-export function start({ params, capture, reducedMotion }) {
+// onEvent(name, data): news from the scene, e.g. ('train', { dir: 'down' }).
+// Returns the scene controls (see controls.js), or nothing if WebGL failed.
+export function start({ params, capture, reducedMotion, onEvent }) {
   const stage = document.getElementById('stage');
   const pauseBtn = document.getElementById('pause');
   const levelBtn = document.getElementById('level');
   const typingInput = document.getElementById('typing');
+  const liveRegion = document.getElementById('crt-live');
 
   const canvas = document.createElement('canvas');
   canvas.className = 'scene';
@@ -74,7 +84,14 @@ export function start({ params, capture, reducedMotion }) {
   const mountains = buildMountains(kitFor('mountains'), outside);
   const lake = buildLake(kitFor('lake'), outside);
   const mist = buildMist(kitFor('mist'), outside);
-  const train = buildTrain(kitFor('train'), outside, mountains);
+  const events = [];
+  const emit = (name, data) => {
+    if (params.has('debug')) events.push([name, data]);
+    try { onEvent?.(name, data); } catch (e) { console.warn(e); }
+    cabinOS.notify(name, data);        // e.g. the train log in /var/log
+  };
+  const train = buildTrain(kitFor('train'), outside, mountains, { onEvent: emit });
+  const fireworks = buildFireworks(kitFor('fireworks'), outside, { water: lake.fireworkLights });
   // Each room component builds into its own named group, so
   // debugging tools can tell which component a mesh belongs to.
   const part = name => { const g = new THREE.Group(); g.name = name; scene.add(g); return g; };
@@ -83,7 +100,46 @@ export function start({ params, capture, reducedMotion }) {
   const heater = buildHeater(kitFor('heater'), part('heater'));
   const bookshelf = buildBookshelf(kitFor('bookshelf'), part('bookshelf'), room);
   const plants = buildPlants(kitFor('plants'), part('plants'));
-  const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, requestFrame, now });
+  // ---- The OS on the CRT, and sitting down at it. The OS reaches the scene through
+  // `host` (src/os/README.md); sit, stand and glance are the camera's part of it.
+  const host = {
+    open: url => window.open(url, '_blank', 'noopener'),
+    now: () => new Date(),
+    storage: {   // read when the OS starts, so it must be here from the beginning
+      get: k => { try { return localStorage.getItem('cabin-os:' + k); } catch { return null; } },
+      set: (k, v) => { try { localStorage.setItem('cabin-os:' + k, v); } catch { /* private mode */ } },
+    },
+  };
+  const cabinOS = createOS(host);
+  let seated = false, glanceTimer = 0;
+  const jumpCut = () => reducedMotion.matches;
+  function moveTo(on) { cam.setSeat(on, jumpCut()); placeScreen(); requestFrame(); }
+  function setSeated(on) {
+    clearTimeout(glanceTimer); glanceTimer = 0;
+    if (on !== seated) {
+      seated = on;
+      document.body.classList.toggle('seated', on);   // fades the name and links out
+      if (!on) typingInput.blur();
+    }
+    moveTo(on);
+  }
+  Object.assign(host, {
+    sit: () => setSeated(true),
+    stand: () => setSeated(false),
+    // Lean back so the window is in view for a while, then return to the screen.
+    glance(seconds = 3) {
+      if (!seated) return;
+      clearTimeout(glanceTimer);
+      moveTo(false);
+      glanceTimer = setTimeout(() => { glanceTimer = 0; if (seated) moveTo(true); }, (seconds + (jumpCut() ? 0 : 0.8)) * 1000);
+    },
+  });
+  const seat = {
+    seated: () => seated, sit: host.sit, stand: host.stand,
+    unglance() { if (glanceTimer) { clearTimeout(glanceTimer); glanceTimer = 0; moveTo(true); } },
+  };
+  const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, liveRegion, requestFrame, now, os: cabinOS, seat });
+  cam.setFocus(computer.focus);
   const lamp = buildLamp(kitFor('lamp'), part('lamp'));
   const deskItems = buildDeskItems(kitFor('deskitems'), part('deskitems'));
   const chair = buildChair(kitFor('chair'), part('chair'));
@@ -94,7 +150,37 @@ export function start({ params, capture, reducedMotion }) {
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
   buildFloor(kitFor('floor'), part('floor'), chair, table);
-  const parts = [sky, mountains, lake, mist, train, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair];
+  // The lamp dims the room's fill light and the unlit parts that have its light painted in.
+  const baked = [];
+  let fill = null;
+  for (const g of scene.children) {
+    if (!['room', 'floor', 'plants', 'snake-plant'].includes(g.name)) continue;
+    g.traverse(o => {
+      if (o.isHemisphereLight) fill = o;
+      const m = o.material;
+      if (m?.isMeshBasicMaterial && !m.transparent && !baked.includes(m)) baked.push(m);
+    });
+  }
+  lamp.attach({ fill, baked });
+  const parts = [sky, mountains, lake, mist, train, fireworks, room, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair];
+  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, requestFrame });
+  // The scene commands the OS can call (the rest of its host is above).
+  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar } = controls;
+  host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
+  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar });
+
+  // Fireworks go up where they can be seen: over the town, right of the window's centre post.
+  const probe = new THREE.Vector3();
+  function aimFireworks() {
+    probe.set(WIN.mullionX + 0.3, 1, WIN.z + 0.5).project(cam.camera);
+    const left = probe.x + 0.06;
+    let x0 = Infinity, x1 = -Infinity;
+    for (let x = 2; x <= 44; x += 1) {
+      outside.localToWorld(probe.set(x, 9, fireworks.Z)).project(cam.camera);
+      if (probe.x > left && probe.x < 0.92) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    }
+    if (x0 <= x1) fireworks.setRange(x0 + 1.5, x1 - 1.5);
+  }
 
   // Pixel size: the scene renders small and is scaled up without smoothing.
   let pixel = 2, W = 0, H = 0;
@@ -108,11 +194,22 @@ export function start({ params, capture, reducedMotion }) {
     renderer.setSize(W, H, false);
     canvas.style.width = W * pixel + 'px'; canvas.style.height = H * pixel + 'px';
     cam.frame(W, H, portrait);
-    computer.place(cam.camera, W, H, pixel);
+    outside.updateMatrixWorld();
+    aimFireworks();
+    placeScreen();
     requestFrame();
+  }
+  // The screen's texels match the scene's pixels; seated on a phone they grow a little
+  // (to whole device pixels), so the text stays readable. At rest the screen's canvas
+  // (and the OS's text grid) is sized to fit; while the camera moves or glances it keeps its size.
+  const seatTexel = () => (pixel > 1 ? pixel : Math.round(devicePixelRatio * 1.7) / devicePixelRatio || 2);
+  function placeScreen() {
+    const a = cam.seatAmount();
+    computer.place(cam.camera, W, H, pixel, a === 1 ? seatTexel() : a === 0 && !seated ? pixel : 0);
   }
 
   function update(t, dt) {
+    if (cam.step()) placeScreen();
     for (const p of parts) p.update?.(t, dt);
   }
   function draw() {
@@ -120,16 +217,22 @@ export function start({ params, capture, reducedMotion }) {
     renderer.render(scene, cam.camera);
   }
 
-  // While paused, typing still redraws single frames.
-  let pendingFrame = false, rafId = 0, lastStamp = 0;
+  // While paused, typing still redraws single frames, and an effect asked for
+  // from the CRT (the lamp, fireworks…) plays out at full rate. The clock stays
+  // put, so the rest of the scene holds still meanwhile.
+  let pendingFrame = false, rafId = 0, lastStamp = 0, fxStamp = 0;
   function requestFrame() {
     if (running || pendingFrame) return;
     pendingFrame = true;
-    requestAnimationFrame(() => {
+    requestAnimationFrame(stamp => {
       pendingFrame = false;
-      update(clock, 0.016);
+      const fx = controls.active();
+      const dt = fx && fxStamp ? Math.min(0.1, (stamp - fxStamp) / 1000) : 0.016;
+      fxStamp = fx ? stamp : 0;
+      update(clock, dt);
       draw();
-      if (computer.keysMoving()) setTimeout(requestFrame, 60);
+      if (controls.active() || cam.moving()) requestFrame();
+      else if (computer.keysMoving()) setTimeout(requestFrame, 60);
     });
   }
   function loop(stamp) {
@@ -150,7 +253,7 @@ export function start({ params, capture, reducedMotion }) {
   reducedMotion.addEventListener('change', () => { if (!userPaused) setRunning(!reducedMotion.matches); });
   addEventListener('resize', resize);
   canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); pauseBtn.hidden = true; levelBtn.hidden = true;
+    e.preventDefault(); setRunning(false); canvas.remove(); computer.overlay.remove(); computer.consoleEl.remove(); pauseBtn.hidden = true; levelBtn.hidden = true; document.getElementById('term').hidden = true;
   });
 
   // Draw a first frame, then swap it in over the still.
@@ -161,7 +264,7 @@ export function start({ params, capture, reducedMotion }) {
     draw();
   } catch (err) {
     console.warn('Scene failed, keeping the still.', err);
-    canvas.remove(); computer.overlay.remove();
+    canvas.remove(); computer.overlay.remove(); computer.consoleEl.remove();
     return;
   }
   // Memory and draw-call counts, for checking that new detail stays cheap.
@@ -170,7 +273,10 @@ export function start({ params, capture, reducedMotion }) {
     return { drawCalls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
       jsHeapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null };
   }
-  if (params.has('debug')) { window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE }; }
+  if (params.has('debug')) {
+    window.sceneStats = stats; window.sceneDebug = { scene, camera: cam.camera, THREE };
+    window.sceneControls = controls; window.sceneEvents = events;
+  }
   canvas.classList.add('ready');
   computer.overlay.classList.add('ready');
 
@@ -186,9 +292,13 @@ export function start({ params, capture, reducedMotion }) {
     };
     window.sceneReady = true;
     window.sceneStats = stats;
-    return;
+    return controls;
   }
   pauseBtn.hidden = false;
   levelBtn.hidden = false;
+  const termBtn = document.getElementById('term');
+  setButton(termBtn, 'terminal', 'Open the cabin terminal (or just start typing)');
+  termBtn.hidden = false;
   setRunning(running);
+  return controls;
 }

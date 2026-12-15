@@ -1,7 +1,13 @@
-// The text terminal shown on the CRT: its lines, a few commands, and drawing
-// with a 3x5 pixel font into a small 2D canvas. Knows nothing about three.js.
+// Draws the Cabin OS's frame (src/os/README.md) on the CRT: a text grid in amber
+// phosphor, or the screensaver, into a small 2D canvas. It knows nothing about
+// three.js or the shell; computer.js sizes it and hands it frames.
+//
+// Two bitmap fonts: a 3x5 capitals font for the tiny screen seen from across the
+// room, and a 5x7 font with true lowercase and descenders for when the visitor
+// sits down. The font is chosen by how many texels the screen has.
 
-const FONT = {
+// ---- The small font: 3x5, capitals only, rows as 3-bit numbers (cell 4x6).
+const SMALL = {
   A:[2,5,7,5,5],B:[6,5,6,5,6],C:[3,4,4,4,3],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],G:[3,4,5,5,3],H:[5,5,7,5,5],
   I:[7,2,2,2,7],J:[1,1,1,5,2],K:[5,5,6,5,5],L:[4,4,4,4,7],M:[5,7,7,5,5],N:[6,5,5,5,5],O:[2,5,5,5,2],P:[6,5,6,4,4],
   Q:[2,5,5,6,3],R:[6,5,6,5,5],S:[3,4,2,1,6],T:[7,2,2,2,2],U:[5,5,5,5,7],V:[5,5,5,5,2],W:[5,5,7,7,5],X:[5,5,2,5,5],
@@ -11,84 +17,175 @@ const FONT = {
   '/':[1,1,2,4,4],'\\':[4,4,2,1,1],"'":[2,2,0,0,0],'"':[5,5,0,0,0],'(':[1,2,2,2,1],')':[4,2,2,2,4],'[':[3,2,2,2,3],
   ']':[6,2,2,2,6],'<':[1,2,4,2,1],'>':[4,2,1,2,4],'=':[0,7,0,7,0],'+':[0,2,7,2,0],'*':[0,5,2,5,0],'#':[5,7,5,7,5],
   '@':[2,5,7,4,3],'$':[3,6,2,3,6],'%':[5,1,2,4,5],'&':[2,5,2,5,3],'~':[0,3,6,0,0],'`':[4,2,0,0,0],'^':[2,5,0,0,0],
-  '|':[2,2,2,2,2],'{':[3,2,6,2,3],'}':[6,2,3,2,6],
-};
-const CELL_W = 4, CELL_H = 6, PAD_X = 2, PAD_Y = 2;
-
-const REPLIES = {
-  HELP: ['TRY LS, WHOAMI, DATE, HELLO, COFFEE, SAVER OR CLEAR.'],
-  COFFEE: ['*SIP* STILL WARM.'],
-  LS: ['WRITING/', 'PROJECTS/', 'ABOUT.TXT'],
-  DIR: ['WRITING/', 'PROJECTS/', 'ABOUT.TXT'],
-  WHOAMI: ['A KIND VISITOR.'],
-  HELLO: ['HI THERE!'], HI: ['HI THERE!'],
-  'CAT ABOUT.TXT': ['ADAM WRITES SOFTWARE AND WALKS TRAILS.'],
+  '|':[2,2,2,2,2],'{':[3,2,6,2,3],'}':[6,2,3,2,6],'·':[0,0,2,0,0],'•':[0,2,7,2,0],
 };
 
-export function createTerminal(canvas) {
+// ---- The large font: 5x7 with descenders, drawn as rows of '#' (cell 6x10).
+// Capitals and digits sit on rows 0-6 (baseline under row 6), lowercase has a
+// five-row x-height (rows 2-6), and g j p q y , _ reach down into rows 7-8.
+const LARGE = {
+  A:'.###.|#...#|#...#|#####|#...#|#...#|#...#', B:'####.|#...#|#...#|####.|#...#|#...#|####.',
+  C:'.###.|#...#|#....|#....|#....|#...#|.###.', D:'####.|#...#|#...#|#...#|#...#|#...#|####.',
+  E:'#####|#....|#....|####.|#....|#....|#####', F:'#####|#....|#....|####.|#....|#....|#....',
+  G:'.###.|#...#|#....|#.###|#...#|#...#|.####', H:'#...#|#...#|#...#|#####|#...#|#...#|#...#',
+  I:'.###.|..#..|..#..|..#..|..#..|..#..|.###.', J:'..###|...#.|...#.|...#.|...#.|#..#.|.##..',
+  K:'#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#', L:'#....|#....|#....|#....|#....|#....|#####',
+  M:'#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', N:'#...#|#...#|##..#|#.#.#|#..##|#...#|#...#',
+  O:'.###.|#...#|#...#|#...#|#...#|#...#|.###.', P:'####.|#...#|#...#|####.|#....|#....|#....',
+  Q:'.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#', R:'####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+  S:'.####|#....|#....|.###.|....#|....#|####.', T:'#####|..#..|..#..|..#..|..#..|..#..|..#..',
+  U:'#...#|#...#|#...#|#...#|#...#|#...#|.###.', V:'#...#|#...#|#...#|#...#|#...#|.#.#.|..#..',
+  W:'#...#|#...#|#...#|#.#.#|#.#.#|#.#.#|.#.#.', X:'#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
+  Y:'#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', Z:'#####|....#|...#.|..#..|.#...|#....|#####',
+  a:'.....|.....|.###.|....#|.####|#...#|.####', b:'#....|#....|#.##.|##..#|#...#|#...#|####.',
+  c:'.....|.....|.###.|#....|#....|#...#|.###.', d:'....#|....#|.##.#|#..##|#...#|#...#|.####',
+  e:'.....|.....|.###.|#...#|#####|#....|.###.', f:'..##.|.#..#|.#...|###..|.#...|.#...|.#...',
+  g:'.....|.....|.####|#...#|#...#|#...#|.####|....#|.###.', h:'#....|#....|#.##.|##..#|#...#|#...#|#...#',
+  i:'..#..|.....|.##..|..#..|..#..|..#..|.###.', j:'...#.|.....|..##.|...#.|...#.|...#.|...#.|#..#.|.##..',
+  k:'#....|#....|#..#.|#.#..|##...|#.#..|#..#.', l:'.##..|..#..|..#..|..#..|..#..|..#..|.###.',
+  m:'.....|.....|##.#.|#.#.#|#.#.#|#.#.#|#.#.#', n:'.....|.....|#.##.|##..#|#...#|#...#|#...#',
+  o:'.....|.....|.###.|#...#|#...#|#...#|.###.', p:'.....|.....|####.|#...#|#...#|#...#|####.|#....|#....',
+  q:'.....|.....|.####|#...#|#...#|#...#|.####|....#|....#', r:'.....|.....|#.##.|##..#|#....|#....|#....',
+  s:'.....|.....|.####|#....|.###.|....#|####.', t:'.#...|.#...|###..|.#...|.#...|.#..#|..##.',
+  u:'.....|.....|#...#|#...#|#...#|#..##|.##.#', v:'.....|.....|#...#|#...#|#...#|.#.#.|..#..',
+  w:'.....|.....|#...#|#...#|#.#.#|#.#.#|.#.#.', x:'.....|.....|#...#|.#.#.|..#..|.#.#.|#...#',
+  y:'.....|.....|#...#|#...#|#...#|#...#|.####|....#|.###.', z:'.....|.....|#####|...#.|..#..|.#...|#####',
+  0:'.###.|#...#|#..##|#.#.#|##..#|#...#|.###.', 1:'..#..|.##..|..#..|..#..|..#..|..#..|.###.',
+  2:'.###.|#...#|....#|...#.|..#..|.#...|#####', 3:'#####|...#.|..#..|...#.|....#|#...#|.###.',
+  4:'...#.|..##.|.#.#.|#..#.|#####|...#.|...#.', 5:'#####|#....|####.|....#|....#|#...#|.###.',
+  6:'..##.|.#...|#....|####.|#...#|#...#|.###.', 7:'#####|....#|...#.|..#..|.#...|.#...|.#...',
+  8:'.###.|#...#|#...#|.###.|#...#|#...#|.###.', 9:'.###.|#...#|#...#|.####|....#|...#.|.##..',
+  '!':'..#..|..#..|..#..|..#..|..#..|.....|..#..', '"':'.#.#.|.#.#.|.#.#.',
+  '#':'.#.#.|.#.#.|#####|.#.#.|#####|.#.#.|.#.#.', '$':'..#..|.####|#.#..|.###.|..#.#|####.|..#..',
+  '%':'##...|##..#|...#.|..#..|.#...|#..##|...##', '&':'.##..|#..#.|#.#..|.#...|#.#.#|#..#.|.##.#',
+  "'":'..#..|..#..|.#...', '(':'...#.|..#..|.#...|.#...|.#...|..#..|...#.', ')':'.#...|..#..|...#.|...#.|...#.|..#..|.#...',
+  '*':'.....|..#..|#.#.#|.###.|#.#.#|..#..', '+':'.....|..#..|..#..|#####|..#..|..#..',
+  ',':'.....|.....|.....|.....|.....|.##..|..#..|.#...', '-':'.....|.....|.....|#####',
+  '.':'.....|.....|.....|.....|.....|.##..|.##..', '/':'.....|....#|...#.|..#..|.#...|#....',
+  ':':'.....|.##..|.##..|.....|.##..|.##..', ';':'.....|.##..|.##..|.....|.##..|..#..|.#...',
+  '<':'...#.|..#..|.#...|#....|.#...|..#..|...#.', '=':'.....|.....|#####|.....|#####',
+  '>':'.#...|..#..|...#.|....#|...#.|..#..|.#...', '?':'.###.|#...#|....#|...#.|..#..|.....|..#..',
+  '@':'.###.|#...#|....#|.##.#|#.#.#|#.#.#|.###.', '[':'.###.|.#...|.#...|.#...|.#...|.#...|.###.',
+  '\\':'.....|#....|.#...|..#..|...#.|....#', ']':'.###.|...#.|...#.|...#.|...#.|...#.|.###.',
+  '^':'..#..|.#.#.|#...#', _:'.....|.....|.....|.....|.....|.....|.....|#####', '`':'.#...|..#..|...#.',
+  '{':'..##.|.#...|.#...|#....|.#...|.#...|..##.', '|':'..#..|..#..|..#..|..#..|..#..|..#..|..#..|..#..',
+  '}':'.##..|...#.|...#.|....#|...#.|...#.|.##..', '~':'.....|.....|.#...|#.#.#|...#.',
+  '·':'.....|.....|.....|..#..', '•':'.....|.....|.###.|.###.|.###.', ' ':'',
+};
+
+const FONTS = {
+  small: { cw: 4, ch: 6, mx: 1, my: 2, cursor: [3, 5], pad: 2, upper: true,
+    glyph: c => SMALL[c] && (p => SMALL[c].forEach((row, y) => { for (let x = 0; x < 3; x++) if (row & (4 >> x)) p(x, y); })) },
+  large: { cw: 6, ch: 10, mx: 2, my: 4, cursor: [5, 9], pad: 3, upper: false,
+    glyph: c => LARGE[c] !== undefined && (p => LARGE[c].split('|').forEach((row, y) => { for (let x = 0; x < 5; x++) if (row[x] === '#') p(x, y); })) },
+};
+// Box drawing and blocks fill the whole cell, so neighbours join up.
+const SPECIAL = {
+  '█': (r, f) => r(0, 0, f.cw, f.ch), '▀': (r, f) => r(0, 0, f.cw, f.ch >> 1), '▄': (r, f) => r(0, f.ch >> 1, f.cw, f.ch - (f.ch >> 1)),
+  '─': (r, f) => r(0, f.my, f.cw, 1), '│': (r, f) => r(f.mx, 0, 1, f.ch),
+  '┌': (r, f) => { r(f.mx, f.my, f.cw - f.mx, 1); r(f.mx, f.my, 1, f.ch - f.my); },
+  '┐': (r, f) => { r(0, f.my, f.mx + 1, 1); r(f.mx, f.my, 1, f.ch - f.my); },
+  '└': (r, f) => { r(f.mx, f.my, f.cw - f.mx, 1); r(f.mx, 0, 1, f.my + 1); },
+  '┘': (r, f) => { r(0, f.my, f.mx + 1, 1); r(f.mx, 0, 1, f.my + 1); },
+};
+
+// Amber phosphor: background, then attributes '1' dim, '2' normal, '3' bright; '4' is inverse.
+const BG = '#1d1206', DIM = '#a3661f', NORMAL = '#ffb547', BRIGHT = '#ffe2a6', GLOW = '#ff8a1a';
+
+export function createRenderer(canvas) {
   const g = canvas.getContext('2d');
-  let W = 66, H = 50, COLS = 16, ROWS = 8;
-  const state = {
-    lines: ['CABIN OS 1.0', '', 'HELLO, VISITOR.', 'TYPE SOMETHING.', ''],
-    input: '',
-    cursorOn: true,
-    dirty: true,
-    now: 0, lastActive: -Infinity, saver: true, lastFrame: -1,   // start on the screensaver; the first key wakes the terminal
-  };
-  const IDLE = 20;                       // seconds of quiet before the screensaver
+  let W = 66, H = 50, font = FONTS.small, cols = 16, rows = 8, ox = 2, oy = 2;
+  let stale = true, lastSaver = -1;
+  const atlases = new Map();               // font + colour -> a strip of every glyph
 
-  // The canvas size in texels; the caller matches it to the scene's pixel size.
-  function resize(w, h) {
+  // Each font's characters, in atlas order. Anything unknown is drawn as '?'.
+  for (const f of Object.values(FONTS)) {
+    f.chars = [...Object.keys(f.upper ? SMALL : LARGE), ...Object.keys(SPECIAL)];
+    f.index = new Map(f.chars.map((c, i) => [c, i]));
+  }
+  const indexOf = (f, c) => f.index.get(c) ?? f.index.get(f.upper ? c.toUpperCase() : c) ?? f.index.get('?');
+  function atlas(f, color) {
+    const key = f.cw + color;
+    let a = atlases.get(key);
+    if (a) return a;
+    a = document.createElement('canvas');
+    a.width = f.cw * f.chars.length; a.height = f.ch;
+    const ag = a.getContext('2d');
+    ag.fillStyle = color;
+    f.chars.forEach((c, i) => {
+      const x0 = i * f.cw;
+      if (SPECIAL[c]) SPECIAL[c]((x, y, w, h) => ag.fillRect(x0 + x, y, w, h), f);
+      else f.glyph(c)((x, y) => ag.fillRect(x0 + x, y, 1, 1));
+    });
+    atlases.set(key, a);
+    return a;
+  }
+
+  // The canvas size in texels. Picks the font and returns the text grid it fits.
+  // `large` asks for the readable font even on a short screen (the standing console).
+  function resize(w, h, large = false) {
     w = Math.max(30, w); h = Math.max(22, h);
-    if (w === W && h === H && canvas.width === W) return;
+    if (w === W && h === H && canvas.width === W) return { cols, rows };
     W = w; H = h;
-    COLS = Math.floor((W - PAD_X * 2 + 1) / CELL_W);
-    ROWS = Math.floor((H - PAD_Y * 2 + 1) / CELL_H);
+    const L = FONTS.large;
+    const fits = (c, r) => Math.floor((W - 2 * L.pad) / L.cw) >= c && Math.floor((H - 2 * L.pad) / L.ch) >= r;
+    font = (large ? fits(20, 4) : fits(28, 12)) ? L : FONTS.small;
+    const f = font;
+    cols = Math.floor((W - f.pad * 2 + 1) / f.cw);
+    rows = Math.floor((H - f.pad * 2 + 1) / f.ch);
+    // The small font keeps its corner padding; the large grid is centred on the glass.
+    ox = f === L ? Math.floor((W - cols * f.cw + 1) / 2) : f.pad;
+    oy = f === L ? Math.floor((H - rows * f.ch + 1) / 2) : f.pad;
+    // On the smallest screens, trim the padding to fit the OS's minimum of eight rows.
+    if (rows < 8 && Math.floor((H - 1) / f.ch) >= 8) { rows = 8; oy = Math.floor((H - rows * f.ch + 1) / 2); }
     canvas.width = W; canvas.height = H;
-    state.dirty = true;
+    stale = true;
+    return { cols, rows };
   }
 
-  // Word wrap to the current width, breaking long words if needed.
-  function wrap(text) {
-    if (!text.length) return [''];
-    const out = []; let line = '';
-    for (const word of text.split(' ')) {
-      let w = word;
-      while (w.length > COLS) { if (line) { out.push(line); line = ''; } out.push(w.slice(0, COLS)); w = w.slice(COLS); }
-      if (!line) line = w;
-      else if (line.length + 1 + w.length <= COLS) line += ' ' + w;
-      else { out.push(line); line = w; }
+  function drawText(fr) {
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    const f = font, cw = f.cw, ch = f.ch;
+    // If the frame is taller than the screen, its bottom rows (where the prompt is) are shown.
+    const all = Math.min(fr.rows, fr.lines.length), n = Math.min(rows, all), skip = all - n, m = Math.min(cols, fr.cols);
+    for (let r = 0; r < n; r++) {
+      const line = fr.lines[r + skip], at = fr.attrs[r + skip] || '';
+      const y = oy + r * ch;
+      for (let c = 0; c < m; c++) {
+        const a = at[c] || '2', chr = line[c] || ' ';
+        if (a === '0') continue;
+        const x = ox + c * cw;
+        if (a === '4') { g.fillStyle = NORMAL; g.fillRect(x, y, cw, ch); }
+        if (chr === ' ') continue;
+        const i = indexOf(f, chr) * cw;
+        if (a === '3' && f === FONTS.large) {   // a faint phosphor bloom around bright text
+          g.globalAlpha = 0.28;
+          const glow = atlas(f, GLOW);
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(glow, i, 0, cw, ch, x + dx, y + dy, cw, ch);
+          g.globalAlpha = 1;
+        }
+        g.drawImage(atlas(f, a === '4' ? BG : a === '1' ? DIM : a === '3' ? BRIGHT : NORMAL), i, 0, cw, ch, x, y, cw, ch);
+      }
     }
-    out.push(line);
-    return out;
-  }
-
-  function run(raw) {
-    const cmd = raw.trim().toUpperCase().replace(/\s+/g, ' ');
-    state.lines.push('>' + raw);
-    if (!cmd) return;
-    if (cmd === 'CLEAR' || cmd === 'CLS') { state.lines = []; return; }
-    if (cmd === 'SAVER') { state.lines.push('ZZZ...'); state.lastActive = state.now - IDLE + 1.2; return; }
-    if (cmd === 'DATE') {
-      state.lines.push(new Date().toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).toUpperCase());
-    } else {
-      state.lines.push(...(REPLIES[cmd] || ['HMM. TRY HELP.']));
+    // The cursor: a solid block over the glyph area, the character under it in reverse.
+    const cur = fr.cursor;
+    if (cur && cur.on && cur.x < m && cur.y >= skip && cur.y < all) {
+      const x = ox + cur.x * cw, y = oy + (cur.y - skip) * ch;
+      g.fillStyle = NORMAL; g.fillRect(x, y, f.cursor[0], f.cursor[1]);
+      const chr = fr.lines[cur.y][cur.x];
+      if (chr && chr !== ' ') g.drawImage(atlas(f, BG), indexOf(f, chr) * cw, 0, cw, ch, x, y, cw, ch);
     }
-    if (state.lines.length > 200) state.lines.splice(0, state.lines.length - 200);
   }
 
-  function wake() { state.lastActive = state.now; if (state.saver) { state.saver = false; state.dirty = true; } }
-  // Called every frame: starts and animates the screensaver after a quiet spell.
-  function tick(t) {
-    state.now = t;
-    const on = t - state.lastActive > IDLE;
-    if (on !== state.saver) { state.saver = on; state.dirty = true; }
-    if (on && t - state.lastFrame > 0.22) state.dirty = true;
+  // Draw a frame. The caller only calls this when the frame changed or needsDraw() says so.
+  function draw(fr, t) {
+    if (!fr || fr.mode === 'saver') { drawSaver(t); lastSaver = t; }
+    else { drawText(fr); lastSaver = -1; }
+    finish();
+    stale = false;
   }
-  function type(ch) { wake(); state.input += ch.toUpperCase().slice(0, 1); state.cursorOn = true; state.dirty = true; }
-  function backspace() { wake(); state.input = state.input.slice(0, -1); state.dirty = true; }
-  function enter() { wake(); run(state.input); state.input = ''; state.dirty = true; }
-  function setCursor(on) { if (!state.saver && on !== state.cursorOn) { state.cursorOn = on; state.dirty = true; } }
+  // True after a resize, and every few hundred ms while the screensaver runs.
+  const needsDraw = t => stale || (lastSaver >= 0 && (t - lastSaver > 0.22 || t < lastSaver));
 
   // A tiny pixel-art mountain at dusk: twinkling stars, a drifting sun, snow on the peak, pines.
   function drawSaver(t) {
@@ -126,30 +223,9 @@ export function createTerminal(canvas) {
     g.globalAlpha = 1;
   }
 
-  function draw() {
-    if (!state.dirty) return;
-    if (state.saver) { drawSaver(state.now); state.lastFrame = state.now; finish(); return; }
-    g.fillStyle = '#1d1206'; g.fillRect(0, 0, W, H);
-    const shown = state.lines.flatMap(wrap);
-    // The input line scrolls sideways so the cursor stays visible.
-    const inputLine = ('>' + state.input).slice(-(COLS - 1));
-    const visible = [...shown, inputLine].slice(-ROWS);
-    g.fillStyle = '#ffb547';
-    visible.forEach((text, r) => {
-      [...text].forEach((ch, i) => {
-        const glyph = FONT[ch] || FONT[ch.toUpperCase()] || FONT['?'];
-        for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) {
-          if (glyph[y] & (4 >> x)) g.fillRect(PAD_X + i * CELL_W + x, PAD_Y + r * CELL_H + y, 1, 1);
-        }
-      });
-      if (r === visible.length - 1 && state.cursorOn) g.fillRect(PAD_X + text.length * CELL_W, PAD_Y + r * CELL_H, 3, 5);
-    });
-    finish();
-  }
-
   function finish() {
-    // Scanlines, rounded corners and a dim border.
-    g.fillStyle = 'rgba(0,0,0,0.22)';
+    // Scanlines (lighter behind the large font, so it stays easy to read), rounded corners and a dim border.
+    g.fillStyle = font === FONTS.large ? 'rgba(0,0,0,0.13)' : 'rgba(0,0,0,0.22)';
     for (let y = 1; y < H; y += 2) g.fillRect(0, y, W, 1);
     g.fillStyle = '#7a4c16';
     g.globalAlpha = 0.35;
@@ -160,8 +236,7 @@ export function createTerminal(canvas) {
       const sx = cx ? -1 : 1, sy = cy ? -1 : 1;
       g.fillRect(cx, cy, 1, 1); g.fillRect(cx + sx, cy, 1, 1); g.fillRect(cx, cy + sy, 1, 1);
     }
-    state.dirty = false;
   }
 
-  return { resize, type, backspace, enter, setCursor, draw, wake, tick, animating: () => state.saver, size: () => [W, H] };
+  return { resize, draw, needsDraw, size: () => [W, H], grid: () => ({ cols, rows }) };
 }

@@ -1,0 +1,233 @@
+// The commands that reach out of the screen and change the scene, through the
+// host (see README.md). Every host member is optional: if one is missing the
+// command says so kindly. While seated, the visitor leans back (host.glance)
+// so they can see what happened.
+
+import { pick } from './util.js';
+
+const ON = new Set(['on', '1', 'yes', 'up', 'true']);
+const OFF = new Set(['off', '0', 'no', 'out', 'down', 'false']);
+
+// undefined to toggle, true/false, or 'bad'.
+function onOff(arg) {
+  if (arg === undefined || arg === 'toggle') return undefined;
+  const a = arg.toLowerCase();
+  return ON.has(a) ? true : OFF.has(a) ? false : 'bad';
+}
+
+const lamp = {
+  name: 'lamp', aliases: ['lights', 'light'], category: 'scene',
+  summary: 'switch the desk lamp on or off',
+  usage: 'lamp [on|off]',
+  man: 'Switches the desk lamp. With no argument it toggles: on if it was off, off if it was on.\n\nlamp on\nlamp off\nlights out\n\nWith the lamp off, the screen and the stars do the work.',
+  see: ['town', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: lamp [on|off])`); return; }
+    const r = ctx.call('lamp', want);
+    if (!r.ok) { ctx.err("the lamp's cord doesn't reach this desk right now."); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.lamp;
+    ctx.scene.lamp = on;
+    ctx.out(on ? 'click. warm light pools across the desk.' : 'click. the room goes dark, and the window comes alive.');
+    ctx.glance(3);
+  },
+};
+
+const heater = {
+  name: 'heater', aliases: ['heat', 'warmth'], category: 'scene',
+  summary: 'the little space heater under the desk, on or off',
+  usage: 'heater [on|off]',
+  man: 'Switches the tower heater that hums under the desk. With no argument it toggles.\n\nheater on\nheater off\n\nIts slots glow and it slowly swings from side to side while it runs. Switched off, the elements cool over a few seconds and it coasts to a stop.',
+  see: ['lamp', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: heater [on|off])`); return; }
+    const r = ctx.call('heater', want);
+    if (!r.ok) { ctx.err("the heater is unplugged. bring a sweater."); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.heater;
+    ctx.scene.heater = on;
+    ctx.out(on ? 'tick, tick, whirr. warmth creeps back across the floor.' : 'click. the coils fade from orange to grey. sweater weather.');
+    ctx.glance(4);
+  },
+};
+
+const town = {
+  name: 'town', aliases: ['townlights'], category: 'scene',
+  summary: "the lakeside town's windows, on or off",
+  usage: 'town [on|off]',
+  man: 'Lights or darkens the windows of the little town across the lake (and their reflections in the water). With no argument it toggles.\n\ntown on\ntown off\n\nSee also `blackout`.',
+  see: ['blackout', 'lamp', 'scene'],
+  run(ctx) {
+    const want = onOff(ctx.args[0]);
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: town [on|off])`); return; }
+    setTown(ctx, want);
+  },
+};
+
+function setTown(ctx, want, offLine) {
+  const r = ctx.call('townLights', want);
+  if (!r.ok) { ctx.err("the town isn't answering tonight."); return; }
+  const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.town;
+  ctx.scene.town = on;
+  ctx.out(on ? 'one by one, the windows across the lake light up.' : offLine || 'the town goes dark. bedtime by the lake.');
+  ctx.glance(4);
+}
+
+const blackout = {
+  name: 'blackout', category: 'scene',
+  summary: 'turn off every light in town',
+  usage: 'blackout',
+  man: 'Switches off the lights of the lakeside town all at once, so the stars have the sky to themselves. `town on` brings them back.',
+  see: ['town', 'lamp'],
+  run(ctx) { setTown(ctx, false, 'lights out across the lake. the stars look closer now.'); },
+};
+
+const firework = {
+  name: 'firework', aliases: ['fireworks'], category: 'scene',
+  summary: 'launch fireworks over the lake',
+  usage: 'firework [n] [--finale]',
+  man: 'Launches fireworks over the lake: one, or n of them (up to 12). `fireworks` with no number sends three.\n\nfirework\nfirework 5\nfirework --finale   everything at once',
+  see: ['wish', 'scene'],
+  run(ctx) {
+    const finale = ctx.args.some(a => /^-*finale$/i.test(a));
+    const num = ctx.args.find(a => /^\d+$/.test(a));
+    if (ctx.args.length && !finale && !num) { ctx.err(`${ctx.name}: how many? (usage: firework [n])`); return; }
+    let n = finale ? 12 : num ? parseInt(num, 10) : ctx.name === 'fireworks' ? 3 : 1;
+    if (n < 1) { ctx.out('zero fireworks. very peaceful.'); return; }
+    const capped = n > 12;
+    n = Math.min(12, n);
+    const r = ctx.call('firework', n);
+    if (!r.ok) { ctx.err('the fireworks are damp. maybe another night.'); return; }
+    const sent = typeof r.value === 'number' ? r.value : n;
+    if (capped) ctx.out('(twelve is plenty; the neighbours are asleep.)', '1');
+    if (finale) ctx.out('the grand finale! ' + 'boom '.repeat(3).trim() + '...');
+    else if (sent <= 1) ctx.out(sent ? 'whoosh... pop!' : 'the sky is still busy; give it a moment.');
+    else ctx.out(`${sent} fireworks over the lake. ooh. aah.`);
+    ctx.glance(finale ? 9 : 6);
+  },
+};
+
+const train = {
+  name: 'train', category: 'scene',
+  summary: 'send the next train across the viaduct',
+  usage: 'train',
+  man: 'Sends the next train out of the tunnel and across the stone viaduct, now. Trains that pass are written down in /var/log/train.log.',
+  see: ['scene'],
+  run(ctx) {
+    const r = ctx.call('train');
+    if (!r.ok) { ctx.err('the tracks are quiet tonight. no trains running.'); return; }
+    if (r.value === 'busy') { ctx.out('a train is already on the line.'); ctx.glance(5); return; }
+    const d = ctx.now();
+    const hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
+    ctx.out(`the ${hh % 12 || 12}:${mm} is on its way. listen for it on the viaduct.`);
+    ctx.glance(10);
+  },
+};
+
+const iss = {
+  name: 'iss', category: 'scene',
+  summary: 'the space station passes overhead',
+  usage: 'iss',
+  man: 'Sends the International Space Station across the night sky. Look for a steady point of light with a blinking beacon, moving faster than any star.',
+  see: ['shootingstar', 'scene'],
+  run(ctx) {
+    const r = ctx.call('iss');
+    if (!r.ok) { ctx.err('the station is on the other side of the world right now.'); return; }
+    ctx.out(r.value === 'busy' ? 'the station is already overhead. give it a wave.' : 'the space station is passing over. look for the blinking light.');
+    ctx.glance(12);
+  },
+};
+
+const shootingstar = {
+  name: 'shootingstar', aliases: ['star'], category: 'scene',
+  summary: 'a shooting star, right now',
+  usage: 'shootingstar',
+  man: 'Sends a shooting star across the sky. For making a wish, see `wish`.',
+  see: ['wish', 'iss'],
+  run(ctx) {
+    const r = ctx.call('shootingStar');
+    if (!r.ok) { ctx.err('the sky is too cloudy for shooting stars.'); return; }
+    ctx.out(r.value === false ? 'the sky is resting; try again in a moment.' : 'there! did you see it?');
+    ctx.glance(4);
+  },
+};
+
+const WISHES = [
+  'make it a good one.',
+  'your wish is safe with the stars.',
+  'I hope it finds you.',
+  "the stars are listening. they're good at keeping secrets.",
+];
+
+const wish = {
+  name: 'wish', category: 'scene',
+  summary: 'make a wish on a shooting star',
+  usage: 'wish [your wish]',
+  man: 'Close your eyes, make a wish, and a shooting star crosses the sky. You can type the wish or keep it to yourself; either way, nobody else will know.',
+  see: ['shootingstar'],
+  run(ctx) {
+    const r = ctx.call('shootingStar');
+    if (!r.ok) { ctx.err('no stars falling tonight; the wish will keep.'); return; }
+    ctx.out('a shooting star!');
+    ctx.out(pick(WISHES, ctx.rand));
+    ctx.glance(4);
+  },
+};
+
+const VIEWS = [
+  'the lake is still. a light flickers in town.',
+  'snow on the peaks, catching the starlight.',
+  'somewhere down the valley, a dog barks once.',
+  'the mist settles over the water.',
+  'the stars are out in force tonight.',
+];
+
+const look = {
+  name: 'look', aliases: ['glance'], category: 'scene',
+  summary: 'lean back and look out the window',
+  usage: 'look [seconds]',
+  man: 'Looks out of the window for a while (6 seconds, or as many as you say, up to 30): seated, you lean back from the screen; standing, the console steps aside. Any key brings you back.',
+  see: ['scene'],
+  run(ctx) {
+    const s = Math.min(30, Math.max(1, parseInt(ctx.args[0], 10) || 6));
+    const r = ctx.has('look') ? ctx.call('look', s) : ctx.call('glance', s);
+    if (!r.ok) { ctx.out('you look up from the screen. ' + pick(VIEWS, ctx.rand)); return; }
+    ctx.out('you lean back and look out the window...');
+    ctx.out(pick(VIEWS, ctx.rand), '1');
+  },
+};
+
+const scene = {
+  name: 'scene', aliases: ['ctl'], category: 'scene',
+  summary: 'everything you can change from here',
+  usage: 'scene',
+  man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'look'],
+  run(ctx) {
+    const s = ctx.scene;
+    const rows = [
+      ['lamp', 'lamp', s.lamp ? 'on' : 'off', 'lamp [on|off]'],
+      ['heater', 'heater', s.heater ? 'on' : 'off', 'heater [on|off]'],
+      ['town', 'townLights', s.town ? 'lit' : 'dark', 'town [on|off]'],
+      ['fireworks', 'firework', '', 'firework [n]'],
+      ['train', 'train', '', 'train'],
+      ['station', 'iss', '', 'iss'],
+      ['stars', 'shootingStar', '', 'wish'],
+      ['window', 'glance', '', 'look'],
+    ];
+    ctx.out('from this desk you can change:', '3');
+    for (const [what, member, state, cmd] of rows) {
+      const has = ctx.has(member);
+      if (ctx.cols < 32) {
+        const t = has ? cmd + (state ? ': ' + state : '') : `${cmd}: unplugged`;
+        ctx.line({ t, a: '3'.repeat(cmd.length) + '1'.repeat(t.length - cmd.length) });
+        continue;
+      }
+      const st = has ? state : 'unplugged';
+      const head = `${what.padEnd(10)}${st.padEnd(10)}`;
+      ctx.line({ t: head + cmd, a: '2'.repeat(10) + (has ? '1' : '1').repeat(10) + (has ? '3' : '1').repeat(cmd.length), h: 4 });
+    }
+  },
+};
+
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, look, scene];
