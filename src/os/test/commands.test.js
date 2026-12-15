@@ -298,6 +298,22 @@ test('cozy: lamp, heater, snow, coffee, colour, no fog', () => {
   assert.match(booted({ omit: ['snow', 'heater'] }).run('hygge'), /lamp glows amber and your coffee is still hot/);
 });
 
+test('ambient: status, on and off, remembered', () => {
+  const b = booted();
+  assert.match(b.run('ambient'), /ambient is on/);
+  assert.match(b.run('scene'), /ambient\s+on\s+ambient \[on\|off\]/);
+  assert.match(b.run('ambient off'), /holds still/);
+  assert.equal(b.storage.get('cabinos.ambient'), 'off');
+  assert.ok(b.calls.some(c => c[0] === 'ambient' && c[1] === false));
+  assert.match(b.run('ambient'), /ambient is off/);
+  assert.match(b.run('ambient on'), /surprise/);
+  assert.equal(b.storage.get('cabinos.ambient'), 'on');
+  assert.match(b.run('ambient sideways'), /on or off/);
+  assert.match(b.run('ambient toggle'), /on or off/);
+  assert.match(b.run('man ambient | cat'), /never something you just switched off/);
+  assert.match(booted({ omit: ['ambient'] }).run('ambient'), /up to you/);
+});
+
 test('fog: rolls in and lifts', () => {
   const b = booted();
   assert.match(b.run('scene'), /fog\s+clear\s+fog \[on\|off\]/);

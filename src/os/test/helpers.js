@@ -11,7 +11,7 @@ export function fakeStorage(init = {}) {
 export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
   const calls = [];
   const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
-  let palette = 'color', lamp = true, lampColor = 'amber', cup = 1, heat = true, town = true, party = false, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
+  let ambient = true, palette = 'color', lamp = true, lampColor = 'amber', cup = 1, heat = true, town = true, party = false, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
   const PHASES = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'];
   const host = {
     lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
@@ -20,6 +20,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
       return lampColor;
     }),
     lampDisco: rec('lampDisco', () => 'started'),
+    ambient: rec('ambient', on => (on === undefined ? ambient : (ambient = !!on))),
     palette: rec('palette', p => (p === undefined || !['color', 'noir', 'gameboy'].includes(p) ? palette : (palette = p))),
     coffee: rec('coffee', (a = 'level') => {
       if (a === 'refill') { const was = cup; cup = 1; return was > 0.97 ? 'full' : 'refilling'; }

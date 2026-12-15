@@ -564,6 +564,29 @@ const cozy = {
   },
 };
 
+const ambient = {
+  name: 'ambient', aliases: ['director', 'autopilot'], category: 'scene',
+  summary: 'things happen outside by themselves, now and then',
+  usage: 'ambient [on|off]',
+  man: "Every few minutes, something happens outside by itself: a spell of snow or fog, the northern lights, a meteor shower, an avalanche on the big peak, the ghost train, a party in town, the town blinking a message in morse, or, once in a long while, a lamp disco. One thing at a time, never while the scene is paused or you prefer less motion, and never something you just switched off.\n\nambient       is it on?\nambient on\nambient off   only what you ask for\n\nIt's on unless you turn it off; the cabin remembers.",
+  see: ['snow', 'fog', 'aurora', 'meteor', 'scene'],
+  run(ctx) {
+    const a = ctx.args[0];
+    const want = a === undefined ? undefined : onOff(a);
+    if (want === 'bad' || (a !== undefined && want === undefined)) { ctx.err(`${ctx.name}: on or off? (usage: ambient [on|off])`); return; }
+    const r = ctx.call('ambient', want);
+    if (!r.ok) { ctx.err('nothing happens out there by itself tonight. it is all up to you.'); return; }
+    const on = typeof r.value === 'boolean' ? r.value : want ?? true;
+    if (want === undefined) {
+      ctx.out(on ? 'ambient is on: now and then, something happens outside by itself.' : 'ambient is off: nothing happens outside unless you ask.');
+      ctx.out(`(\`ambient ${on ? 'off' : 'on'}\` to change it.)`, '1');
+      return;
+    }
+    ctx.storage.set('cabinos.ambient', on ? 'on' : 'off');
+    ctx.out(on ? 'the valley will surprise you now and then. keep an eye on the window.' : "the valley holds still. only what you ask for, from now on.");
+  },
+};
+
 // The Rubik's Cube on the end table, by the snake plant. host.cube(action):
 // 'shuffle' and 'solve' answer 'shuffling' | 'solving' | 'solved' | 'queued' | 'busy';
 // 'state' answers { solved, moves, busy, eta }.
@@ -683,6 +706,11 @@ const look = {
   },
 };
 
+function ambientWord(ctx) {
+  const r = ctx.call('ambient');
+  return r.ok && typeof r.value === 'boolean' ? (r.value ? 'on' : 'off') : '';
+}
+
 function paletteWord(ctx) {
   const r = ctx.call('palette');
   return r.ok && typeof r.value === 'string' ? r.value : '';
@@ -709,7 +737,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'gameboy', 'palette', 'cozy', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'gameboy', 'palette', 'cozy', 'ambient', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -734,6 +762,7 @@ const scene = {
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['coffee', 'coffee', coffeeWord(ctx), 'refill'],
       ['palette', 'palette', paletteWord(ctx), 'noir|gameboy'],
+      ['ambient', 'ambient', ambientWord(ctx), 'ambient [on|off]'],
       ['window', 'glance', '', 'look'],
     ];
     ctx.out('from this desk you can change:', '3');
@@ -751,4 +780,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, gameboy, palette, cozy, shuffle, solve, cube, refill, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, gameboy, palette, cozy, ambient, shuffle, solve, cube, refill, look, scene];

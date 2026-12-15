@@ -28,6 +28,7 @@
 //                   heater, town lights, fireworks, train, space station, shooting star, cube,
 //                   meteor shower, snow, aurora, moon phases, fog, avalanche, morse, party, ghost train,
 //                   the coffee, the palette)
+//   ambient.js      now and then, an outdoor event by itself (`ambient` in the OS)
 //   palette.js      noir and gameboy palettes: a recolouring pass in WebGL (plus CSS for the rest)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
@@ -47,6 +48,7 @@ import { buildAvalanche } from './outside/avalanche.js';
 import { buildMorse } from './outside/morse.js';
 import { createControls } from './controls.js';
 import { createPalette } from './palette.js';
+import { createAmbient } from './ambient.js';
 import { buildRoom } from './room/room.js';
 import { buildFloor } from './room/floor.js';
 import { buildHeater } from './room/heater.js';
@@ -355,6 +357,21 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     window.sceneStats = stats;
     return controls;
   }
+  // Now and then something happens outside by itself (not in captures, which returned above).
+  const ambient = createAmbient({
+    controls, isRunning: () => running, reducedMotion,
+    enabled: host.storage.get('cabinos.ambient') !== 'off', fast: params.get('ambient') === 'fast',
+    onEvent: (event, seconds) => emit('ambient', { event, seconds: Math.round(seconds) }),
+  });
+  host.ambient = on => ambient.set(on);
+  // What the visitor switches off from the OS, the director leaves alone for a while.
+  for (const [member, name] of [['snow', 'snow'], ['fog', 'fog'], ['aurora', 'aurora'], ['party', 'party'], ['townLights', 'town']]) {
+    const f = host[member];
+    host[member] = (...args) => { const r = f(...args); if (r === false) ambient.noteOff(name); return r; };
+  }
+  const lampFn = host.lamp;
+  host.lamp = (...args) => { const r = lampFn(...args); if (typeof r === 'boolean') ambient.noteLamp(r); return r; };
+  if (params.has('debug')) window.sceneAmbient = ambient;
   pauseBtn.hidden = false;
   levelBtn.hidden = false;
   const termBtn = document.getElementById('term');
