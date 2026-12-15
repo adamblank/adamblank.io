@@ -28,7 +28,7 @@
 //                   heater, town lights, fireworks, train, space station, shooting star, cube,
 //                   meteor shower, snow, aurora, moon phases, fog, avalanche, morse, party, ghost train,
 //                   the coffee, the palette)
-//   palette.js      noir and gameboy palettes for the whole scene (CSS filters)
+//   palette.js      noir and gameboy palettes: a recolouring pass in WebGL (plus CSS for the rest)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';
@@ -196,12 +196,13 @@ export function start({ params, capture, reducedMotion, onEvent }) {
     });
   }
   lamp.attach({ fill, baked });
+  const palette = createPalette(renderer);
   const parts = [sky, mountains, morse, lake, mist, train, fireworks, snow, aurora, avalanche, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
-  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, deskItems, palette: createPalette(), requestFrame });
+  const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, deskItems, palette, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette } = controls;
+  const { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette: paletteCtl } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette });
+  Object.assign(host, { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain, coffee, palette: paletteCtl });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();
@@ -267,6 +268,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   function draw() {
     computer.draw();
     renderer.render(scene, cam.camera);
+    palette.draw(W, H);   // noir / gameboy: a recolouring pass, only while one is on
   }
 
   // While paused, typing still redraws single frames, and an effect asked for

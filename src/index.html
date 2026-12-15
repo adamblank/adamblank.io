@@ -51,10 +51,11 @@
     opacity: 0; transition: opacity .5s ease;
   }
   .stage canvas.screen.ready { opacity: 1; }
-  /* Palettes (scene/palette.js, the `noir` command): the scene, the CRT and the still
-     change; the name, the links and the standing console keep their colours. */
-  .stage img, .stage canvas.scene, .stage canvas.screen { transition: opacity .5s ease, filter 1.2s ease; }
-  body[data-palette="noir"] .stage :is(img, canvas.scene, canvas.screen) { filter: grayscale(1) contrast(1.35) brightness(1.12); }
+  /* Palettes (scene/palette.js: `noir`, `gameboy`). The scene canvas is recoloured in WebGL;
+     these filters do the CRT's text overlay and the still. The name, the links and the
+     standing console keep their colours. */
+  .stage img, .stage canvas.screen { transition: opacity .5s ease, filter .6s ease; }
+  body[data-palette="noir"] .stage :is(img, canvas.screen) { filter: grayscale(1) contrast(1.35) brightness(1.12); }
   /* Noir's film: a vignette, and grain that jitters a few times a second (compositor only). */
   .stage .film {
     position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none;
@@ -68,16 +69,15 @@
   }
   body[data-palette="noir"] .stage .film { opacity: 1; visibility: visible; }
   body[data-palette="noir"] .panel::before { filter: grayscale(1); }
-  /* Gameboy: four greens, through the #gb SVG filter below (a step, not a fade). */
-  body[data-palette="gameboy"] .stage :is(img, canvas.scene, canvas.screen) { filter: url(#gb); transition: opacity .5s ease; }
-  body[data-palette="gameboy"] .panel::before { filter: url(#gb); }
+  body[data-palette="gameboy"] .stage :is(img, canvas.screen) { filter: grayscale(1) sepia(1) hue-rotate(38deg) saturate(2.4) brightness(.9); }
+  body[data-palette="gameboy"] .panel::before { filter: grayscale(1) sepia(1) hue-rotate(60deg) saturate(1.6); }
   body[data-palette="noir"] .stage .film::after { animation: grain .6s steps(5) infinite; }
   @keyframes grain {
     0% { transform: translate(0, 0); } 20% { transform: translate(-37px, 21px); } 40% { transform: translate(23px, -41px); }
     60% { transform: translate(-19px, -27px); } 80% { transform: translate(41px, 33px); } 100% { transform: translate(0, 0); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .stage img, .stage canvas.scene, .stage canvas.screen, .stage .film { transition: none; }
+    .stage img, .stage canvas.screen, .stage .film { transition: none; }
     body[data-palette] .stage .film::after { animation: none; }
   }
   /* The standing console: Cabin OS in a small amber panel, so scene commands
@@ -186,18 +186,6 @@
 </style>
 </head>
 <body>
-<!-- The gameboy palette (scene/palette.js): brightness, scaled so the night's darks
-     spread over the range, then stepped to the classic handheld's four greens. -->
-<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
-  <filter id="gb" color-interpolation-filters="sRGB">
-    <feColorMatrix type="matrix" values=".34 1.144 .116 0 0  .34 1.144 .116 0 0  .34 1.144 .116 0 0  0 0 0 1 0"/>
-    <feComponentTransfer>
-      <feFuncR type="discrete" tableValues=".059 .059 .188 .188 .545 .545 .608 .608"/>
-      <feFuncG type="discrete" tableValues=".22 .22 .384 .384 .675 .675 .737 .737"/>
-      <feFuncB type="discrete" tableValues=".059 .059 .188 .188 .059 .059 .059 .059"/>
-    </feComponentTransfer>
-  </filter>
-</svg>
 <div class="stage" id="stage">
   <picture>
     <source media="(max-aspect-ratio: 4/5)" srcset="still-portrait.png">
