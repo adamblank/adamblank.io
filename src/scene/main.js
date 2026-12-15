@@ -17,7 +17,7 @@
 //     floor.js      floorboards, rug and furniture shadows
 //     desk.js, bookshelf.js, plants.js, computer.js (+ terminal.js), lamp.js,
 //     desk-items.js, heater.js, chair.js, end-table.js, snake-plant.js,
-//     rubiks.js (the Rubik's Cube on the end table)
+//     rubiks.js (the Rubik's Cube on the end table's lower shelf)
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
 //   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
 //                   lights, fireworks, train, space station, shooting star, cube)
@@ -151,8 +151,11 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const snakePlant = part('snake-plant');
   snakePlant.position.copy(table.position);
   buildSnakePlant(kitFor('snake-plant'), snakePlant, lamp.light);
+  // The cube sits on the end table's lower shelf, under the snake plant (see end-table.js:
+  // the shelf is centred 0.65 above the floor, 0.09 thick).
   const rubiks = part('rubiks');
   rubiks.position.copy(table.position);
+  rubiks.position.y = FLOOR_Y + 0.65 + 0.045;
   const cube = buildRubiks(kitFor('rubiks'), rubiks);
   buildFloor(kitFor('floor'), part('floor'), chair, table);
   // The lamp dims the room's fill light and the unlit parts that have its light painted in.

@@ -7,7 +7,7 @@
 
 const SIZE = 0.28;                // edge of the whole cube
 const C = SIZE / 3;               // one cubie
-const REST = { x: -0.7, z: 0.36, yaw: 0.42 };
+const REST = { x: -0.12, z: 0.2, yaw: 0.42 };   // on the table's lower shelf, between the legs
 const LIFT = SIZE * 1.35;         // how far the solving cube floats above the table
 const SHADOW = 0.6, BRIGHT = 1.25; // shadow opacity at rest; sticker brightness (lifts them off the night)
 // Faces: outward axis (0 x, 1 y, 2 z) and sign, and the sticker colour.
