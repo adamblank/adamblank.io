@@ -2,10 +2,17 @@
 // domed shade with a glowing bulb, and a warm pool of light on the desk.
 // It can be switched off and on (setOn): everything it lights fades over
 // about 0.4 s, with a little flicker as the bulb comes back.
+//
+// Its light can change colour (setColour: amber, blue, green, red, purple, pink,
+// white), and disco() cycles the colours for a while before going back. Each
+// colour is a per-channel ratio to the amber it was painted with, applied to the
+// light, the shade's inside, the bulb, the glows and (more gently) the room's fill
+// and the unlit materials with lamplight painted in; at amber everything is as built.
 import { DESK_Y } from '../layout.js';
 import { batch } from './batch.js';
 
-export function buildLamp(kit, parent) {
+// calm(): true to keep the disco gentle (prefers-reduced-motion): slow steps that fade.
+export function buildLamp(kit, parent, { calm = () => false } = {}) {
   const { THREE, toon, flat, canvasTex } = kit;
   const BRASS = 0xc8913c, LIGHTB = 0xe6b862, DARKB = 0x8e5e22, DEEPB = 0x6a4216;
   const b = batch();
@@ -78,6 +85,50 @@ export function buildLamp(kit, parent) {
   light.position.set(bulbPos.x, bulbPos.y - 0.16, bulbPos.z + 0.5);
   parent.add(light);
 
+  // Colours, as ratios to amber in linear light (amber is 1, 1, 1).
+  const AMBER = light.color.clone();
+  const COLOURS = { amber: 0xffad60, blue: 0x5c8cff, green: 0x62e07a, red: 0xff4a3a, purple: 0xa874ff, pink: 0xff70c4, white: 0xfff0e0 };
+  const RATIO = {};
+  for (const [name, hexc] of Object.entries(COLOURS)) {
+    const c = new THREE.Color(hexc);
+    RATIO[name] = new THREE.Vector3(c.r / AMBER.r, c.g / AMBER.g, c.b / AMBER.b);
+  }
+  const DISCO = ['red', 'green', 'blue', 'pink', 'white', 'purple', 'green', 'red', 'blue', 'amber', 'pink', 'purple'];
+  // ratio: the colour showing; it eases from `from` to RATIO[to] over `fade` seconds.
+  const hue = { set: 'amber', to: 'amber', ratio: RATIO.amber.clone(), from: RATIO.amber.clone(), k: 1, fade: 0.3, disco: 0, step: 0, i: 0 };
+  function goTo(name, fade) { hue.from.copy(hue.ratio); hue.to = name; hue.k = 0; hue.fade = fade; }
+  // A colour by name: it stays until changed (any disco stops). Returns the name, or null if unknown.
+  function setColour(name) {
+    if (!(name in COLOURS)) return null;
+    hue.set = name; hue.disco = 0;
+    goTo(name, 0.35);
+    return name;
+  }
+  // Cycle the colours for that long, then back to the set colour.
+  function disco(seconds = 15) {
+    hue.disco = seconds; hue.step = 0; hue.i = 0;
+    if (!sw.on) setOn(true);
+    return 'started';
+  }
+  function stepColour(dt) {
+    if (hue.disco > 0) {
+      hue.disco -= dt; hue.step -= dt;
+      if (hue.disco <= 0) goTo(hue.set, 0.5);
+      else if (hue.step <= 0) {
+        const gentle = calm();
+        hue.step = gentle ? 1.6 : 0.36;
+        goTo(DISCO[hue.i++ % DISCO.length], gentle ? 0.8 : 0.06);
+      }
+    }
+    if (hue.k < 1) {
+      hue.k = Math.min(1, hue.k + dt / hue.fade);
+      hue.ratio.lerpVectors(hue.from, RATIO[hue.to], hue.k);
+    }
+  }
+  const r3 = new THREE.Vector3(), cast = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), lo = new THREE.Vector3(0.4, 0.4, 0.4), hi = new THREE.Vector3(1.6, 1.6, 1.6);
+  const tmp = new THREE.Color(), tint = new THREE.Color();
+  const tinted = (out, base, v, max = 1) => out.setRGB(Math.min(max, base.r * v.x), Math.min(max, base.g * v.y), Math.min(max, base.b * v.z));
+
   // On/off: `level` eases towards the target; switching on starts with a
   // brief stutter before it settles.
   const OFF = { bulb: new THREE.Color(0x4a3a2c), inner: new THREE.Color(0x3a2416), fill: 0.42, tint: new THREE.Color(0x8e88cc) };
@@ -97,17 +148,27 @@ export function buildLamp(kit, parent) {
     return on;
   }
   function apply(t) {
-    const L = sw.level;
+    const L = sw.level, R = hue.ratio;
     const k = 1 + 0.03 * Math.sin(t * 1.3) + 0.015 * Math.sin(t * 9.1);
     light.intensity = 5.6 * k * L;
+    tinted(light.color, AMBER, R, Infinity);
     halo.material.opacity = (0.9 + 0.1 * Math.sin(t * 1.3)) * L;
     poolMat.opacity = (0.9 + 0.1 * Math.sin(t * 1.3 + 1)) * L;
+    halo.material.color.setRGB(R.x, R.y, R.z); poolMat.color.setRGB(R.x, R.y, R.z);
     halo.visible = pool.visible = L > 0.002;   // (the light stays, so shaders need no recompiling)
-    bulb.material.color.lerpColors(OFF.bulb, ON.bulb, Math.min(1, L * 1.3));
-    inner.material.color.lerpColors(OFF.inner, ON.inner, L);
-    if (fill) { fill.intensity = ON.fill * (OFF.fill + (1 - OFF.fill) * L); fill.color.lerpColors(OFF.tint, ON.tint, L); }
-    const b = 0.56 + 0.44 * L;
-    for (let i = 0; i < baked.length; i++) baked[i].color.copy(bakedBase[i]).multiplyScalar(b);
+    r3.copy(one).lerp(R, 0.5);
+    bulb.material.color.lerpColors(OFF.bulb, tinted(tmp, ON.bulb, r3), Math.min(1, L * 1.3));
+    inner.material.color.lerpColors(OFF.inner, tinted(tmp, ON.inner, R), L);
+    if (fill) {
+      fill.intensity = ON.fill * (OFF.fill + (1 - OFF.fill) * L);
+      fill.color.lerpColors(OFF.tint, tinted(tint, ON.tint, r3.copy(one).lerp(R, 0.3)), L);
+    }
+    // The painted-in lamplight: dims with the lamp, and takes on a little of its colour.
+    cast.copy(one).lerp(R, 0.35).clamp(lo, hi).multiplyScalar(0.44 * L).addScalar(0.56);
+    for (let i = 0; i < baked.length; i++) {
+      const c = baked[i].color, b0 = bakedBase[i];
+      c.setRGB(b0.r * cast.x, b0.g * cast.y, b0.b * cast.z);
+    }
   }
   function update(t, dt = 0) {
     if (!sw.settled) {
@@ -120,12 +181,16 @@ export function buildLamp(kit, parent) {
       } else sw.level = 1 - e;
       if (p >= 1) { sw.level = sw.on ? 1 : 0; sw.settled = true; }
     }
+    stepColour(dt);
     apply(t);
   }
   return {
-    update, light, setOn, attach,
+    update, light, setOn, attach, setColour, disco,
     isOn: () => sw.on,
-    // True while the lamp is fading.
-    busy: () => !sw.settled,
+    colour: () => hue.set,
+    colours: Object.keys(COLOURS),
+    discoOn: () => hue.disco > 0,
+    // True while the lamp is fading or changing colour.
+    busy: () => !sw.settled || hue.k < 1 || hue.disco > 0,
   };
 }

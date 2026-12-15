@@ -77,6 +77,11 @@ const SCENE = [
   ['lamp on', 'lamp', [true]],
   ['lights out', 'lamp', [false]],
   ['heater', 'heater', [undefined]],
+  ['lamp disco', 'lampDisco', [15]],
+  ['lamp color blue', 'lampColor', ['blue']],
+  ['lamp colour Pink', 'lampColor', ['pink']],
+  ['lamp color reset', 'lampColor', ['amber']],
+  ['lamp green', 'lampColor', ['green']],
   ['heater off', 'heater', [false]],
   ['heat on', 'heater', [true]],
   ['town off', 'townLights', [false]],
@@ -211,6 +216,21 @@ test('ghost train: waits for a clear line', () => {
   assert.match(b.run('man ghost | cat'), /no headlamp/);
   assert.match(booted({ over: { ghostTrain: () => 'busy' } }).run('ghost train'), /line isn't clear/);
   assert.match(booted({ omit: ['ghostTrain'] }).run('ghost'), /no ghosts/);
+});
+
+test('lamp colours and disco', () => {
+  const b = booted();
+  assert.match(b.run('lamp color'), /lamp is amber/);
+  assert.match(b.run('lamp color teal'), /no teal bulb/);
+  assert.match(b.run('lamp color red'), /darkroom/);
+  assert.match(b.run('lamp color'), /lamp is red/);
+  assert.match(b.run('scene'), /bulb\s+red\s+lamp color <c>/);
+  assert.match(b.run('lamp disco'), /15 seconds/);
+  assert.match(b.run('lamp off'), /dark/);
+  assert.match(b.run('lamp sideways'), /on or off/);
+  assert.match(b.run('man lamp | cat'), /disco/);
+  assert.match(booted({ omit: ['lampColor'] }).run('lamp color blue'), /only does amber/);
+  assert.match(booted({ omit: ['lampDisco'] }).run('lamp disco'), /one colour/);
 });
 
 test('fog: rolls in and lifts', () => {

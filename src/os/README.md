@@ -55,6 +55,8 @@ the following seconds.
 | member | returns | |
 |---|---|---|
 | `lamp(on)` | `boolean` | `on` true/false, or `undefined` to toggle. Returns the new state. |
+| `lampColor(name)` | `string` | The lamp's colour: `'amber'` (its own), `'blue'`, `'green'`, `'red'`, `'purple'`, `'pink'`, `'white'`, or `'reset'` (amber). It stays until changed, switches the lamp on, and tints the light, shade, bulb, glow and (gently) the room. With no argument it only answers. Returns the colour set; an unknown name changes nothing. |
+| `lampDisco(seconds = 15)` | `'started'` | The lamp cycles through its colours for that long (switching on if it was off), then goes back to its set colour. With reduced motion the steps are slow fades. |
 | `heater(on)` | `boolean` | The tower heater under the desk (glow and swivel), same convention as `lamp`. |
 | `townLights(on)` | `boolean` | The lakeside town's windows (and their reflections), same convention. |
 | `morse(message = 'sos')` | `{ text, code, seconds } \| 'busy'` | Every window in town (and its reflection) goes dark, then they all blink the message in morse code together (a dot is 0.22 s), and the town comes back as it was. Lowercase letters, digits and `. , ? ! ' / ( ) & : ; = + - " @`; anything else is dropped, and it stops at 24 characters. Returns what was sent (`text`, `''` if nothing could be), its code (`'... --- ...'`, words split by `' / '`) and how long it takes; `'busy'` while a message is still going. |

@@ -11,10 +11,15 @@ export function fakeStorage(init = {}) {
 export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {}) {
   const calls = [];
   const rec = (name, fn) => (...args) => { calls.push([name, ...args]); return fn(...args); };
-  let lamp = true, heat = true, town = true, party = false, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
+  let lamp = true, lampColor = 'amber', heat = true, town = true, party = false, scrambled = 0, snow = false, aurora = false, fog = false, moon = 'waxing crescent';
   const PHASES = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'];
   const host = {
     lamp: rec('lamp', on => (lamp = on === undefined ? !lamp : on)),
+    lampColor: rec('lampColor', c => {
+      if (['amber', 'blue', 'green', 'red', 'purple', 'pink', 'white'].includes(c)) lampColor = c;
+      return lampColor;
+    }),
+    lampDisco: rec('lampDisco', () => 'started'),
     heater: rec('heater', on => (heat = on === undefined ? !heat : on)),
     townLights: rec('townLights', on => (town = on === undefined ? !town : on)),
     firework: rec('firework', (n = 1) => Math.min(n, 12)),

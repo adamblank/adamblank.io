@@ -24,8 +24,8 @@
 //     rubiks.js (the Rubik's Cube on the end table's lower shelf),
 //     sill-snow.js (snow piling up on the windowsill while it snows)
 //   camera.js       framing (the camera holds still, unless the visitor sits down)
-//   controls.js     the scene commands the CRT's OS can call (lamp, heater, town
-//                   lights, fireworks, train, space station, shooting star, cube,
+//   controls.js     the scene commands the CRT's OS can call (lamp and its colours,
+//                   heater, town lights, fireworks, train, space station, shooting star, cube,
 //                   meteor shower, snow, aurora, moon phases, fog, avalanche, morse, party, ghost train)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
@@ -161,7 +161,7 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   };
   const computer = buildComputer(kitFor('computer'), part('computer'), { stage, typingInput, liveRegion, requestFrame, now, os: cabinOS, seat });
   cam.setFocus(computer.focus);
-  const lamp = buildLamp(kitFor('lamp'), part('lamp'));
+  const lamp = buildLamp(kitFor('lamp'), part('lamp'), { calm: () => reducedMotion.matches });
   const deskItems = buildDeskItems(kitFor('deskitems'), part('deskitems'));
   const chair = buildChair(kitFor('chair'), part('chair'));
   const table = part('end-table');
@@ -196,9 +196,9 @@ export function start({ params, capture, reducedMotion, onEvent }) {
   const parts = [sky, mountains, morse, lake, mist, train, fireworks, snow, aurora, avalanche, room, drift, desk, heater, bookshelf, plants, computer, lamp, deskItems, chair, cube];
   const controls = createControls({ lamp, heater, lake, sky, train, fireworks, cube, snow, aurora, mist, avalanche, morse, requestFrame });
   // The scene commands the OS can call (the rest of its host is above).
-  const { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain } = controls;
+  const { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain } = controls;
   host.look = seconds => (seated ? host.glance(seconds) : computer.peek(seconds));
-  Object.assign(host, { lamp: lampCtl, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain });
+  Object.assign(host, { lamp: lampCtl, lampColor, lampDisco, heater: heaterCtl, townLights, firework, train: sendTrain, iss, shootingStar, cube: cubeCtl, snow: snowCtl, aurora: auroraCtl, moon, meteorShower, fog, avalanche: avalancheCtl, morse: morseCtl, party, ghostTrain });
 
   // Fireworks go up where they can be seen: over the town, right of the window's centre post.
   const probe = new THREE.Vector3();

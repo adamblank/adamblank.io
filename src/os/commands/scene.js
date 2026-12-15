@@ -15,15 +15,57 @@ function onOff(arg) {
   return ON.has(a) ? true : OFF.has(a) ? false : 'bad';
 }
 
+const LAMP_COLOURS = ['amber', 'blue', 'green', 'red', 'purple', 'pink', 'white'];
+const LAMP_LINES = {
+  amber: 'back to amber. warm and familiar.',
+  blue: 'the lamp glows a cool moonlit blue.',
+  green: 'green light washes over the desk. very retro-terminal.',
+  red: 'a deep red glow. darkroom vibes.',
+  purple: 'purple light. the cabin feels a little mysterious.',
+  pink: 'pink! the mug approves.',
+  white: 'crisp white light. time to get some reading done.',
+};
+const DISCO = 15;   // seconds of lamp disco
+
+function lampColour(ctx, arg) {
+  const name = (arg || '').toLowerCase();
+  if (!ctx.has('lampColor')) { ctx.err("this lamp only does amber. it's an old lamp."); return; }
+  if (!name) {
+    const r = ctx.call('lampColor');
+    ctx.out(`the lamp is ${r.ok && r.value ? r.value : 'amber'}. try one of: ${LAMP_COLOURS.join(', ')}.`);
+    return;
+  }
+  const want = name === 'reset' || name === 'default' || name === 'warm' || name === 'orange' ? 'amber' : name === 'violet' ? 'purple' : name;
+  if (!LAMP_COLOURS.includes(want)) { ctx.err(`${ctx.name}: no ${name} bulb in the drawer. try: ${LAMP_COLOURS.join(', ')}`); return; }
+  ctx.call('lampColor', want);
+  ctx.scene.lamp = true;
+  ctx.out(LAMP_LINES[want]);
+  if (want !== 'amber') ctx.out('(`lamp color amber` puts it back.)', '1');
+  ctx.glance(3);
+}
+
 const lamp = {
   name: 'lamp', aliases: ['lights', 'light'], category: 'scene',
-  summary: 'switch the desk lamp on or off',
-  usage: 'lamp [on|off]',
-  man: 'Switches the desk lamp. With no argument it toggles: on if it was off, off if it was on.\n\nlamp on\nlamp off\nlights out\n\nWith the lamp off, the screen and the stars do the work.',
-  see: ['town', 'scene'],
+  summary: 'switch the desk lamp on or off, or change its colour',
+  usage: 'lamp [on|off|disco|color <colour>]',
+  man: `Switches the desk lamp. With no argument it toggles: on if it was off, off if it was on.\n\nlamp on\nlamp off\nlights out\nlamp disco          ${DISCO} seconds of every colour, then back\nlamp color blue     a new bulb, until you change it\nlamp color          which colour it is now\nlamp color amber    back to normal (also: reset)\n\nColours: ${LAMP_COLOURS.join(', ')}. \`colour\` works too.\n\nWith the lamp off, the screen and the stars do the work.`,
+  see: ['town', 'party', 'scene'],
   run(ctx) {
+    const a0 = (ctx.args[0] || '').toLowerCase();
+    if (a0 === 'color' || a0 === 'colour') { lampColour(ctx, ctx.args[1]); return; }
+    if (a0 === 'disco') {
+      const r = ctx.call('lampDisco', DISCO);
+      if (!r.ok) { ctx.err('the lamp has one colour and it is proud of it.'); return; }
+      ctx.scene.lamp = true;
+      ctx.out(pick(['disco! the lamp cycles through every colour it knows.', 'the lamp has found its groove. red, green, blue, again!',
+        'the cabin turns into a very small disco.'], ctx.rand));
+      ctx.out(`(${DISCO} seconds, then back to normal.)`, '1');
+      ctx.glance(DISCO);
+      return;
+    }
+    if (LAMP_COLOURS.includes(a0)) { lampColour(ctx, a0); return; }
     const want = onOff(ctx.args[0]);
-    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: lamp [on|off])`); return; }
+    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: lamp [on|off|disco|color <colour>])`); return; }
     const r = ctx.call('lamp', want);
     if (!r.ok) { ctx.err("the lamp's cord doesn't reach this desk right now."); return; }
     const on = typeof r.value === 'boolean' ? r.value : want ?? !ctx.scene.lamp;
@@ -502,6 +544,11 @@ function cubeWord(ctx) {
   return !st ? '' : st.busy ? 'turning' : st.solved ? 'solved' : 'scrambled';
 }
 
+function lampWord(ctx) {
+  const r = ctx.call('lampColor');
+  return r.ok && typeof r.value === 'string' ? r.value : '';
+}
+
 function moonWord(ctx) {
   const r = ctx.call('moon');
   if (!r.ok || !PHASES.includes(r.value)) return '';
@@ -518,6 +565,8 @@ const scene = {
     const s = ctx.scene;
     const rows = [
       ['lamp', 'lamp', s.lamp ? 'on' : 'off', 'lamp [on|off]'],
+      ['bulb', 'lampColor', lampWord(ctx), 'lamp color <c>'],
+      ['disco', 'lampDisco', '', 'lamp disco'],
       ['heater', 'heater', s.heater ? 'on' : 'off', 'heater [on|off]'],
       ['town', 'townLights', s.town ? 'lit' : 'dark', 'town [on|off]'],
       ['morse', 'morse', '', 'morse <message>'],

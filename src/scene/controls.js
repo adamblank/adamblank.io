@@ -8,6 +8,15 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
   const kick = result => { requestFrame(); return result; };
   return {
     lamp: on => kick(lamp.setOn(pick(lamp.isOn(), on))),
+    // The lamp's colour: a name from lamp.colours ('amber' is its own; 'reset' means amber),
+    // which also switches it on, or nothing to ask. Returns the colour set (unknown names change nothing).
+    lampColor: name => {
+      if (name === undefined) return lamp.colour();
+      if (lamp.setColour(name === 'reset' ? 'amber' : name)) lamp.setOn(true);
+      return kick(lamp.colour());
+    },
+    // The lamp cycles through its colours for that long, then goes back: 'started'.
+    lampDisco: (seconds = 15) => kick(lamp.disco(seconds)),
     heater: on => kick(heater.setOn(pick(heater.isOn(), on))),
     townLights: on => kick(lake.setTown(pick(lake.townOn(), on))),
     firework: (n = 1) => kick(fireworks.fire(n)),
