@@ -28,7 +28,7 @@
 //                   heater, town lights, fireworks, train, space station, shooting star, cube,
 //                   meteor shower, snow, aurora, moon phases, fog, avalanche, morse, party, ghost train,
 //                   the coffee, the palette)
-//   palette.js      the noir palette for the whole scene (CSS filters)
+//   palette.js      noir and gameboy palettes for the whole scene (CSS filters)
 //   ../os/          Cabin OS, the operating system on the CRT (see its README)
 import * as THREE from './three.js';
 import { setButton } from '../icons.js';

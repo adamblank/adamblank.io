@@ -452,9 +452,11 @@ const PALETTES = {
   color: { what: 'the colours of a real night', on: ['the colour seeps back into the cabin.', 'colour again: amber lamp, blue night, warm town.'] },
   noir: { what: 'black and white, an old detective picture', on: ['the colour drains out of the night. somewhere, a saxophone.',
     'black and white. it was a cold night, and the coffee was colder.', 'the cabin turns to silver and shadow, like an old picture show.'] },
+  gameboy: { what: 'four shades of green, like a 1989 handheld', on: ['*ding!* the night comes up in four shades of green.',
+    'press start. the cabin is a green handheld game now.', 'pea-soup green, all the way to the mountains. 8-bit night.'] },
 };
 const PALETTE_WORDS = { colour: 'color', colors: 'color', colours: 'color', normal: 'color', reset: 'color', default: 'color', off: 'color',
-  bw: 'noir', mono: 'noir', grey: 'noir', gray: 'noir', film: 'noir' };
+  bw: 'noir', mono: 'noir', grey: 'noir', gray: 'noir', film: 'noir', gb: 'gameboy', dmg: 'gameboy', green: 'gameboy', handheld: 'gameboy' };
 
 function currentPalette(ctx) {
   const r = ctx.call('palette');
@@ -470,28 +472,40 @@ function setPalette(ctx, name) {
   ctx.glance(4);
 }
 
+// `noir`, `gameboy`: [on|off], or toggle.
+function togglePalette(ctx, name) {
+  const want = onOff(ctx.args[0]);
+  if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: ${ctx.name} [on|off])`); return; }
+  if (!ctx.has('palette')) { ctx.err('this window only comes in colour.'); return; }
+  const on = want === undefined ? currentPalette(ctx) !== name : want;
+  if (!on && currentPalette(ctx) !== name) { ctx.out(`it isn't ${name} right now.`); return; }
+  setPalette(ctx, on ? name : 'color');
+}
+
 const noir = {
   name: 'noir', aliases: ['filmnoir', 'bw'], category: 'scene',
   summary: 'the whole scene in black and white',
   usage: 'noir [on|off]',
-  man: 'Turns the night into an old black and white picture: the window, the room and this screen go to silver and shadow, with a little film grain and dark corners. With no argument it toggles.\n\nnoir on\nnoir off\ncolor       the colour comes back\n\nThe name and the links stay as they are. For other looks, see `palette`.',
-  see: ['palette', 'scene'],
-  run(ctx) {
-    const want = onOff(ctx.args[0]);
-    if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: noir [on|off])`); return; }
-    if (!ctx.has('palette')) { ctx.err('this window only comes in colour.'); return; }
-    const on = want === undefined ? currentPalette(ctx) !== 'noir' : want;
-    if (!on && currentPalette(ctx) !== 'noir') { ctx.out('it is already in colour.'); return; }
-    setPalette(ctx, on ? 'noir' : 'color');
-  },
+  man: 'Turns the night into an old black and white picture: the window, the room and this screen go to silver and shadow, with a little film grain and dark corners. With no argument it toggles.\n\nnoir on\nnoir off\ncolor       the colour comes back\n\nThe name and the links stay as they are. For other looks, see `gameboy` and `palette`.',
+  see: ['gameboy', 'palette', 'scene'],
+  run(ctx) { togglePalette(ctx, 'noir'); },
+};
+
+const gameboy = {
+  name: 'gameboy', aliases: ['gb', 'dmg'], category: 'scene',
+  summary: 'the scene in four shades of handheld green',
+  usage: 'gameboy [on|off]',
+  man: 'Shows the night the way a 1989 handheld would: everything in four shades of pea-soup green, from the darkest olive to the pale screen. With no argument it toggles.\n\ngameboy on\ngameboy off\ngb, dmg     the same\ncolor       the colour comes back\n\nOne palette at a time: it replaces `noir`, and `noir` replaces it.',
+  see: ['palette', 'noir', 'scene'],
+  run(ctx) { togglePalette(ctx, 'gameboy'); },
 };
 
 const palette = {
   name: 'palette', aliases: ['color', 'colour', 'palettes'], category: 'scene',
   summary: 'change the colours of the whole scene',
   usage: 'palette [name]',
-  man: 'Lists the palettes the scene can be shown in, or switches to one. Only one at a time; the name and the links keep their colours.\n\npalette          the list, and which is on\npalette noir     black and white (same as `noir`)\npalette color    the colours of a real night\ncolor            the same',
-  see: ['noir', 'scene'],
+  man: 'Lists the palettes the scene can be shown in, or switches to one. Only one at a time; the name and the links keep their colours.\n\npalette          the list, and which is on\npalette noir     black and white (same as `noir`)\npalette gameboy  four greens (same as `gameboy`)\npalette color    the colours of a real night\ncolor            the same',
+  see: ['noir', 'gameboy', 'scene'],
   run(ctx) {
     if (!ctx.has('palette')) { ctx.err('this window only comes in colour.'); return; }
     let arg = (ctx.args[0] || '').toLowerCase();
@@ -657,7 +671,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'palette', 'look'],
+  see: ['lamp', 'heater', 'town', 'morse', 'party', 'firework', 'train', 'ghost', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'refill', 'noir', 'gameboy', 'palette', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -681,7 +695,7 @@ const scene = {
       ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['coffee', 'coffee', coffeeWord(ctx), 'refill'],
-      ['palette', 'palette', paletteWord(ctx), 'noir|color'],
+      ['palette', 'palette', paletteWord(ctx), 'noir|gameboy'],
       ['window', 'glance', '', 'look'],
     ];
     ctx.out('from this desk you can change:', '3');
@@ -699,4 +713,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, palette, shuffle, solve, cube, refill, look, scene];
+export default [lamp, heater, town, morse, party, blackout, firework, train, ghost, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, noir, gameboy, palette, shuffle, solve, cube, refill, look, scene];

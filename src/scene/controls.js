@@ -54,7 +54,7 @@ export function createControls({ lamp, heater, lake, sky, train, fireworks, cube
       lake.setMoonlight(sky.moonlight());
       return kick(now);
     },
-    // The whole scene's palette: 'color' (its own) or 'noir', or nothing to ask.
+    // The whole scene's palette: 'color' (its own), 'noir' or 'gameboy', or nothing to ask.
     // Returns the palette showing (unknown names change nothing). CSS only, no draw calls.
     palette: name => (name === undefined ? palette.get() : kick(palette.set(name))),
     // Not part of the host. For main.js: something is still playing out.

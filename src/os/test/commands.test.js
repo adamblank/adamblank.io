@@ -139,6 +139,9 @@ const SCENE = [
   ['coffee refill', 'coffee', ['refill']],
   ['noir on', 'palette', ['noir']],
   ['palette noir', 'palette', ['noir']],
+  ['gameboy on', 'palette', ['gameboy']],
+  ['gb on', 'palette', ['gameboy']],
+  ['palette gb', 'palette', ['gameboy']],
   ['look', 'glance', [6]],
   ['glance 10', 'glance', [10]],
 ];
@@ -256,11 +259,17 @@ test('coffee: sips, then refills; more coffee', () => {
 test('noir and palettes', () => {
   const b = booted();
   assert.match(b.run('palette'), /\* color/);
-  assert.match(b.run('scene'), /palette\s+color\s+noir\|color/);
+  assert.match(b.run('scene'), /palette\s+color\s+noir\|gameboy/);
   assert.match(b.run('noir'), /saxophone|black and white|silver/);
   assert.match(b.run('palette'), /\* noir/);
   assert.match(b.run('noir'), /colour/);
-  assert.match(b.run('noir off'), /already in colour/);
+  assert.match(b.run('noir off'), /isn't noir/);
+  assert.match(b.run('gameboy'), /green/);
+  assert.match(b.run('noir'), /saxophone|black and white|silver/);   // one replaces the other
+  assert.match(b.run('palette'), /\* noir/);
+  assert.match(b.run('gb'), /green/);
+  assert.match(b.run('palette'), /\* gameboy/);
+  assert.match(b.run('dmg off'), /colour/);
   b.run('noir on');
   b.run('color');
   assert.ok(b.calls.some(c => c[0] === 'palette' && c[1] === 'color'));
