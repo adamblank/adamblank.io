@@ -59,9 +59,11 @@ export function buildSnow(kit, parent) {
   points.visible = false;
   parent.add(points);
 
-  const st = { on: false, clock: 0 };
-  function setOn(on) {
+  const st = { on: false, clock: 0, left: Infinity };
+  // seconds (optional): stop by itself after that long.
+  function setOn(on, seconds) {
     on = !!on;
+    st.left = on && seconds > 0 ? seconds : Infinity;
     if (on === st.on) return on;
     st.on = on;
     if (on) {
@@ -79,6 +81,7 @@ export function buildSnow(kit, parent) {
     if (!points.visible) return;
     st.clock += dt;
     u.clock.value = st.clock;
+    if (st.on && (st.left -= dt) <= 0) setOn(false);
     if (!st.on && settling() <= 0) points.visible = false;
   }
   return {
@@ -86,7 +89,7 @@ export function buildSnow(kit, parent) {
     isOn: () => st.on,
     // Snowing, or the last flakes still falling.
     active: () => points.visible,
-    // Still changing on its own (starting or stopping), so a paused scene keeps drawing.
-    busy: () => points.visible && settling() > 0,
+    // Still changing on its own (starting, stopping, or timed to stop), so a paused scene keeps drawing.
+    busy: () => points.visible && (settling() > 0 || (st.on && st.left < Infinity)),
   };
 }

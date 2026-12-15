@@ -101,6 +101,7 @@ const SCENE = [
   ['aurora off', 'aurora', [false]],
   ['borealis on', 'aurora', [true]],
   ['aurora show', 'aurora', [true, 45]],
+  ['avalanche', 'avalanche', []],
   ['fog', 'fog', [undefined]],
   ['fog on', 'fog', [true]],
   ['haze off', 'fog', [false]],
@@ -176,6 +177,14 @@ test('fog: rolls in and lifts', () => {
   assert.match(b.run('fog sideways'), /on or off/);
   assert.match(b.run('man fog | cat'), /headlamp/);
   assert.match(booted({ omit: ['fog'] }).run('fog'), /crystal clear/);
+});
+
+test('avalanche: reassuring, and busy while it settles', () => {
+  const b = booted();
+  assert.match(b.run('avalanche'), /town sleeps on, untroubled/);
+  assert.match(b.run('scene'), /mountain\s+avalanche/);
+  assert.match(booted({ over: { avalanche: () => 'busy' } }).run('avalanche'), /still coming down/);
+  assert.match(booted({ omit: ['avalanche'] }).run('avalanche'), /holding firm/);
 });
 
 test('snow: toggles, reports and stops', () => {

@@ -22,6 +22,7 @@ export function fakeHost({ omit = [], over = {}, storage = fakeStorage() } = {})
     iss: rec('iss', () => 'passing'),
     shootingStar: rec('shootingStar', () => true),
     meteorShower: rec('meteorShower', () => 'started'),
+    avalanche: rec('avalanche', () => 'started'),
     snow: rec('snow', on => (snow = on === undefined ? !snow : on)),
     aurora: rec('aurora', on => (aurora = on === undefined ? !aurora : on)),
     fog: rec('fog', on => (fog = on === undefined ? !fog : on)),

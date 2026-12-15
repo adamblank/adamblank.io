@@ -200,7 +200,7 @@ const snow = {
   summary: 'let it snow outside the window',
   usage: 'snow [on|off]',
   man: 'Starts the snow falling past the window: fine flakes far out over the lake, fatter ones drifting by just outside the glass. With no argument it toggles.\n\nsnow on\nsnow off\n\nLeave it falling and it piles up on the windowsill, deepest in the corners. Stopped, the last flakes still in the air drift down before the sky clears, and the drift on the sill slowly melts away.',
-  see: ['look', 'scene'],
+  see: ['fog', 'avalanche', 'scene'],
   run(ctx) {
     const want = onOff(ctx.args[0]);
     if (want === 'bad') { ctx.err(`${ctx.name}: on or off? (usage: snow [on|off])`); return; }
@@ -232,6 +232,25 @@ const fog = {
       'the valley fills with fog, soft as wool.'], ctx.rand)
       : 'the fog thins and lifts. the lake comes back.');
     ctx.glance(on ? 7 : 6);
+  },
+};
+
+const avalanche = {
+  name: 'avalanche', category: 'scene',
+  summary: 'snow comes pouring down the mountain',
+  usage: 'avalanche',
+  man: "Shakes loose the snow under the big peak: a white cloud pours down the snowfield, spreads, slows and settles into the forest at the treeline, high above the lake. Nobody gets hurt; the town is far below and sleeps right through it.",
+  see: ['snow', 'scene'],
+  run(ctx) {
+    const r = ctx.call('avalanche');
+    if (!r.ok) { ctx.err('the snowpack is holding firm tonight.'); return; }
+    if (r.value === 'busy') ctx.out('the snow is still coming down. give it a moment to settle.');
+    else {
+      ctx.out(pick(['a crack, a hush, and the snowfield slides: a white wave pours down the mountain.',
+        'rumble... the snow lets go below the summit and pours toward the trees.'], ctx.rand));
+      ctx.out('it settles in the forest, high above the lake. the town sleeps on, untroubled.', '1');
+    }
+    ctx.glance(8);
   },
 };
 
@@ -422,7 +441,7 @@ const scene = {
   summary: 'everything you can change from here',
   usage: 'scene',
   man: 'Lists the things outside the screen that you can change from this computer, with what they are doing as far as the cabin knows, and the command for each.',
-  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'moon', 'shuffle', 'solve', 'look'],
+  see: ['lamp', 'heater', 'town', 'firework', 'train', 'iss', 'wish', 'meteor', 'snow', 'aurora', 'fog', 'avalanche', 'moon', 'shuffle', 'solve', 'look'],
   run(ctx) {
     const s = ctx.scene;
     const rows = [
@@ -437,6 +456,7 @@ const scene = {
       ['snow', 'snow', s.snow ? 'falling' : 'off', 'snow [on|off]'],
       ['aurora', 'aurora', s.aurora ? 'on' : 'off', 'aurora [on|off]'],
       ['fog', 'fog', s.fog ? 'rolling' : 'clear', 'fog [on|off]'],
+      ['mountain', 'avalanche', '', 'avalanche'],
       ['moon', 'moon', moonWord(ctx), 'moon <phase>'],
       ['cube', 'cube', cubeWord(ctx), 'shuffle|solve'],
       ['window', 'glance', '', 'look'],
@@ -456,4 +476,4 @@ const scene = {
   },
 };
 
-export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, aurora, moon, shuffle, solve, cube, look, scene];
+export default [lamp, heater, town, blackout, firework, train, iss, shootingstar, wish, meteor, snow, fog, avalanche, aurora, moon, shuffle, solve, cube, look, scene];
