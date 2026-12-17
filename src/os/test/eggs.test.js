@@ -44,6 +44,29 @@ test('vi: only :q! (and friends) get out; Escape just reminds you', () => {
   assert.match(b.run('vi | cat'), /not to a terminal/);
 });
 
+test('vi opens a file that exists, read-only; a directory says so', () => {
+  const b = booted({ cols: 40, rows: 12 });
+  b.run('cd ~');
+  const first = b.run('head -1 postcard.txt').trim().split(' ')[0];
+  b.run('vim postcard.txt');
+  const p = b.os._program;
+  assert.equal(p.name, 'vi');
+  assert.doesNotMatch(b.screen(), /New File/);
+  assert.ok(b.screen().includes(first), 'shows the file');
+  assert.match(b.screen(), /"postcard\.txt" \[readonly\] \d+L, \d+B/);
+  b.type(':wq'); b.key('Enter');
+  assert.equal(b.os._program, p);              // readonly: :wq refuses
+  assert.match(b.screen(), /E45: 'readonly' option is set/);
+  b.type(':q!'); b.key('Enter');
+  assert.equal(b.os._program, null);
+  b.run('vi /etc');
+  assert.match(b.screen(), /"\/etc" is a directory/);
+  b.type(':q'); b.key('Enter');
+  b.run('vi nope.txt');
+  assert.match(b.screen(), /"nope\.txt" \[New File\]/);
+  b.type(':q'); b.key('Enter');
+});
+
 test('emacs: a quip, then the vi trap', () => {
   const b = booted();
   b.run('emacs');

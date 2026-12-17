@@ -40,14 +40,26 @@ const vi = {
   name: 'vi', aliases: ['vim', 'nano', 'ed', 'nvim'], category: 'fun', hidden: true, dir: '/usr/local/bin',
   summary: 'a text editor (good luck getting out)',
   usage: 'vi [file]',
-  man: "The editor. It looks like vi and it keeps you like vi: every key is swallowed, Escape won't save you, and only the old incantations get you out:\n\n:q!     quit (also :q, :wq, :x)\nZZ      the same\ni       type something (Escape stops)\n\nNothing is ever saved; the cabin writes in pencil. To keep a note, use echo:\n\necho hello > note.txt",
+  man: "The editor. It looks like vi and it keeps you like vi: every key is swallowed, Escape won't save you, and only the old incantations get you out:\n\n:q!     quit (also :q, :wq, :x)\nZZ      the same\ni       type something (Escape stops)\n\nA file that exists opens read-only (j/k scroll). Nothing is ever saved; the cabin writes in pencil. To keep a note, use echo:\n\necho hello > note.txt",
   see: ['emacs', 'echo'],
   run(ctx) {
     if (!ctx.tty) { ctx.err('Vim: Warning: Output is not to a terminal'); return; }
     if (ctx.name === 'nano' || ctx.name === 'ed') ctx.out(`(there's no ${ctx.name} here. only vi.)`, '1');
-    ctx.launch(createVi(ctx.args.find(a => !a.startsWith('-')) || ''));
+    ctx.launch(openVi(ctx));
   },
 };
+
+// vi on a path: an existing file opens (read-only), a directory says so, and a
+// name that isn't there yet is a new file.
+function openVi(ctx) {
+  const file = ctx.args.find(a => !a.startsWith('-')) || '';
+  if (!file) return createVi();
+  const { node } = ctx.fs.resolve(file);
+  if (!node) return createVi(file);
+  if (node.type === 'dir') return createVi(file, { note: `"${file}" is a directory` });
+  if (node.cmd) return createVi(file, { text: `${node.cmd}: a program. run it, or read \`man ${node.cmd}\`.` });
+  return createVi(file, { text: ctx.fs.read(node) });
+}
 
 const emacs = {
   name: 'emacs', category: 'fun', hidden: true, dir: '/usr/local/bin',
@@ -59,7 +71,7 @@ const emacs = {
     ctx.out('emacs is a great operating system. it just lacks a good editor.');
     if (!ctx.tty) return;
     ctx.out('(opening vi instead.)', '1');
-    ctx.launch(createVi(ctx.args.find(a => !a.startsWith('-')) || ''));
+    ctx.launch(openVi(ctx));
   },
 };
 
